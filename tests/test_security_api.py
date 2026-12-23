@@ -66,9 +66,14 @@ def client() -> TestClient:
 
 @pytest.fixture
 def clock(monkeypatch) -> FakeClock:
-    """Install a fake clock on the security state."""
+    """Install a fake clock on the security state, and count the idle delay again from its time.
+
+    The isolated database was opened under the real clock, which starts near zero with the computer:
+    on a machine started a few minutes ago, that deadline would fall inside the simulated time.
+    """
     fake = FakeClock()
     monkeypatch.setattr(security_state, "clock", fake)
+    security_state.touch()
     return fake
 
 
