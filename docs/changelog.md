@@ -10,6 +10,8 @@ Numérotation `MAJEUR.MINEUR.CORRECTIF` :
 
 Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`). Chaque version publiée a son repère git `vX.Y.Z`.
 
+## [3.3.0] - en cours
+
 ## [3.2.0] - 2026-12-23
 
 Version de fiabilité : une relecture complète du logiciel. Des montants, des imports et des sauvegardes deviennent justes dans des cas qui ne l'étaient pas. Quelques totaux peuvent donc changer : voir Devises, Épargne et Patrimoine ci-dessous.
