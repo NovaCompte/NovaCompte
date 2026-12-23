@@ -1551,12 +1551,13 @@
                     <div class="card mcp-card">
                         <div class="mcp-switch-row">
                             <label class="mcp-switch">
-                                <input type="checkbox" class="switch" id="mcp-toggle">
+                                <input type="checkbox" class="switch" id="mcp-toggle" aria-describedby="mcp-data-notice">
                                 <span>Autoriser les assistants IA à accéder à NovaCompte</span>
                             </label>
                             <span class="pill" id="mcp-status">...</span>
                             <button type="button" id="mcp-test-btn">Tester</button>
                         </div>
+                        <div class="notice warn" id="mcp-data-notice" role="note"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#triangle-alert"/></svg><p class="notice-text"><strong>Attention, vos données sortent alors de chez vous.</strong> Un assistant en ligne, Claude compris, envoie à son éditeur ce qu'il lit dans vos comptes : soldes, opérations, libellés. N'activez cet accès que si vous l'acceptez. Un modèle qui tourne sur votre ordinateur, par exemple dans LM Studio, les garde chez vous.</p></div>
                         <div class="mcp-actions mcp-test-token-row">
                             <label for="mcp-test-token">Jeton à tester</label>
                             <input type="password" id="mcp-test-token" autocomplete="off" spellcheck="false" placeholder="Inutile si vous venez de créer le jeton">

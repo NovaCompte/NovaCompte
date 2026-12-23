@@ -15,6 +15,7 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 ### Changements
 
 - **Copies non chiffrées** (Options > Sécurité) : le bouton « Tout supprimer » supprime toutes les copies en clair d'un coup, après confirmation, sans les cocher une par une.
+- **Assistants IA** (Options) : un avertissement, sous l'interrupteur général, dit que les données lues par un assistant en ligne, Claude compris, partent chez son éditeur. Il n'était visible que dans la carte « Autre assistant » (C-285).
 
 ## [3.2.0] - 2026-12-23
 

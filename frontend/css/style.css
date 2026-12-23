@@ -3590,6 +3590,15 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     cursor: pointer;
 }
 
+/* The warning under the main switch: clear of the "Tester" button above it. */
+.mcp-card > .notice {
+    margin: 10px 0;
+}
+
+.mcp-card > .notice > .notice-text {
+    margin: 0;
+}
+
 .mcp-card .mcp-hint {
     margin: 8px 0;
 }
