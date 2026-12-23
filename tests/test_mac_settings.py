@@ -178,8 +178,8 @@ def test_outside_a_mac_the_usual_clock_is_kept(monkeypatch):
 def test_on_a_mac_the_clock_goes_on_during_sleep(monkeypatch):
     """time.monotonic stops while a Mac sleeps: a closed lid would leave the accounts open for hours."""
     monkeypatch.setattr(platforms, "is_mac", lambda: True)
-    monkeypatch.setattr(clock.time, "CLOCK_MONOTONIC", 6, raising=False)
-    monkeypatch.setattr(clock.time, "clock_gettime", lambda which: 1234.5 if which == 6 else pytest.fail("wrong clock"), raising=False)
+    monkeypatch.setattr(clock.time, "CLOCK_MONOTONIC_RAW", 4, raising=False)
+    monkeypatch.setattr(clock.time, "clock_gettime", lambda which: 1234.5 if which == 4 else pytest.fail("wrong clock"), raising=False)
     assert clock.elapsed() == 1234.5
 
 
@@ -188,4 +188,19 @@ def test_the_real_clock_of_a_mac_moves():
     before = clock.elapsed()
     time.sleep(0.05)
     assert 0.04 < clock.elapsed() - before < 1
-    assert clock.elapsed() >= time.monotonic() - 0.1
+
+
+
+@mac_only
+def test_the_clock_is_the_one_of_macos_that_counts_sleep():
+    """mach_continuous_time is the clock Apple documents as going on during sleep."""
+    import ctypes
+
+    class Timebase(ctypes.Structure):
+        _fields_ = [("numer", ctypes.c_uint32), ("denom", ctypes.c_uint32)]
+
+    system = ctypes.CDLL(None)
+    system.mach_continuous_time.restype = ctypes.c_uint64
+    base = Timebase()
+    system.mach_timebase_info(ctypes.byref(base))
+    assert abs(system.mach_continuous_time() * base.numer / base.denom / 1e9 - clock.elapsed()) < 0.1

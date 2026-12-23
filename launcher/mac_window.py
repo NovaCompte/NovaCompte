@@ -54,7 +54,7 @@ UNSAVED_QUESTION = (
 UNSAVED_CHECK_SECONDS = 3.0
 """How long a page may take to say whether it holds unsaved input; a page that is stuck counts as holding none."""
 SAVE_FAILED_MESSAGE = "Le fichier n'a pas pu être enregistré. {reason}"
-WAKE_NOTICE = "com.novacompte.show-window"
+WAKE_NOTICE = "io.github.novacompte.show-window"
 """Notice between two NovaCompte processes of the same user."""
 PICK_TITLE = "Choisissez le dossier où NovaCompte range vos données"
 

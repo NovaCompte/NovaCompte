@@ -91,12 +91,22 @@ class Driver:
 
     def sheet(self):
         """The dialog attached to the window, once it is there."""
-        assert wait_for(lambda: self.window.window.attachedSheet() is not None), "no dialog"
+        assert wait_for(lambda: self.window.window.attachedSheet() is not None), (
+            f"no dialog: {self.window.web.URL()}, loading {self.window.web.isLoading()}, downloads {self.window._downloads}")
         return self.window.window.attachedSheet()
 
     def answer(self, ok: bool) -> None:
-        """Close the dialog attached to the window."""
-        self.window.window.endSheet_returnCode_(self.sheet(), 1 if ok else 0)
+        """Close the dialog attached to the window, once it shows the folder it was given.
+
+        That dialog lives in another process of macOS: right after its opening it still names the folder of
+        the time before, where no user could have clicked yet.
+        """
+        sheet = self.sheet()
+        folder = mac_window.Path.home() / "Downloads"
+        if ok and folder.is_dir():
+            assert wait_for(lambda: sheet.URL() is not None
+                            and Path(str(sheet.URL().path())).parent.resolve() == folder.resolve()), sheet.URL()
+        self.window.window.endSheet_returnCode_(sheet, 1 if ok else 0)
         assert wait_for(lambda: self.window.window.attachedSheet() is None)
 
 
@@ -118,8 +128,9 @@ def driver(shared, monkeypatch):
     shared.window.show()
     shared.window.load(shared.home)
     assert wait_for(lambda: not shared.window.web.isLoading())
+    shared.js("(window.old = true, 1)")  # tells the page about to go away from the fresh one
     shared.window.web.reload()
-    assert wait_for(lambda: not shared.window.web.isLoading())
+    assert wait_for(lambda: shared.js("!window.old && document.readyState === 'complete'"))
     assert shared.js("document.title") == "Essai"
     return shared
 
@@ -283,13 +294,13 @@ def test_the_waiting_page_shows_from_its_file(driver):
 
 
 def test_macos_remembers_the_place_of_the_window(driver):
-    wanted = NSMakeRect(60, 80, 1010, 700)
+    wanted = NSMakeRect(60, 80, 1010, 640)
     driver.window.window.setFrame_display_(wanted, True)
     driver.window.window.saveFrameUsingName_(mac_window.FRAME_NAME)
     again = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(NSMakeRect(0, 0, 300, 300), 15, 2, False)
     again.setReleasedWhenClosed_(False)
     assert again.setFrameUsingName_(mac_window.FRAME_NAME)
-    assert (again.frame().size.width, again.frame().size.height) == (1010, 700)
+    assert (again.frame().size.width, again.frame().size.height) == (1010, 640)
 
 
 # --- Menus -------------------------------------------------------------------------------------------
