@@ -36,6 +36,10 @@ Liste des composants de tiers livrés avec NovaCompte, avec la licence de chacun
 | pydantic | 2.13.4 | MIT | METADATA License-Expression + licenses/LICENSE |
 | pydantic-core | 2.46.4 | MIT | METADATA License-Expression + licenses/LICENSE |
 | pyjwt | 2.15.1 | MIT | METADATA License-Expression + licenses/LICENSE |
+| pyobjc-core |  | MIT | macOS only, absent from the Windows venv: METADATA License MIT (13.1) |
+| pyobjc-framework-cocoa |  | MIT | macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel |
+| pyobjc-framework-quartz |  | MIT | macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel |
+| pyobjc-framework-webkit |  | MIT | macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel |
 | pystray | 0.19.5 | LGPL-3.0-or-later | METADATA License LGPLv3 + COPYING.LGPL + header of pystray/__init__.py (version 3 or any later version) |
 | python-dotenv | 1.2.2 | BSD-3-Clause | METADATA License + licenses/LICENSE |
 | python-multipart | 0.0.32 | Apache-2.0 | METADATA License-Expression + licenses/LICENSE.txt |

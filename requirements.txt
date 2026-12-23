@@ -11,3 +11,7 @@ argon2-cffi==25.1.0
 cryptography==50.0.2
 pystray==0.19.5
 Pillow==13.0.0
+pyobjc-core==13.1 ; sys_platform == "darwin"
+pyobjc-framework-Cocoa==13.1 ; sys_platform == "darwin"
+pyobjc-framework-Quartz==13.1 ; sys_platform == "darwin"
+pyobjc-framework-WebKit==13.1 ; sys_platform == "darwin"

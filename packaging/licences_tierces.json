@@ -210,6 +210,34 @@
     "source": "METADATA License-Expression + licenses/LICENSE"
   },
   {
+    "name": "pyobjc-core",
+    "version": "",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT (13.1)"
+  },
+  {
+    "name": "pyobjc-framework-cocoa",
+    "version": "",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel"
+  },
+  {
+    "name": "pyobjc-framework-quartz",
+    "version": "",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel"
+  },
+  {
+    "name": "pyobjc-framework-webkit",
+    "version": "",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel"
+  },
+  {
     "name": "pystray",
     "version": "0.19.5",
     "kind": "python",

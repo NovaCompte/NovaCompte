@@ -156,10 +156,11 @@ KIND_TITLES = {
 }
 # Test tools: the build leaves them out of the installed application (Get-AppRequirements of build.ps1).
 _TEST_TOOLS = re.compile(r"^(pytest|playwright)", re.IGNORECASE)
-# The two platforms the application is shipped for (installer on Windows, Docker image on Linux).
+# The platforms the application is shipped for (installer on Windows, Docker image on Linux, application on a Mac).
 _PLATFORMS = (
     {"sys_platform": "win32", "platform_system": "Windows", "os_name": "nt"},
     {"sys_platform": "linux", "platform_system": "Linux", "os_name": "posix"},
+    {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix"},
 )
 
 
