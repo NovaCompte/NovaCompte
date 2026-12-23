@@ -12,6 +12,8 @@
 <p align="center">
   <a href="https://github.com/novacompte/novacompte/releases/latest"><strong>Télécharger</strong></a>
   &nbsp;·&nbsp;
+  <a href="https://novacompte.github.io/NovaCompte/">Voir la présentation et la vidéo</a>
+  &nbsp;·&nbsp;
   <a href="docs/guide-utilisateur.md">Guide utilisateur</a>
   &nbsp;·&nbsp;
   <a href="docs/demarrage.md">Démarrer</a>

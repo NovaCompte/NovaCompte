@@ -725,12 +725,12 @@ Une licence absente de `ALLOWED_SPDX` bloque le contrôle : remplacer le composa
 
 ### Page vitrine (`site/`)
 
-La page de présentation publique tient dans `site/` : `index.html`, `style.css`, la police Inter avec sa licence et le logo (`assets/`), les captures (`captures/`). GitHub Pages servira ce dossier tel quel, le jour où le dépôt public ouvre ; d'ici là, aperçu local : `python -m http.server 8790 --bind 127.0.0.1` dans `site/`.
+La page de présentation publique tient dans `site/` : `index.html`, `style.css`, la police Inter avec sa licence et le logo (`assets/`), les captures (`captures/`). GitHub Pages sert ce dossier tel quel à l'adresse <https://novacompte.github.io/NovaCompte/> : `.github/workflows/pages.yml` le publie à chaque envoi de `main` qui touche `site/`. Aperçu local : `python -m http.server 8790 --bind 127.0.0.1` dans `site/`.
 
 - La page ne charge rien depuis un autre site (ni script, ni police, ni image) : elle promet l'absence de mesure d'audience. Seuls les liens `<a>` mènent au dépôt GitHub. `tests/test_site.py` le vérifie, avec la présence des fichiers cités, les ancres, les textes alternatifs et le poids des images (400 Ko au plus).
 - Les captures sont l'application réelle sur la base de démonstration inventée : `python -m pytest tests/e2e/test_e2e_vitrine_captures.py -m captures` les refait toutes (fenêtre de 1440 × 900, mode discret coupé). À relancer après un changement visible, pour que la page ne montre jamais une ancienne version. L'aperçu d'import est une copie de l'image du guide (`frontend/assets/aide/connexion-bancaire/import-apercu.png`).
-- La vidéo de présentation (`site/video/` : MP4, sous-titres `.vtt`, image d'attente) est servie par la page elle-même, jamais par un site de vidéos, et ne se charge qu'au clic (`preload="none"`). Ses sources sont dans `docs/demo/` ; après un nouveau montage, recopier le MP4 sans sous-titres incrustés et convertir le `.srt` en `.vtt`.
-- Chaque promesse de la page doit se retrouver dans le guide utilisateur. Les liens vers le dépôt visent `github.com/novacompte/novacompte` : ils ne répondent qu'une fois le dépôt public.
+- La vidéo de présentation (`site/video/` : MP4, sous-titres `.vtt`, image d'attente) est servie par la page elle-même, jamais par un site de vidéos, et ne se charge qu'au clic (`preload="none"`). Ses sources sont hors de ce dépôt ; après un nouveau montage, recopier le MP4 sans sous-titres incrustés et convertir le `.srt` en `.vtt`.
+- Chaque promesse de la page doit se retrouver dans le guide utilisateur. Les liens vers le dépôt visent `github.com/novacompte/novacompte`.
 
 ### Notes de version publiques
 
