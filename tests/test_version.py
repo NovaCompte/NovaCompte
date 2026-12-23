@@ -2,7 +2,7 @@ import re
 
 from fastapi.testclient import TestClient
 
-from backend import version
+from backend import platforms, version
 from backend.main import app
 
 
@@ -30,6 +30,7 @@ def test_health_exposes_version():
         "server_mode": False,
         "update_check": True,
         "source_url": "https://github.com/NovaCompte/NovaCompte",
+        "platform": platforms.name(),
     }
 
 
