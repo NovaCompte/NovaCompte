@@ -15,7 +15,12 @@ concurrency:
 
 jobs:
   specific:
-    runs-on: macos-15
+    # Three systems: the oldest supported, the usual one, the newest. GitHub drops a job that waited 15 minutes.
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
