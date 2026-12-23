@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: mac
-  cancel-in-progress: true
-
 jobs:
   specific:
     # GitHub no longer lends macOS 14, the oldest system supported. GitHub drops a job that waited 15 minutes.
@@ -28,3 +24,26 @@ jobs:
         with: { python-version: "3.13.2" }
       - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
       - run: python -m pytest tests/test_database_file.py tests/test_data_folder.py tests/test_data_folder_move.py tests/test_mac_folders.py tests/test_mac_settings.py tests/test_mac_page.py tests/test_mac_navigation.py tests/test_mac_window.py tests/test_mac_launcher.py -q --durations=8 -o faulthandler_timeout=90 -rfEs --tb=short -p no:cacheprovider
+
+  application:
+    # Build the application and its disk image, then use it as a person would. Published nowhere: kept 7 days here.
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13.2" }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
+      - run: packaging/mac/build_mac.sh HEAD "$RUNNER_TEMP/construction"
+      - uses: actions/upload-artifact@v7
+        with: { name: NovaCompte-mac, path: "${{ runner.temp }}/construction/NovaCompte-*", retention-days: 7 }
+      - name: Utiliser l'application construite
+        timeout-minutes: 10
+        run: |
+          cp -R "$RUNNER_TEMP/construction/stage/NovaCompte.app" /Applications/
+          python packaging/mac/check_app.py /Applications/NovaCompte.app "$RUNNER_TEMP"/construction/NovaCompte-*.dmg "$RUNNER_TEMP/images"
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with: { name: images, path: "${{ runner.temp }}/images", retention-days: 7 }

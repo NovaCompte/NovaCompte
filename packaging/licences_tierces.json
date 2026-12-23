@@ -211,31 +211,31 @@
   },
   {
     "name": "pyobjc-core",
-    "version": "",
+    "version": "13.1",
     "kind": "python",
     "spdx": "MIT",
-    "source": "macOS only, absent from the Windows venv: METADATA License MIT (13.1)"
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT of the 13.1 wheel"
   },
   {
     "name": "pyobjc-framework-cocoa",
-    "version": "",
+    "version": "13.1",
     "kind": "python",
     "spdx": "MIT",
-    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel"
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt of the 13.1 wheel"
   },
   {
     "name": "pyobjc-framework-quartz",
-    "version": "",
+    "version": "13.1",
     "kind": "python",
     "spdx": "MIT",
-    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel"
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt of the 13.1 wheel"
   },
   {
     "name": "pyobjc-framework-webkit",
-    "version": "",
+    "version": "13.1",
     "kind": "python",
     "spdx": "MIT",
-    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt, read in the 13.1 wheel"
+    "source": "macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt of the 13.1 wheel"
   },
   {
     "name": "pystray",
@@ -372,10 +372,10 @@
   },
   {
     "name": "uvloop",
-    "version": "",
+    "version": "0.24.0",
     "kind": "python",
     "spdx": "MIT",
-    "source": "Linux only, absent from the Windows venv: package page of the project (version 0.24.0 read, license MIT, classifiers MIT and Apache)"
+    "source": "Linux and macOS, absent from the Windows venv: package page of the project (license MIT, classifiers MIT and Apache)"
   },
   {
     "name": "watchfiles",
@@ -496,6 +496,13 @@
     "kind": "runtime",
     "spdx": "PSF-2.0",
     "source": "PythonVersion in packaging/build.ps1; LICENSE file of the CPython repository at tag v3.13.2 (read: 'PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2', applies to Python 3.13)"
+  },
+  {
+    "name": "Python for Mac (python-build-standalone)",
+    "version": "3.13.18+20261215",
+    "kind": "runtime",
+    "spdx": "PSF-2.0 AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND bzip2-1.0.6",
+    "source": "PY_NAME in packaging/mac/build_mac.sh; LICENSE.*.txt and pythonbuild/downloads.json of the project at tag 20261215 (OpenSSL, Expat, libffi, mpdecimal, XZ, bzip2, Zstandard, libuuid; SQLite is in the public domain); texts in packaging/mac/Python-portable-LICENCES.txt"
   },
   {
     "name": "Inno Setup",

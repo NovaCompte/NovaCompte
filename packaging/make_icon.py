@@ -1,8 +1,8 @@
-"""Draw the NovaCompte brand mark into launcher/assets/newmoney.ico (16, 32, 48 and 256 px).
+"""Draw the NovaCompte brand mark: launcher/assets/newmoney.ico (16, 32, 48 and 256 px) and packaging/mac/NovaCompte.icns (32 to 1024 px).
 
 The mark is the one of frontend/assets/favicon.svg: a rounded square in the accent colour with
 a white "N" stroke, on a 24 x 24 grid. Each size is drawn 8 times larger and scaled down, for
-smooth edges. Run it again after a change of the mark, then commit the .ico:
+smooth edges. Run it again after a change of the mark, then commit both files:
 
     python packaging/make_icon.py
 """
@@ -14,6 +14,10 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 ICON_PATH = ROOT / "launcher" / "assets" / "newmoney.ico"
 SIZES = (16, 32, 48, 256)
+MAC_ICON_PATH = ROOT / "packaging" / "mac" / "NovaCompte.icns"
+MAC_SIZES = (32, 64, 128, 256, 512, 1024)
+MAC_MARK = 824 / 1024
+"""Share of the square a Mac icon fills: the rest is the transparent margin of every icon of the Dock."""
 SUPERSAMPLING = 8
 GRID = 24.0
 ACCENT = "#4753d9"
@@ -39,12 +43,23 @@ def draw_mark(size: int) -> Image.Image:
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
+def draw_mac_icon(size: int) -> Image.Image:
+    """Return the mark with the margin of a Mac icon, as a size x size RGBA image."""
+    mark = draw_mark(round(size * MAC_MARK))
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    offset = (size - mark.width) // 2
+    image.paste(mark, (offset, offset))
+    return image
+
+
 def main() -> None:
-    """Write the .ico with one frame drawn for each size."""
+    """Write both icons, with one frame drawn for each size."""
     frames = [draw_mark(size) for size in SIZES]
     ICON_PATH.parent.mkdir(parents=True, exist_ok=True)
     frames[-1].save(ICON_PATH, format="ICO", sizes=[(size, size) for size in SIZES], append_images=frames[:-1])
-    print(f"Icône écrite : {ICON_PATH}")
+    mac_frames = [draw_mac_icon(size) for size in MAC_SIZES]
+    mac_frames[-1].save(MAC_ICON_PATH, format="ICNS", append_images=mac_frames[:-1])
+    print(f"Icônes écrites : {ICON_PATH}, {MAC_ICON_PATH}")
 
 
 if __name__ == "__main__":

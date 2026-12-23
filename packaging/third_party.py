@@ -17,6 +17,10 @@ Usage:
                                               With --site-packages DIR, the packages of this
                                               folder (the one a build is about to ship) are also
                                               compared with the inventory.
+    python packaging/third_party.py --compare DIR
+                                              only the comparison of --site-packages: for the build on a
+                                              Mac, where the libraries of the Windows venv that --check
+                                              reads are not installed
     python packaging/third_party.py --collect [--npm-lock package-lock.json]
                                               refresh licences_embarquees.json; without a lock file
                                               the Mermaid part is kept as it is
@@ -71,6 +75,7 @@ ALLOWED_SPDX = frozenset(
         "GPL-2.0-only WITH Classpath-exception-2.0",
         "MIT-0",  # MIT without the notice condition
         "MIT-CMU",  # permissive, CMU/HPND-style notice
+        "bzip2-1.0.6",  # permissive, BSD-style
         "FTL",  # FreeType licence, listed by the FSF as compatible with GPLv3
         "IJG",  # Independent JPEG Group licence, permissive
         "libpng-2.0",  # PNG Reference Library licence, permissive
@@ -456,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write", action="store_true", help="écrit la page LICENCES-TIERCES.md")
     group.add_argument("--check", action="store_true", help="rend 1 si l'inventaire a dérivé")
+    group.add_argument("--compare", type=Path, metavar="DOSSIER", help="compare seulement un dossier de bibliothèques")
     group.add_argument("--collect", action="store_true", help="relève les bibliothèques embarquées")
     parser.add_argument("--npm-lock", type=Path, help="fichier package-lock.json de Mermaid (avec --collect)")
     parser.add_argument("--site-packages", type=Path, help="dossier de bibliothèques à comparer (avec --check)")
@@ -476,8 +482,10 @@ def main(argv: list[str] | None = None) -> int:
         PAGE.write_text(render_markdown(components, bundled), encoding="utf-8", newline="\n")
         print(f"Page écrite : {PAGE} ({len(components)} composants)")
         return 0
-    problems = check(components, bundled)
-    if args.site_packages:
+    problems = [] if args.compare else check(components, bundled)
+    if args.compare:
+        problems = compare_site_packages(components, args.compare)
+    elif args.site_packages:
         problems += compare_site_packages(components, args.site_packages)
     for problem in problems:
         print(problem)

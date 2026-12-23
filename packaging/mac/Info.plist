@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Card of NovaCompte.app; build_mac.sh puts the version in place of @NUMERIC_VERSION@. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>io.github.novacompte.NovaCompte</string>
+    <key>CFBundleName</key><string>NovaCompte</string>
+    <key>CFBundleDisplayName</key><string>NovaCompte</string>
+    <key>CFBundleExecutable</key><string>NovaCompte</string>
+    <key>CFBundleIconFile</key><string>NovaCompte</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleShortVersionString</key><string>@NUMERIC_VERSION@</string>
+    <key>CFBundleVersion</key><string>@NUMERIC_VERSION@</string>
+    <!-- French only: the dialogs of macOS (save, print, choose a file) follow this list. -->
+    <key>CFBundleDevelopmentRegion</key><string>fr</string>
+    <key>CFBundleLocalizations</key><array><string>fr</string></array>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.finance</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>Logiciel libre sous licence GNU AGPL version 3</string>
+    <!-- The window shows the server of NovaCompte itself, on 127.0.0.1, without https. -->
+    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+    <!-- What macOS says when the user keeps their data in one of these places. -->
+    <key>NSDocumentsFolderUsageDescription</key><string>NovaCompte y range vos comptes si vous choisissez ce dossier.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>NovaCompte y range vos comptes si vous choisissez ce dossier.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>NovaCompte y enregistre les fichiers que vous exportez.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>NovaCompte y range vos comptes si vous choisissez ce disque.</string>
+    <key>NSNetworkVolumesUsageDescription</key><string>NovaCompte y range vos comptes si vous choisissez ce partage.</string>
+</dict>
+</plist>
