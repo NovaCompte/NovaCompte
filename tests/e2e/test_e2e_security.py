@@ -476,6 +476,33 @@ def test_only_the_ticked_plaintext_copies_are_deleted(own):
     assert boxes.count() == 1
 
 
+def test_all_the_plaintext_copies_are_deleted_at_once(own):
+    """ "Tout supprimer" needs no tick, counts every copy (statements too) and still asks first."""
+    page = own.page
+    backup = own.data / "backups" / "newmoney_20250101_000000_000001.db"
+    backup.parent.mkdir(exist_ok=True)
+    connection = sqlite3.connect(backup)
+    connection.execute("CREATE TABLE copie (x)")
+    connection.commit()
+    connection.close()
+    statement = own.data / "imports" / "20250101_000000_releve.ofx"
+    statement.parent.mkdir(exist_ok=True)
+    statement.write_text("OFXHEADER:100", encoding="utf-8")
+    own.options()
+    boxes = page.locator("#security-plaintext-list input")
+    boxes.first.wait_for()
+    assert boxes.count() == 2
+    purge_all = page.locator("#security-plaintext-purge-all")
+    purge_all.click(timeout=5000)
+    assert "2 copies vont être supprimées" in own.confirm(accept=False)
+    assert backup.exists() and statement.exists()
+    purge_all.click()
+    own.confirm()
+    page.locator("#security-plaintext-message", has_text="2 copies en clair ont été supprimées").wait_for()
+    assert not backup.exists() and not statement.exists()
+    assert boxes.count() == 0 and purge_all.is_disabled()
+
+
 def test_missing_data_folder_waits_for_it_or_lets_another_be_chosen(own):
     """An unplugged disk: nothing is created in its place; "Réessayer" finds it back, or another one is chosen."""
     page = own.page

@@ -1135,6 +1135,7 @@ SECURITY_IDS = (
     "security-plaintext-card",
     "security-plaintext-list",
     "security-plaintext-purge",
+    "security-plaintext-purge-all",
     "security-plaintext-message",
 )
 

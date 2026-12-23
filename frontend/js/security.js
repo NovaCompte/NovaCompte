@@ -1217,6 +1217,7 @@
         });
         list.replaceChildren(...boxes.map(({ item }) => item));
         purge.disabled = true;
+        byId("security-plaintext-purge-all").disabled = filenames.length === 0;
         boxes.forEach(({ box }) =>
             box.addEventListener("change", () => {
                 purge.disabled = !boxes.some((other) => other.box.checked);
@@ -1240,12 +1241,14 @@
     }
 
     /**
-     * Delete the ticked plaintext copies after a confirmation, then show what is left.
+     * Delete plaintext copies after a confirmation that gives their number, then show what is left.
+     * @param {HTMLButtonElement} button the button clicked, busy during the deletion
+     * @param {boolean} all every listed copy when true, only the ticked ones otherwise
      * @returns {Promise<void>}
      */
-    async function purgeSelection() {
+    async function purgePlaintextCopies(button, all) {
         const boxes = [...byId("security-plaintext-list").querySelectorAll("input[type=checkbox]")];
-        const filenames = boxes.filter((box) => box.checked).map((box) => box.value);
+        const filenames = boxes.filter((box) => all || box.checked).map((box) => box.value);
         const message = byId("security-plaintext-message");
         if (filenames.length === 0) {
             return;
@@ -1261,8 +1264,7 @@
         if (!confirmed) {
             return;
         }
-        const purge = byId("security-plaintext-purge");
-        await window.ui.busy(purge, async () => {
+        await window.ui.busy(button, async () => {
             const result = await send("/security/purge-plaintext-backups", { method: "POST", body: { filenames } });
             if (!result.ok) {
                 if (!lockIfSessionRefused(result)) {
@@ -1309,7 +1311,7 @@
     }
 
     /**
-     * Wire the password form, the idle field, the lock button, the folder card, the data folder card and the purge button, then load the section.
+     * Wire the password form, the idle field, the lock button, the folder card, the data folder card and the two purge buttons, then load the section.
      */
     function initSecuritySection() {
         const form = byId("security-password-form");
@@ -1320,7 +1322,10 @@
         const idle = byId("security-idle-minutes");
         idle.addEventListener("change", saveIdleMinutes); // also fired by Enter
         byId("security-lock-now").addEventListener("click", () => window.lock.lockNow());
-        byId("security-plaintext-purge").addEventListener("click", purgeSelection);
+        const purge = byId("security-plaintext-purge");
+        purge.addEventListener("click", () => purgePlaintextCopies(purge, false));
+        const purgeAll = byId("security-plaintext-purge-all");
+        purgeAll.addEventListener("click", () => purgePlaintextCopies(purgeAll, true));
         initFolderCard();
         byId("security-datadir-change").addEventListener("click", () => toggleDataDirForm(true));
         byId("security-datadir-cancel").addEventListener("click", () => toggleDataDirForm(false));

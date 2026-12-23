@@ -12,6 +12,10 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 
 ## [3.3.0] - en cours
 
+### Changements
+
+- **Copies non chiffrées** (Options > Sécurité) : le bouton « Tout supprimer » supprime toutes les copies en clair d'un coup, après confirmation, sans les cocher une par une.
+
 ## [3.2.0] - 2026-12-23
 
 Version de fiabilité : une relecture complète du logiciel. Des montants, des imports et des sauvegardes deviennent justes dans des cas qui ne l'étaient pas. Quelques totaux peuvent donc changer : voir Devises, Épargne et Patrimoine ci-dessous.
