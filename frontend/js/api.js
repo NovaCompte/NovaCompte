@@ -83,7 +83,7 @@ async function getHealth() {
 /**
  * Mark the page with the "server-mode" body class when the server runs in Docker server mode,
  * so that the CSS hides the elements flagged "exe-only" (explorer, local data folder, Claude
- * Code CLI buttons). Read once at load, on every screen including the lock wizard. Failures
+ * Code CLI buttons), and tell platform.js which system NovaCompte runs on. Read once at load, on every screen including the lock wizard. Failures
  * are silent: the page then keeps the executable layout.
  * @returns {Promise<void>}
  */
@@ -93,8 +93,10 @@ async function applyServerMode() {
         if (health && health.server_mode === true) {
             document.body.classList.add("server-mode");
         }
+        window.platform.learn(health);
     } catch {
         // Health unavailable: keep the default layout.
+        window.platform.learn(null);
     }
 }
 

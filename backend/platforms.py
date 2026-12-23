@@ -20,6 +20,13 @@ def is_mac() -> bool:
     return sys.platform == "darwin"
 
 
+def name() -> str:
+    """Name the system for the page (/health): "windows", "mac" or "linux"."""
+    if is_mac():
+        return "mac"
+    return "windows" if sys.platform == "win32" else "linux"
+
+
 def is_finder_file(name: str) -> bool:
     """Tell whether name, a file and not a folder, is one the Finder leaves behind on a Mac."""
     return name == FINDER_FILE and is_mac()

@@ -1572,8 +1572,9 @@
                         <p class="mcp-hint">C'est la façon normale de connecter Claude : l'extension NovaCompte sert aux conversations, à Cowork et à l'onglet Code de Claude Desktop. Elle s'installe sans rien éditer (Node.js est fourni avec Claude Desktop). Claude Code en terminal ou dans VS Code a sa propre configuration et son propre jeton : voir le Mode avancé plus bas, inutile si vous n'utilisez que Claude Desktop.</p>
                         <ol class="mcp-steps">
                             <li>Créer le jeton Claude Desktop ci-dessous et le copier : il n'est affiché qu'une fois.</li>
-                            <li class="exe-only">Cliquer sur « Ouvrir le dossier de l'extension » : l'explorateur Windows s'ouvre sur le fichier <code>newmoney.mcpb</code>, livré avec NovaCompte.</li>
-                            <li>Remettre le fichier <code>newmoney.mcpb</code> à Claude Desktop (« Télécharger l'extension » ci-dessous le fournit aussi, dans votre dossier Téléchargements) : copier la commande ci-dessous, la coller dans une fenêtre PowerShell et valider. Claude Desktop demande alors « Installer l'extension ? ». <strong>Ne double-cliquez pas sur le fichier</strong> : avec Claude Desktop installé depuis le Microsoft Store, Windows ne sait pas l'ouvrir et demande « Ouvrir avec » (fermez cette fenêtre).</li>
+                            <li class="exe-only">Cliquer sur « Ouvrir le dossier de l'extension » : <span class="windows-only">l'explorateur Windows</span><span class="mac-only">le Finder</span> s'ouvre sur le fichier <code>newmoney.mcpb</code>, livré avec NovaCompte.</li>
+                            <li class="windows-only">Remettre le fichier <code>newmoney.mcpb</code> à Claude Desktop (« Télécharger l'extension » ci-dessous le fournit aussi, dans votre dossier Téléchargements) : copier la commande ci-dessous, la coller dans une fenêtre PowerShell et valider. Claude Desktop demande alors « Installer l'extension ? ». <strong>Ne double-cliquez pas sur le fichier</strong> : avec Claude Desktop installé depuis le Microsoft Store, Windows ne sait pas l'ouvrir et demande « Ouvrir avec » (fermez cette fenêtre).</li>
+                            <li class="mac-only">Remettre le fichier <code>newmoney.mcpb</code> à Claude Desktop (« Télécharger l'extension » ci-dessous le fournit aussi, dans votre dossier Téléchargements) : double-cliquer dessus, ou copier la commande ci-dessous, la coller dans le Terminal et valider. Claude Desktop demande alors « Installer l'extension ? ». Ce parcours n'a pas encore été vérifié sur un Mac : s'il échoue, suivez « Installation manuelle » plus bas, dans « Autres méthodes ».</li>
                             <li>Coller le jeton dans le champ demandé (l'adresse est déjà remplie).</li>
                             <li>Ouvrir une <strong>nouvelle</strong> conversation.</li>
                         </ol>
@@ -1592,11 +1593,12 @@
                         <div class="mcp-actions">
                             <button type="button" id="mcp-extension-command-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier la commande d'installation</button>
                         </div>
-                        <p class="mcp-hint">La commande vise le fichier téléchargé, ou le fichier livré une fois « Ouvrir le dossier de l'extension » cliqué ; si le fichier est ailleurs, corrigez le chemin. Les réglages de Claude Desktop n'ont plus de page Extensions depuis sa version 6 : c'est pourquoi l'installation passe par cette commande.</p>
+                        <p class="mcp-hint">La commande vise le fichier téléchargé, ou le fichier livré une fois « Ouvrir le dossier de l'extension » cliqué ; si le fichier est ailleurs, corrigez le chemin. <span class="windows-only">Les réglages de Claude Desktop n'ont plus de page Extensions depuis sa version 6 : c'est pourquoi l'installation passe par cette commande.</span></p>
                         <p class="mcp-hint" id="mcp-desktop-usage" role="status"></p>
                         <p class="mcp-hint">Régénérer ce jeton ne touche pas les autres. Il faut ensuite le recoller dans les réglages de l'extension NovaCompte, dans Claude Desktop. Après une mise à jour de NovaCompte, ouvrez une nouvelle conversation pour retrouver les outils. N'installez pas à la fois l'extension et l'entrée <code>newmoney</code> des autres méthodes : retirez l'entrée du fichier de configuration si vous passez à l'extension.</p>
                         <details class="mcp-script-details" id="mcp-desktop-other">
                             <summary>Autres méthodes (sans extension)</summary>
+                            <div class="windows-only">
                             <h3>Script d'installation (Windows)</h3>
                             <p class="mcp-hint">Prérequis : Node.js (vérifier avec <code>npx -v</code> dans un terminal).</p>
                             <ol class="mcp-steps">
@@ -1611,6 +1613,7 @@
                                 <summary>Voir le script</summary>
                                 <pre class="mcp-code" id="mcp-desktop-script"></pre>
                             </details>
+                            </div>
 
                             <h3>Installation manuelle</h3>
                             <ol class="mcp-steps">
@@ -1627,7 +1630,7 @@
                             <h3>En cas de problème</h3>
                             <ul class="mcp-steps">
                                 <li><code>newmoney</code> absent de Paramètres, Développeur : l'entrée n'est pas dans le fichier lu par Claude, ou le JSON est invalide (Claude n'affiche alors aucune erreur).</li>
-                                <li><code>newmoney</code> en échec : voir <code>mcp-server-newmoney.log</code> dans le dossier <code>logs</code> à côté du fichier de configuration. Un « Jeton MCP invalide » veut dire que le jeton a été régénéré depuis : relancer le script.</li>
+                                <li><code>newmoney</code> en échec : voir <code>mcp-server-newmoney.log</code> dans le dossier <code>logs</code> à côté du fichier de configuration. Un « Jeton MCP invalide » veut dire que le jeton a été régénéré depuis : <span class="windows-only">relancer le script</span><span class="mac-only">recopier le nouveau</span>.</li>
                                 <li>Ne pas passer par « Ajouter un connecteur personnalisé » : ces connecteurs sont appelés depuis les serveurs d'Anthropic, qui ne peuvent pas joindre votre ordinateur.</li>
                             </ul>
                         </details>
@@ -1703,7 +1706,7 @@
 
                     <p class="mcp-hint" id="mcp-tools-note">Claude ne supprime rien et ne catégorise rien sans votre validation. La liste de ce que Claude peut faire est dans l'aide, <button type="button" class="link-button" data-help="guide-utilisateur#ce-que-claude-peut-faire">Ce que Claude peut faire</button>.</p>
 
-                    <p class="mcp-hint" id="mcp-reminder">L'application doit être lancée (start.bat) pour que Claude ou un autre assistant y accède.</p>
+                    <p class="mcp-hint" id="mcp-reminder">L'application doit être lancée<span class="windows-only"> (start.bat)</span> pour que Claude ou un autre assistant y accède.</p>
                 </div>
             </section>
 
@@ -1967,6 +1970,8 @@
     <script src="/static/assets/marked.umd.js"></script>
     <script src="/static/assets/purify.min.js"></script>
     <script src="/static/js/activity.js"></script>
+    <script src="/static/js/platform.js"></script>
+    <script src="/static/js/unsaved.js"></script>
     <script src="/static/js/api.js"></script>
     <script src="/static/js/presence.js"></script>
     <script src="/static/js/folder-picker.js"></script>

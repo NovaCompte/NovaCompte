@@ -67,7 +67,6 @@
     let wizardSession = false;
     let lastActivitySent = 0;
     let cooldownTimer = null;
-    let unloadGuard = null;
     let idCounter = 0;
     /**
      * State of the first-run wizard: mode (setup or convert), the recovery key, what to purge, money (Microsoft Money step asked), and
@@ -756,13 +755,21 @@
     }
 
     /**
+     * Title of the warning about a folder. On a Mac it may also be one that iCloud or another service takes.
+     * @returns {string}
+     */
+    function riskyFolderTitle() {
+        return window.platform.is("mac") ? "Dossier déconseillé" : "Dossier sur le réseau";
+    }
+
+    /**
      * Warn that the chosen folder is on a network share; the user may use it anyway or go back.
      * @param {{path: string, migrate_legacy: boolean, confirm_network: boolean}} choice
      * @param {string} warning the server's warning
      * @param {object} info status answer of the folder screen
      */
     function renderNetworkWarning(choice, warning, info) {
-        const { panel, body } = buildPanel("Dossier sur le réseau");
+        const { panel, body } = buildPanel(riskyFolderTitle());
         body.append(el("p", "lock-notice warn", warning), el("p", "lock-path", choice.path));
         const message = makeMessage();
         const confirm = makeButton("Utiliser ce dossier quand même", "primary");
@@ -1288,7 +1295,7 @@
      * @param {(error: string) => void} back shows the form again
      */
     function renderFolderNetworkWarning(choice, displayName, warning, back) {
-        const { panel, body } = buildPanel("Dossier sur le réseau");
+        const { panel, body } = buildPanel(riskyFolderTitle());
         body.append(el("p", "lock-notice warn", warning), el("p", "lock-path", choice.path));
         const confirm = makeButton("Utiliser ce dossier quand même", "primary");
         confirm.addEventListener("click", () => submitFolderChoice({ ...choice, confirm_network: true }, displayName, back));
@@ -1656,17 +1663,7 @@
      * @param {boolean} on
      */
     function guardUnload(on) {
-        if (unloadGuard) {
-            window.removeEventListener("beforeunload", unloadGuard);
-            unloadGuard = null;
-        }
-        if (on) {
-            unloadGuard = (event) => {
-                event.preventDefault();
-                event.returnValue = "";
-            };
-            window.addEventListener("beforeunload", unloadGuard);
-        }
+        window.unsaved.set("recovery-key", on);
     }
 
     /**

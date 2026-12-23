@@ -2032,8 +2032,6 @@
         window.onTabShown("tab-placements", () => {
             if (!isDirty()) render();
         });
-        window.addEventListener("beforeunload", (event) => {
-            if (isDirty()) event.preventDefault();
-        });
+        window.unsaved.watch("placements", isDirty);
     });
 })();

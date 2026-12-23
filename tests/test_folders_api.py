@@ -691,7 +691,7 @@ def test_contents_of_another_folder_whose_password_cannot_be_checked(client, lis
         keyfile.write_text("pas du json", encoding="utf-8")
     body = client.get(f"/security/folders/{other.id}/contents").json()
     assert body["confirmation"] == "impossible"
-    assert body["refusal"] == folders_router.PASSWORD_UNCHECKABLE_MESSAGE
+    assert body["refusal"] == folders_router._password_uncheckable_message()
 
 
 def test_contents_of_a_missing_folder_is_a_409(client, listed, tmp_path):
@@ -888,7 +888,7 @@ def test_another_folder_whose_password_cannot_be_checked_is_refused(
     response = delete_forever(client, other.id, name="Association", password=OTHER_PASSWORD)
     assert response.status_code == 409
     detail = response.json()["detail"]
-    assert detail == folders_router.PASSWORD_UNCHECKABLE_MESSAGE
+    assert detail == folders_router._password_uncheckable_message()
     assert "Retirer de la liste" in detail and "Rien n'a été supprimé" in detail
     assert deletion.calls == [] and files_of(other.path) == before
     assert app_settings.find_folder(other.id) is not None and security_state.status() == "unlocked"
@@ -1212,9 +1212,9 @@ def test_a_keyless_folder_holding_data_cannot_be_deleted(client, listed, no_rest
     (folder.path / relative).parent.mkdir(parents=True, exist_ok=True)
     (folder.path / relative).write_bytes(b"x")
     body = client.get(f"/security/folders/{folder.id}/contents").json()
-    assert body["confirmation"] == "impossible" and body["refusal"] == folders_router.PASSWORD_UNCHECKABLE_MESSAGE
+    assert body["confirmation"] == "impossible" and body["refusal"] == folders_router._password_uncheckable_message()
     response = delete_forever(client, folder.id, name="Sans cle", password="")
-    assert response.status_code == 409 and response.json()["detail"] == folders_router.PASSWORD_UNCHECKABLE_MESSAGE
+    assert response.status_code == 409 and response.json()["detail"] == folders_router._password_uncheckable_message()
     assert deletion.calls == [] and (folder.path / relative).read_bytes() == b"x"
     assert app_settings.find_folder(folder.id) is not None
 
@@ -1250,7 +1250,7 @@ def test_a_folder_whose_data_cannot_be_looked_at_is_impossible(
 
     monkeypatch.setattr(os, "scandir", refusing_scandir)
     monkeypatch.setattr(os, "lstat", refusing_lstat)
-    assert folders_router._confirmation(folder) == ("impossible", folders_router.PASSWORD_UNCHECKABLE_MESSAGE)
+    assert folders_router._confirmation(folder) == ("impossible", folders_router._password_uncheckable_message())
     response = delete_forever(client, folder.id, name="Sans cle", password="")
     assert response.status_code == 409 and deletion.calls == [] and folder.path.is_dir()
 

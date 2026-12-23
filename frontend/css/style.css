@@ -6055,3 +6055,6 @@ input.placements-number[aria-invalid="true"] {
 /* Counterpart of exe-only: shown in Docker server mode only. */
 .server-only { display: none; }
 .server-mode .server-only { display: block; }
+/* The Mac application: its own wording (platform.js sets the class). */
+.mac .windows-only { display: none !important; }
+body:not(.mac) .mac-only { display: none !important; }

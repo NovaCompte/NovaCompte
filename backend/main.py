@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import app_lifecycle, database, runtime, server_mode
+from backend import app_lifecycle, database, platforms, runtime, server_mode
 from backend.database import DatabaseLocked
 from backend.mcp.server import gateway
 from backend.routers import accounts, app_presence, bank_sync, categories, classifier, dashboard, imports, market, mcp_info, payees, loans, persons, portfolio, reports, rules, settings, suggestions, summary, system, transactions, transfers, updates
@@ -256,6 +256,7 @@ def health_check() -> dict:
     local data folder, Claude Code CLI). "update_check" (bool) tells whether the "check for
     updates" button has a public repository to ask: the page shows the button only then.
     "source_url" is the page of the source code, or null while there is no public repository.
+    "platform" ("windows", "mac" or "linux") lets the page name the right windows and buttons.
     """
     return {
         "status": "ok",
@@ -264,4 +265,5 @@ def health_check() -> dict:
         "server_mode": server_mode.enabled(),
         "update_check": update_check.PUBLIC_REPO is not None,
         "source_url": update_check.source_url(),
+        "platform": platforms.name(),
     }
