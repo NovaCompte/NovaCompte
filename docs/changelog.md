@@ -10,7 +10,9 @@ Numérotation `MAJEUR.MINEUR.CORRECTIF` :
 
 Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`). Chaque version publiée a son repère git `vX.Y.Z`.
 
-## [3.3.0] - en cours
+## [3.2.1] - 2026-12-23
+
+Petite version : elle dit clairement ce qui part quand un assistant IA est connecté, et simplifie le ménage des copies non chiffrées. La base ne change pas.
 
 ### Changements
 
