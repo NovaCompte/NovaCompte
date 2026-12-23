@@ -1,0 +1,25 @@
+# NovaCompte on a real Mac (Apple silicon). For now, only the tests that ask macOS something.
+name: Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [version-mac]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac
+  cancel-in-progress: true
+
+jobs:
+  specific:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13.2" }
+      - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
+      - run: python -m pytest tests/test_database_file.py tests/test_data_folder.py tests/test_data_folder_move.py -q -rfEs --tb=short -p no:cacheprovider

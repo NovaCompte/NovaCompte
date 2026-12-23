@@ -11,18 +11,17 @@ originals; the old folder is deleted only on request (delete_old_folder), and on
 holds nothing but what was copied.
 """
 
-import gc
 import hashlib
 import logging
 import os
 import shutil
-import time
 import uuid
 from pathlib import Path
 from typing import Callable
 
 from backend.security.convert import list_plaintext_backups
 from backend.security.keys import KEYFILE_NAME
+from backend.services import database_file as database_files
 from backend.services import import_archive
 
 logger = logging.getLogger(__name__)
@@ -50,8 +49,6 @@ IMPORT_CACHE_FOLDER = "data/import_cache"
 MONEY_WORK_PREFIX = "money-"
 """Folders of imports/ where a Money import unpacks its .nmx (normally removed once the import ends)."""
 IN_USE_MESSAGE = "Fermez l'ancien NovaCompte avant de déplacer vos données."
-_IN_USE_ATTEMPTS = 3
-_IN_USE_DELAY_SECONDS = 0.2
 _DIGEST_CHUNK = 1024 * 1024
 
 
@@ -259,54 +256,16 @@ def _discard_staging(staging: Path) -> None:
         shutil.rmtree(staging)
 
 
-def _open_exclusively(path: Path) -> bool:
-    """Try to open path for reading with no sharing at all; return whether it worked (the handle is closed at once).
-
-    On Windows a CreateFileW call with a share mode of 0 fails with a sharing violation while
-    any other handle on the file is open, whatever its own share mode. Nothing is renamed or
-    written, so a crash during the check cannot affect the file. Elsewhere (tests on another
-    system) the check falls back to a plain open, which always succeeds.
-    """
-    if os.name != "nt":
-        with open(path, "rb"):
-            return True
-    import ctypes
-    from ctypes import wintypes
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    create_file = kernel32.CreateFileW
-    create_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
-                            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
-    create_file.restype = wintypes.HANDLE
-    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-    generic_read, open_existing, file_attribute_normal = 0x80000000, 3, 0x80
-    handle = create_file(str(path), generic_read, 0, None, open_existing, file_attribute_normal, None)
-    if handle is None or handle == wintypes.HANDLE(-1).value:
-        return False
-    kernel32.CloseHandle(handle)
-    return True
-
-
 def _check_not_in_use(database_file: Path) -> None:
     """Raise MigrationError when another program holds database_file open (an older NovaCompte still running).
 
-    The database is opened with no sharing (see _open_exclusively): that fails while another
-    handle is open. The file is never renamed, so a crash or a power cut during the check leaves
-    it untouched. A few attempts run, with the garbage collector in between: a database
-    connection handed back after its engine was disposed only closes its file once collected. A
-    database that does not exist is no concern.
+    The file is never renamed nor written (see backend.services.database_file), so a crash or a
+    power cut during the check leaves it untouched. A database that does not exist is no concern.
     """
-    if not database_file.is_file():
-        return
-    for attempt in range(_IN_USE_ATTEMPTS):
-        if _open_exclusively(database_file):
-            return
-        if attempt + 1 < _IN_USE_ATTEMPTS:
-            gc.collect()
-            time.sleep(_IN_USE_DELAY_SECONDS)
-    raise MigrationError(
-        f"La base {database_file} est ouverte par un autre programme : rien n'a été déplacé. {IN_USE_MESSAGE}"
-    )
+    if database_files.database_held(database_file):
+        raise MigrationError(
+            f"La base {database_file} est ouverte par un autre programme : rien n'a été déplacé. {IN_USE_MESSAGE}"
+        )
 
 
 def _copy_into(source: Path, target: Path, after_copy: Callable[[], None] | None) -> list[Path]:
@@ -540,6 +499,10 @@ def delete_old_folder(old: Path, new: Path) -> None:
             raise OldFolderNotDeletable(f"L'ancien dossier {old} contient un lien ou une jonction : rien n'a été supprimé.")
         folders.append(Path(folder))
         files.extend(Path(folder) / name for name in file_names)
+    try:
+        database_files.refuse_if_held(old / DB_RELATIVE)
+    except database_files.DatabaseHeld as exc:
+        raise OldFolderNotDeletable(str(exc)) from exc
     stuck = []
     for path in files:
         try:
@@ -690,6 +653,10 @@ def delete_folder_forever(folder: Path, others: list[Path]) -> None:
         files.extend(Path(current) / name for name in file_names)
     database_file = folder / DB_RELATIVE
     if database_file in files:
+        try:
+            database_files.refuse_if_held(database_file)
+        except database_files.DatabaseHeld as exc:
+            raise FolderNotDeletable(str(exc)) from exc
         try:
             database_file.unlink()
         except OSError:

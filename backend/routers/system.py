@@ -28,6 +28,7 @@ from backend.services.backup import (
     rename_backup,
     restore_from_file,
 )
+from backend.services.database_file import refuse_if_held
 from backend.services.mny_rebuild import exclusive_database_operation
 
 RESTORE_WAIT_SECONDS = 10.0
@@ -276,6 +277,7 @@ def restore_full_export_endpoint(
                 engine.dispose()
             if not idle:
                 raise HTTPException(status_code=409, detail=RESTORE_BUSY_MESSAGE)
+            refuse_if_held(database.DB_PATH)
             safety_backup = create_backup(database.DB_PATH, database.BACKUPS_DIR, "avant restauration export")
             _set_aside_current_keyfile()
             full_export.install_unpacked(workdir / "unpacked", database.DATA_ROOT)

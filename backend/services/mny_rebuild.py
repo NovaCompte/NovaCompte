@@ -27,6 +27,7 @@ from backend.security.state import security_state
 from backend.services import mny_extract
 from backend.services.backup import create_backup
 from backend.services.balances import compute_account_balance
+from backend.services.database_file import refuse_if_held
 from backend.services.errors import ConflictError, ServiceError, ValidationError
 from backend.services.mny_extract import REQUIRED_TABLES, TABLE_NAMES  # noqa: F401  defined there, re-exported here
 from backend.services.mny_import import import_money_extract
@@ -162,7 +163,9 @@ def rebuild(tables: dict[str, list[dict]], db_path: Path, backups_dir: Path, key
     journal is replayed onto the new one.
     The summary holds the import counters, "balances" (name, balance, is_closed per account)
     and "backup" (the path of the backup of the replaced base, or None when there was none).
+    DatabaseHeld when another program holds the current base open on a Mac: the base stays as it is.
     """
+    refuse_if_held(db_path)
     new_path = Path(f"{db_path}.new")
     for leftover in (new_path, Path(f"{new_path}-journal")):
         if leftover.exists():
@@ -187,6 +190,7 @@ def rebuild(tables: dict[str, list[dict]], db_path: Path, backups_dir: Path, key
     if status != "ok":
         raise RuntimeError(f"Nouvelle base invalide ({status}), base actuelle conservee : {new_path}")
 
+    refuse_if_held(db_path)  # asked again: building the new base may have taken minutes
     summary["backup"] = str(create_backup(db_path, backups_dir)) if db_path.exists() else None
     for suffix in ("-wal", "-shm", "-journal"):
         side = Path(f"{db_path}{suffix}")

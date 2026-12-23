@@ -18,6 +18,7 @@ from backend import database
 from backend.security import sqlcipher
 from backend.security.convert import ConversionError, encrypt_plain_database
 from backend.security.sqlcipher import WrongKeyError, is_plaintext_sqlite
+from backend.services.database_file import refuse_if_held
 
 REQUIRED_TABLES = {"accounts", "transactions", "categories", "persons"}
 WRONG_KEY_MESSAGE = "sauvegarde chiffrée avec une autre clé : utilisez la clé de secours de cette base"
@@ -181,7 +182,8 @@ def restore_from_file(source_path: Path, db_path: Path, backups_dir: Path, key: 
     database; an encrypted source must open with key and is copied. Raises ValueError when
     the file is not a valid NovaCompte database (with WRONG_KEY_MESSAGE when it is encrypted
     with another key) or cannot be converted, NewerDatabaseError when a newer NovaCompte wrote
-    it: nothing is touched then. Returns the path of the safety backup.
+    it, DatabaseHeld when another program holds the database open (on a Mac, where the system would
+    not refuse by itself): nothing is touched then. Returns the path of the safety backup.
     """
     try:
         valid = validate_backup_schema(source_path, key)
@@ -189,6 +191,7 @@ def restore_from_file(source_path: Path, db_path: Path, backups_dir: Path, key: 
         raise ValueError(WRONG_KEY_MESSAGE) from exc
     if not valid:
         raise ValueError(INVALID_BACKUP_MESSAGE)
+    refuse_if_held(db_path)
     safety_backup_path = create_backup(db_path, backups_dir)
     staging_path = db_path.with_name(db_path.name + ".restore")
     try:

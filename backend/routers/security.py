@@ -65,6 +65,7 @@ from backend.security.sqlcipher import WrongKeyError, is_plaintext_sqlite
 from backend.security.state import IDLE_MINUTES_SETTING, security_state
 from backend.services import data_folder, folder_picker, full_export, import_archive
 from backend.services.backup import create_backup, validate_backup_schema
+from backend.services.database_file import refuse_if_held
 from backend.services.errors import NewerDatabaseError, UpdateBackupError
 from backend.services.mny_rebuild import exclusive_database_operation
 
@@ -340,6 +341,7 @@ def _convert_plain_database(password: str) -> tuple[bytes, str | None]:
     encrypted_copy = database.DB_PATH.with_name(ENCRYPTED_COPY_NAME)
     security_state.lock()  # make sure no engine holds the plaintext file open (Windows cannot replace it then)
     key = keys.generate_db_key()
+    refuse_if_held(database.DB_PATH)  # a Mac would replace it without a word
     validate_backup_schema(database.DB_PATH, key)  # called for its refusal of a newer database only
     previous_keyfile = None
     keyfile_is_new = False  # until then, a file at keyfile is the old one and must not be removed
