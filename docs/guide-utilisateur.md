@@ -1570,6 +1570,8 @@ C'est ici que vous autorisez Claude, ou un autre assistant IA, à accéder à No
 - **Claude Code** en terminal ou dans VS Code : réservé aux développeurs, il est rangé dans le bloc replié "Mode avancé". Inutile si vous n'utilisez que Claude Desktop.
 - **Un autre assistant** (LM Studio, VS Code, Cursor...) : carte "Autre assistant", voir [Autre assistant](#autre-assistant). Tous ces assistants partagent un seul jeton.
 
+**Attention, vos données sortent alors de chez vous.** Un assistant en ligne, Claude compris, envoie à son éditeur ce qu'il lit dans vos comptes : soldes, opérations, libellés. N'activez cet accès que si vous l'acceptez. Un modèle qui tourne sur votre ordinateur, par exemple dans LM Studio, les garde chez vous.
+
 Un jeton s'affiche une seule fois : NovaCompte n'en garde qu'une empreinte et ne peut plus le montrer ensuite. Régénérer le jeton d'un client fait cesser aussitôt son ancien jeton, mais ne touche pas les autres.
 
 1. Activez l'interrupteur "Autoriser les assistants IA à accéder à NovaCompte". L'état passe à "Active".

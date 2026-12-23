@@ -7,8 +7,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NovaCompte, vos comptes personnels sur votre ordinateur</title>
-    <meta name="description" content="NovaCompte est un logiciel gratuit et libre pour tenir ses comptes personnels, sur son propre ordinateur. Il reprend l'historique de Microsoft Money.">
+    <title>NovaCompte, vos comptes personnels chez vous</title>
+    <meta name="description" content="NovaCompte est un logiciel gratuit et libre pour tenir ses comptes personnels, sur son ordinateur ou sur son propre serveur. Il reprend l'historique de Microsoft Money.">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -31,8 +31,8 @@
 
 <div class="hero">
     <div class="wrap">
-        <h1>Vos comptes personnels, sur votre ordinateur.</h1>
-        <p class="lead">NovaCompte est un logiciel gratuit et libre pour tenir ses comptes, sur votre propre ordinateur. Il a été conçu pour prendre la suite de Microsoft Money, et il sait en reprendre tout l'historique.</p>
+        <h1>Vos comptes personnels, chez vous.</h1>
+        <p class="lead">NovaCompte est un logiciel gratuit et libre pour tenir ses comptes, sur votre ordinateur ou sur votre propre serveur. Il a été conçu pour prendre la suite de Microsoft Money, et il sait en reprendre tout l'historique.</p>
         <div class="actions">
             <a class="button" href="#telecharger">Télécharger pour Windows</a>
             <a class="button secondary" href="https://github.com/novacompte/novacompte/blob/main/docs/guide-utilisateur.md">Lire le guide</a>
@@ -47,11 +47,11 @@
 
 <section id="video">
     <div class="wrap">
-        <h2>NovaCompte en deux minutes</h2>
-        <p class="intro">Le tableau de bord, vos comptes, l'import d'un relevé, la connexion à votre banque, les états, les placements et les crédits. Tout est filmé sur des comptes inventés.</p>
+        <h2>NovaCompte en trois minutes</h2>
+        <p class="intro">Le tableau de bord, vos comptes, l'import d'un relevé, la connexion à votre banque, les états, les placements, les crédits et l'assistant IA. Tout est filmé sur des comptes inventés.</p>
         <figure class="screen video">
             <video controls preload="none" poster="video/presentation.jpg" width="1920" height="1080"
-                aria-label="Vidéo de présentation de NovaCompte, deux minutes trente, avec voix et sous-titres en français">
+                aria-label="Vidéo de présentation de NovaCompte, trois minutes, avec voix et sous-titres en français">
                 <source src="video/presentation.mp4" type="video/mp4">
                 <track kind="captions" src="video/presentation.fr.vtt" srclang="fr" label="Français" default>
             </video>
@@ -161,11 +161,12 @@
         <article class="feature">
             <div class="text">
                 <h3>Un assistant IA, si vous le voulez</h3>
-                <p>Désactivé au départ. Si vous l'autorisez, Claude ou un autre assistant peut lire vos comptes et répondre à vos questions&nbsp;: «&nbsp;combien ai-je dépensé en vacances l'an dernier ?&nbsp;».</p>
+                <p>NovaCompte contient un serveur MCP, la prise standard des assistants IA. Si vous l'activez, Claude ou un autre assistant peut lire vos comptes et répondre à vos questions&nbsp;: «&nbsp;combien ai-je dépensé en vacances l'an dernier ?&nbsp;».</p>
                 <ul>
-                    <li>Une autorisation par assistant, retirable à tout moment.</li>
-                    <li>Un assistant en ligne envoie à son éditeur ce qu'il lit&nbsp;: le choix vous appartient.</li>
+                    <li>Désactivé au départ, et l'accès se retire à tout moment.</li>
+                    <li>Un modèle installé sur votre ordinateur garde vos données chez vous.</li>
                 </ul>
+                <p class="caution"><strong>Attention, vos données sortent alors de chez vous.</strong> Un assistant en ligne envoie à son éditeur ce qu'il lit dans vos comptes. N'activez cette fonction que si vous l'acceptez.</p>
             </div>
             <figure class="screen"><a href="captures/etats.png"><img src="captures/etats.png" width="1440" height="900" loading="lazy"
                 alt="Le tableau croisé des états&nbsp;: revenus et dépenses par catégorie, mois par mois."></a></figure>
@@ -176,11 +177,11 @@
 <section id="donnees">
     <div class="wrap">
         <h2>Vos données restent chez vous</h2>
-        <p class="intro">Pas de compte à créer, pas de serveur qui garde vos comptes, pas de mesure d'audience. L'auteur du logiciel ne reçoit rien.</p>
+        <p class="intro">Pas de compte à créer, pas de serveur extérieur qui garde vos comptes, pas de mesure d'audience. L'auteur du logiciel ne reçoit rien.</p>
         <div class="data-grid">
             <div>
-                <h3>Sur votre ordinateur</h3>
-                <p>Vos comptes sont dans un dossier de votre choix. Rien ne part ailleurs, sauf si vous le demandez.</p>
+                <h3>Sur votre ordinateur ou votre serveur</h3>
+                <p>Vos comptes sont dans un dossier de votre choix, sur votre machine. Rien ne part ailleurs, sauf si vous le demandez.</p>
             </div>
             <div>
                 <h3>Chiffrées</h3>
@@ -197,6 +198,7 @@
             <tbody>
                 <tr><td>Cours des placements</td><td>Les symboles ou codes ISIN de vos titres. Jamais vos quantités ni vos montants.</td><td>Yahoo Finance</td></tr>
                 <tr><td>Connexion bancaire</td><td>Vos demandes de lecture, avec votre propre compte Enable Banking.</td><td>Enable Banking, puis votre banque</td></tr>
+                <tr><td>Assistant IA en ligne</td><td>Ce que l'assistant lit pour vous répondre&nbsp;: soldes, opérations, libellés.</td><td>L'éditeur de l'assistant</td></tr>
                 <tr><td>Mises à jour</td><td>Rien d'autre que la demande, quand vous cliquez sur «&nbsp;Vérifier&nbsp;».</td><td>GitHub</td></tr>
             </tbody>
         </table>

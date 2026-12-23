@@ -167,6 +167,14 @@ p { margin: 0 0 1rem; }
 .feature .text p { color: var(--muted); }
 .feature ul { margin: 0; padding-left: 1.1rem; color: var(--ink); }
 .feature li { margin-bottom: 0.35rem; }
+.feature .text .caution {
+    margin: 1.25rem 0 0;
+    padding: 0.9rem 1.1rem;
+    border-left: 4px solid #d97706;
+    background: #fdf6e7;
+    color: #6b4500;
+    font-size: 0.98rem;
+}
 .tag {
     display: inline-block;
     margin-left: 0.4rem;

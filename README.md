@@ -25,7 +25,7 @@
 
 ![Le tableau de bord de NovaCompte : patrimoine total, tâches à faire, évolution du solde sur douze mois, catégories du mois et soldes par compte, sur des comptes inventés.](site/captures/tableau-de-bord.png)
 
-NovaCompte sert à tenir ses comptes : savoir où part l'argent, suivre son patrimoine, préparer ses décisions. Il s'installe sur votre ordinateur et y garde vos données, dans une base chiffrée par votre mot de passe. Il n'y a ni inscription, ni abonnement, ni publicité.
+NovaCompte sert à tenir ses comptes : savoir où part l'argent, suivre son patrimoine, préparer ses décisions. Il s'installe sur votre ordinateur, ou sur votre propre serveur pour retrouver vos comptes depuis vos autres appareils. Vos données y restent, dans une base chiffrée par votre mot de passe. Il n'y a ni inscription, ni abonnement, ni publicité.
 
 NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement à dire d'où peuvent venir vos données.
 
@@ -40,7 +40,7 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 | **États** | Tableaux croisés, graphiques et évolution de votre patrimoine, sur la période de votre choix. |
 | **Placements** | Titres de vos PEA, assurances vie et comptes titres, avec leurs cours, leurs plus-values et leurs rendements. |
 | **Crédits** (beta) | Emprunts avec leur tableau d'amortissement, contrôlé contre les prélèvements de la banque. |
-| **Assistant IA, si vous le voulez** | Désactivé au départ. Une fois activé, Claude ou un autre assistant peut lire vos comptes et proposer des corrections, appliquées seulement avec votre accord. |
+| **Assistant IA, si vous le voulez** | Un serveur MCP est intégré, désactivé au départ. Une fois activé, Claude ou un autre assistant peut lire vos comptes et proposer des corrections, appliquées seulement avec votre accord. |
 
 ![La liste des opérations d'un compte joint, avec date, libellé, catégorie, montant et solde.](site/captures/operations.png)
 
@@ -66,7 +66,7 @@ NovaCompte ne se connecte à internet que pour les fonctions suivantes, et seule
 | Connexion bancaire | Vos demandes de lecture, avec votre propre compte Enable Banking | Enable Banking, puis votre banque |
 | Vérifier les mises à jour | Rien d'autre que la demande | GitHub |
 
-Un assistant IA en ligne envoie à son éditeur ce qu'il lit dans vos comptes : le choix vous appartient.
+**Attention, si vous connectez un assistant IA en ligne, vos données sortent de chez vous** : il envoie à son éditeur ce qu'il lit dans vos comptes. Cette connexion est désactivée au départ. Un modèle installé sur votre ordinateur, lui, les garde chez vous.
 
 **Vous êtes seul gardien de vos données.** Personne ne peut retrouver votre mot de passe ni votre clé de secours, et personne d'autre que vous n'a de copie de vos comptes. Faites des sauvegardes sur un autre disque.
 
