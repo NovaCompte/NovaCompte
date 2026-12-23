@@ -808,6 +808,7 @@
             mount(panel);
             return;
         }
+        window.restartNotice = notice; // the Mac application shows it before its window goes away
         const { panel, body } = buildPanel("Redémarrage de NovaCompte");
         if (notice) {
             body.appendChild(el("p", "lock-notice warn", notice));

@@ -23,12 +23,15 @@ from typing import Callable
 import objc
 import WebKit
 from AppKit import (
-    NSAlert, NSAlertFirstButtonReturn, NSAlertStyleCritical, NSApplication, NSApplicationActivationPolicyRegular,
+    NSAlert, NSAlertFirstButtonReturn, NSAlertStyleCritical, NSAlertStyleInformational, NSApplication,
+    NSApplicationActivationPolicyRegular,
     NSBackingStoreBuffered, NSEvent, NSEventTypeApplicationDefined, NSModalResponseOK, NSOpenPanel, NSPrintInfo,
     NSSavePanel, NSTerminateLater, NSTerminateNow, NSWindow, NSWindowStyleMaskClosable, NSWindowStyleMaskFullScreen,
     NSWindowStyleMaskMiniaturizable, NSWindowStyleMaskResizable, NSWindowStyleMaskTitled, NSWorkspace,
 )
-from Foundation import NSURL, NSMakePoint, NSMakeRect, NSMakeSize, NSObject, NSURLRequest
+from Foundation import (
+    NSURL, NSDistributedNotificationCenter, NSMakePoint, NSMakeRect, NSMakeSize, NSObject, NSURLRequest,
+)
 from PyObjCTools import AppHelper
 
 from launcher import mac_menus, mac_navigation
@@ -51,6 +54,8 @@ UNSAVED_QUESTION = (
 UNSAVED_CHECK_SECONDS = 3.0
 """How long a page may take to say whether it holds unsaved input; a page that is stuck counts as holding none."""
 SAVE_FAILED_MESSAGE = "Le fichier n'a pas pu être enregistré. {reason}"
+WAKE_NOTICE = "com.novacompte.show-window"
+"""Notice between two NovaCompte processes of the same user."""
 PICK_TITLE = "Choisissez le dossier où NovaCompte range vos données"
 
 
@@ -73,6 +78,15 @@ def run_on_main(function: Callable, *args):
     if "error" in box:
         raise box["error"]
     return box.get("value")
+
+
+def wake_other() -> None:
+    """Ask the NovaCompte already running to show its window (see MacWindow.run).
+
+    A notice and not "open -b": this second process has the same identifier, and macOS could pick it.
+    """
+    NSDistributedNotificationCenter.defaultCenter().postNotificationName_object_userInfo_deliverImmediately_(
+        WAKE_NOTICE, None, None, True)
 
 
 def _protected(function: Callable, *args, otherwise: Callable[[], None] | None = None):
@@ -253,7 +267,9 @@ class MacWindow:
     # --- Event loop ---------------------------------------------------------------------------
 
     def run(self) -> None:
-        """Serve macOS until finish; to call on the main thread."""
+        """Serve macOS until finish; to call on the main thread. From now on a second launch shows this window."""
+        NSDistributedNotificationCenter.defaultCenter().addObserver_selector_name_object_(
+            self._host, "showWindow:", WAKE_NOTICE, None)
         self.app.run()
 
     def finish(self) -> None:
@@ -330,6 +346,15 @@ class MacWindow:
     def reload(self) -> None:
         """Load the page again, once the user has agreed to lose what is not saved."""
         self.ask_unsaved(lambda agreed: self.web.reload() if agreed else None)
+
+    def page_locked(self) -> None:
+        """NovaCompte has just been locked from the menu: the page shows its lock screen at once."""
+        self.web.evaluateJavaScript_completionHandler_("window.lock && window.lock.show(); null", None)
+
+    def read_restart_notice(self, then: Callable[[str], None]) -> None:
+        """Call then with what the page tells the user while NovaCompte restarts, or an empty text."""
+        self.web.evaluateJavaScript_completionHandler_(
+            "String(window.restartNotice || '')", lambda text, error: _protected(then, str(text or "")))
 
     def ask_unsaved(self, then: Callable[[bool], None]) -> None:
         """Call then(True) when nothing would be lost by leaving the page, or when the user agrees to it; else then(False)."""
@@ -452,10 +477,10 @@ class MacWindow:
 
     # --- Messages -----------------------------------------------------------------------------
 
-    def alert(self, message: str) -> None:
-        """Show message and wait for the user."""
+    def alert(self, message: str, grave: bool = True) -> None:
+        """Show message and wait for the user; grave False for a piece of information."""
         box = NSAlert.alloc().init()
-        box.setAlertStyle_(NSAlertStyleCritical)
+        box.setAlertStyle_(NSAlertStyleCritical if grave else NSAlertStyleInformational)
         box.setMessageText_(TITLE)
         box.setInformativeText_(message)
         self.app.activateIgnoringOtherApps_(True)

@@ -21,6 +21,9 @@ NovaCompte or keep it in the background. Nothing stops while the question is ope
 (close_prompt_answered) either quits, or keeps the server up with no page, without the 3 minute
 rule, until a page comes back (the icon's "Ouvrir NovaCompte"); the idle lock still applies.
 
+The Mac application calls stay_open instead: its window is hidden rather than closed, and nothing
+stops the server before the user quits.
+
 Outside the launcher (NEWMONEY_LAUNCHER unset, as under start.bat) should_stop is always
 false: the console window is what the developer closes.
 """
@@ -73,6 +76,8 @@ class AppLifecycle:
         """The question is on screen: no stop until it is answered."""
         self._background = False
         """The user kept NovaCompte running with no window: no automatic stop until a page comes back."""
+        self._stay_open = False
+        """Mac application (stay_open): only the user ends NovaCompte."""
 
     def enable_close_prompt(self) -> None:
         """Ask the user (take_close_prompt) instead of stopping when the last window closes.
@@ -81,6 +86,14 @@ class AppLifecycle:
         """
         with self._lock:
             self._prompt_on_close = True
+
+    def stay_open(self) -> None:
+        """Never stop by itself, with or without a page: the window belongs to the launcher, which ends NovaCompte.
+
+        As for enable_close_prompt, to call once the server answers.
+        """
+        with self._lock:
+            self._stay_open = True
 
     def reset(self) -> None:
         """Forget every signal, request and answer (close prompt disabled), and start the 3 minute wait from now (server start)."""
@@ -93,6 +106,7 @@ class AppLifecycle:
             self._prompt_on_close = False
             self._prompting = False
             self._background = False
+            self._stay_open = False
 
     def note_heartbeat(self, page_id: str) -> None:
         """Page page_id is open: record it (the oldest page is dropped past MAX_PAGES) and cancel a pending stop."""
@@ -176,7 +190,7 @@ class AppLifecycle:
             return False
         now = self.clock() if now is None else now
         with self._lock:
-            if self._prompting or self._background:
+            if self._stay_open or self._prompting or self._background:
                 return False
             if self._in_flight > 0:
                 return False
@@ -233,6 +247,11 @@ def should_stop(now: float | None = None) -> bool:
 def reset() -> None:
     """See AppLifecycle.reset."""
     lifecycle.reset()
+
+
+def stay_open() -> None:
+    """See AppLifecycle.stay_open."""
+    lifecycle.stay_open()
 
 
 def enable_close_prompt() -> None:

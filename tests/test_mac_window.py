@@ -373,6 +373,35 @@ def test_an_error_in_an_answer_to_macos_ends_nothing(driver, monkeypatch, caplog
     assert driver.js("document.title") == "Essai"
 
 
+def test_a_second_launch_shows_the_window(driver, monkeypatch):
+    """Through macOS, from a real second process."""
+    import subprocess
+
+    monkeypatch.setattr(driver.window, "app", type("App", (), {
+        "run": lambda self: None, "activateIgnoringOtherApps_": lambda self, yes: None})())
+    driver.window.run()
+    driver.window.hide()
+    assert not driver.window.window.isVisible()
+    second = subprocess.Popen([sys.executable, "-c", "from launcher.mac_window import wake_other; wake_other()"])
+    assert wait_for(driver.window.window.isVisible, 30)
+    second.wait(30)
+
+
+def test_the_page_gives_its_restart_notice(driver):
+    notices = []
+    driver.window.read_restart_notice(notices.append)
+    assert wait_for(lambda: notices) and notices == [""]
+    driver.js("(window.restartNotice = \"L'ancien dossier reste.\", 1)")
+    driver.window.read_restart_notice(notices.append)
+    assert wait_for(lambda: len(notices) == 2) and notices[1] == "L'ancien dossier reste."
+
+
+def test_the_page_shows_its_lock_screen(driver):
+    driver.js("(window.lock = { show: () => { window.shown = true; } }, 1)")
+    driver.window.page_locked()
+    assert wait_for(lambda: driver.js("Boolean(window.shown)"))
+
+
 def test_another_thread_reaches_the_main_one(driver):
     box = {}
 
