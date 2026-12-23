@@ -1,0 +1,6048 @@
+/*
+ * NovaCompte design system.
+ *
+ * One stylesheet, organised as: fonts, tokens (light then dark), base, app shell,
+ * components (buttons, forms, cards, tables, feedback, overlays), pages, motion, responsive.
+ * Every colour, radius, shadow and size used below comes from a token declared on :root;
+ * a new screen should only combine existing components. See docs/developpeur.md, "Design system".
+ */
+
+/* ---- Fonts (self-hosted: the application works offline) ---- */
+
+@font-face {
+    font-family: "InterVariable";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("/static/assets/fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "InterVariable";
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("/static/assets/fonts/InterVariable-Italic.woff2") format("woff2");
+}
+
+/* ---- Tokens: light theme ---- */
+
+:root {
+    color-scheme: light;
+
+    /* Surfaces, from the outer frame to the most raised one. */
+    --frame: #f1f2f5;
+    --bg: #fcfcfd;
+    --panel: #ffffff;
+    --panel2: #f5f6f8;
+    --panel3: #eceef2;
+    --hover: rgba(23, 25, 30, 0.05);
+    --pressed: rgba(23, 25, 30, 0.09);
+
+    /* Lines. */
+    --border: #e5e7ec;
+    --border-strong: #cdd0d9;
+
+    /* Text. */
+    --fg: #17191e;
+    --fg2: #3d424d;
+    --muted: #676d7a;
+    --faint: #9096a3;
+
+    /* Accent: used for the primary action, the current selection and focus only. */
+    --accent: #4753d9;
+    --accent2: #3a45c2;
+    --accent-solid: #4753d9;
+    --accent-solid-hover: #3a45c2;
+    --accent-fg: #ffffff;
+    --accent-soft: #eef0fe;
+    --accent-line: #c5caf5;
+    /* Opaque version of --accent-soft, for tints under sticky cells. */
+    --accent-soft-solid: #eef0fe;
+
+    /* Semantic colours, each with a soft background. */
+    --ok: #18794e;
+    --ok-soft: #e4f4ea;
+    --warn: #9a5b06;
+    --warn-soft: #fcf0d9;
+    --err: #c5352b;
+    --err-soft: #fdeceb;
+    --info: #2560c4;
+    --info-soft: #e7effc;
+    /* Negative amounts: the ledger convention (red ink), positive amounts stay neutral. */
+    --neg: #c5352b;
+
+    /* Zones of a report table (Revenus, Depenses): bar, title and tint of every other line.
+       Opaque tints: the header and the label column stick over the rows that scroll. */
+    --zone-inc: #18794e;
+    --zone-inc-soft: #eaf6ef;
+    --zone-exp: #b4532a;
+    --zone-exp-soft: #fbf0ea;
+
+    /* Chart series (categorical order is fixed, see docs/developpeur.md). */
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+    --series-4: #eda100;
+    --series-5: #e87ba4;
+    --series-6: #008300;
+    --series-7: #6250d6;
+    --series-8: #e34948;
+    --series-other: #9096a3;
+    --chart-grid: #eceef2;
+
+    /* Shape. */
+    --radius: 8px;
+    --radius-sm: 6px;
+    --radius-xs: 4px;
+    --radius-lg: 10px;
+
+    /* Depth: borders do most of the work, shadows are kept for floating layers. */
+    --shadow-xs: 0 1px 1px rgba(23, 25, 30, 0.05);
+    --shadow-pop: 0 14px 34px -10px rgba(23, 25, 30, 0.2), 0 4px 10px -4px rgba(23, 25, 30, 0.1);
+    --ring: 0 0 0 3px rgba(71, 83, 217, 0.2);
+    --scrim: rgba(17, 19, 24, 0.42);
+    --toast-bg: #22242a;
+    --toast-fg: #f3f3f6;
+
+    /* Sizes. */
+    --sidebar-w: 232px;
+    --rail-w: 56px;
+    /* Density (compact by default, Options > Affichage): every spacing below follows these. */
+    --control-h: 28px;
+    --control-h-sm: 24px;
+    --page-pad: 16px;
+    --gap: 10px;
+    --card-pad: 12px;
+    --cell-py: 4px;
+    --cell-px: 8px;
+    /* Report tables (pivot): a little tighter vertically, wider horizontally (3 x 12 compact). */
+    --report-cell-py: calc(var(--cell-py) - 1px);
+    --report-cell-px: calc(var(--cell-px) + 4px);
+    --cell-control-h: 24px;
+    --row-min-h: 32px;
+    --nav-item-h: 28px;
+
+    /* Type. */
+    --font-body: "InterVariable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+    /* Motion. */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 120ms;
+    --dur: 180ms;
+}
+
+/* ---- Tokens: dark theme (its own values, not an inversion of the light ones) ---- */
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --frame: #0f1013;
+    --bg: #15161a;
+    --panel: #1b1c21;
+    --panel2: #212329;
+    --panel3: #2a2c34;
+    --hover: rgba(255, 255, 255, 0.06);
+    --pressed: rgba(255, 255, 255, 0.1);
+
+    --border: #2a2c33;
+    --border-strong: #3d404a;
+
+    --fg: #ececef;
+    --fg2: #c6c8d0;
+    --muted: #9498a5;
+    --faint: #6c707c;
+
+    --accent: #8f99f6;
+    --accent2: #a6aef8;
+    --accent-solid: #5560dc;
+    --accent-solid-hover: #6470e8;
+    --accent-fg: #ffffff;
+    --accent-soft: rgba(143, 153, 246, 0.14);
+    --accent-line: rgba(143, 153, 246, 0.38);
+    --accent-soft-solid: color-mix(in srgb, #8f99f6 14%, #1b1c21);
+
+    --ok: #4fc48d;
+    --ok-soft: rgba(79, 196, 141, 0.14);
+    --warn: #e3a341;
+    --warn-soft: rgba(227, 163, 65, 0.14);
+    --err: #f0776c;
+    --err-soft: rgba(240, 119, 108, 0.14);
+    --info: #73a9ff;
+    --info-soft: rgba(115, 169, 255, 0.14);
+    --neg: #f0857b;
+    --zone-inc: #4fc48d;
+    --zone-inc-soft: color-mix(in srgb, #4fc48d 8%, #1b1c21);
+    --zone-exp: #e8956b;
+    --zone-exp-soft: color-mix(in srgb, #e8956b 7%, #1b1c21);
+
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #008300;
+    --series-7: #9085e9;
+    --series-8: #e66767;
+    --series-other: #6c707c;
+    --chart-grid: #26282f;
+
+    --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
+    --shadow-pop: 0 16px 40px -10px rgba(0, 0, 0, 0.65), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+    --ring: 0 0 0 3px rgba(143, 153, 246, 0.28);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --toast-bg: #2c2e36;
+    --toast-fg: #f3f3f6;
+}
+
+/* ---- Base ---- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* An author "display" would otherwise win over the hidden attribute. */
+[hidden] {
+    display: none !important;
+}
+
+html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.45;
+    font-feature-settings: "cv05", "ss03";
+    font-optical-sizing: auto;
+    color: var(--fg);
+    background: var(--frame);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--accent);
+    accent-color: var(--accent);
+}
+
+::selection {
+    background: var(--accent-soft);
+    color: var(--fg);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+
+h1 {
+    font-size: 18px;
+    letter-spacing: -0.012em;
+}
+
+h2 {
+    font-size: 14px;
+    letter-spacing: -0.003em;
+}
+
+p {
+    margin: 0 0 8px;
+}
+
+a {
+    color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+code,
+pre {
+    font-family: var(--font-mono);
+}
+
+.icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 200;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-solid);
+    color: var(--accent-fg);
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+/* ---- Focus ---- */
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--ring);
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="file"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.main:focus {
+    outline: none;
+}
+
+/* ---- App shell ---- */
+
+.app {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    height: 100dvh;
+}
+
+:root[data-sidebar="collapsed"] .app {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 10px 8px 10px;
+    overflow: hidden auto;
+}
+
+.sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 36px;
+    padding: 0 4px 0 8px;
+    margin-bottom: 10px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+/* Name of the open account folder next to the brand, from two folders (lock.js showFolderName). */
+.brand-folder {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brand-mark {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    color: var(--accent-solid);
+}
+
+.tab-bar {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 1px;
+    min-height: 0;
+}
+
+.nav-label {
+    margin: 14px 0 4px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.nav-spacer {
+    flex: 1;
+    min-height: 16px;
+}
+
+/* Application version at the foot of the menu (hidden on the collapsed rail). */
+.app-version {
+    margin: 4px 0 0;
+    padding: 0 12px;
+    color: var(--muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-version:empty {
+    display: none;
+}
+
+.app-version-number {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 0.85em;
+}
+
+.tab-bar button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: var(--nav-item-h);
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    box-shadow: none;
+    color: var(--fg2);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    justify-content: flex-start;
+}
+
+.tab-bar button .icon {
+    color: var(--muted);
+}
+
+.tab-bar button:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.tab-bar button.active {
+    background: var(--panel);
+    border-color: var(--border);
+    box-shadow: var(--shadow-xs);
+    color: var(--fg);
+}
+
+.tab-bar button.active .icon {
+    color: var(--accent);
+}
+
+.nav-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* The clipping box must hold the accent of a capital (the "É" of "États"): a little room
+       above and below, given back by the negative margin so the row keeps its height. */
+    padding-block: 3px;
+    margin-block: -3px;
+}
+
+.tab-bar .badge {
+    margin-left: auto;
+}
+
+/* Collapsed rail: icons only, the labels stay available through the title attribute. */
+:root[data-sidebar="collapsed"] .brand-name,
+:root[data-sidebar="collapsed"] .brand-folder,
+:root[data-sidebar="collapsed"] .app-version,
+:root[data-sidebar="collapsed"] .nav-text,
+:root[data-sidebar="collapsed"] .nav-label {
+    display: none;
+}
+
+:root[data-sidebar="collapsed"] .sidebar-head {
+    flex-direction: column;
+    height: auto;
+    padding: 0;
+    gap: 8px;
+}
+
+:root[data-sidebar="collapsed"] .tab-bar button {
+    justify-content: center;
+    padding: 0;
+    position: relative;
+}
+
+:root[data-sidebar="collapsed"] .nav-group-gap {
+    height: 1px;
+    margin: 8px 10px;
+    background: var(--border);
+}
+
+:root[data-sidebar="collapsed"] .tab-bar .badge {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    min-width: 7px;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    font-size: 0;
+}
+
+.main {
+    position: relative;
+    min-width: 0;
+    margin: 8px 8px 8px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    overflow: hidden auto;
+    scroll-padding-top: 64px;
+}
+
+.mobile-bar {
+    display: none;
+}
+
+.scrim {
+    display: none;
+}
+
+.tab-panel {
+    display: none;
+    min-height: 100%;
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+/* ---- Page header and body ---- */
+
+.page-head {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    min-height: calc(var(--control-h) + 16px);
+    padding: 6px var(--page-pad);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.page-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+}
+
+.page-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.page-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    padding: var(--gap) var(--page-pad) 32px;
+}
+
+.page-body.narrow {
+    max-width: 1080px;
+}
+
+.subview,
+#pivot-view,
+#networth-view,
+#comptes-list,
+#categories-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ---- Buttons ---- */
+
+button {
+    font-family: inherit;
+}
+
+:where(button, .btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow-xs);
+    color: var(--fg);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+
+:where(button, .btn):hover {
+    background: var(--panel2);
+}
+
+:where(button, .btn):active {
+    background: var(--panel3);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.primary {
+    border-color: var(--accent-solid);
+    background: var(--accent-solid);
+    color: var(--accent-fg);
+}
+
+button.primary:hover {
+    border-color: var(--accent-solid-hover);
+    background: var(--accent-solid-hover);
+}
+
+button.danger {
+    color: var(--err);
+}
+
+button.danger:hover {
+    border-color: var(--err);
+    background: var(--err-soft);
+}
+
+button.primary.danger {
+    border-color: var(--err);
+    background: var(--err);
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] button.primary.danger {
+    color: #1a0f0e;
+}
+
+button.primary.danger:hover {
+    filter: brightness(0.94);
+}
+
+button.small {
+    height: var(--control-h-sm);
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+button.ghost {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--fg2);
+}
+
+button.ghost:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+button.ghost.danger:hover {
+    border-color: transparent;
+    background: var(--err-soft);
+    color: var(--err);
+}
+
+button.icon-btn {
+    width: var(--control-h);
+    padding: 0;
+}
+
+button.icon-btn.small {
+    width: var(--control-h-sm);
+}
+
+button.icon-btn.small .icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* A running action: the label gives way to a spinner, the width does not change. */
+button[aria-busy="true"] {
+    position: relative;
+    color: transparent;
+    pointer-events: none;
+}
+
+button[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--muted);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+button.primary[aria-busy="true"]::after {
+    border-color: var(--accent-fg);
+    border-right-color: transparent;
+}
+
+.help-link {
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--faint);
+}
+
+.help-link:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+/* Comfortable density: the airier spacing of the 1.0 interface. */
+:root[data-density="comfortable"] {
+    --control-h: 32px;
+    --control-h-sm: 26px;
+    --page-pad: 24px;
+    --gap: 16px;
+    --card-pad: 16px;
+    --cell-py: 8px;
+    --cell-px: 12px;
+    --cell-control-h: 28px;
+    --row-min-h: 44px;
+    --nav-item-h: 30px;
+}
+
+/* On a touch screen the controls keep a size a finger can hit, whatever the density. */
+@media (pointer: coarse) {
+    :root {
+        --control-h: 36px;
+        --cell-control-h: 32px;
+        --row-min-h: 44px;
+    }
+}
+
+/* ---- Form controls ---- */
+
+:where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]), select, textarea) {
+    height: var(--control-h);
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow-xs);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 13px;
+    min-width: 0;
+}
+
+:where(input, select, textarea):hover {
+    border-color: var(--faint);
+}
+
+::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+:where(input, select, textarea):disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+:where(input, select)[aria-invalid="true"] {
+    border-color: var(--err);
+}
+
+:where(select) {
+    appearance: none;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a90a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    text-overflow: ellipsis;
+}
+
+input[type="number"],
+input[type="date"] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Search field above a list (Comptes, Categories). */
+.list-filter {
+    width: 220px;
+}
+
+/* Filter field with a clear cross (ui.js, data-clear). The cross only shows while the
+   field holds text; the native one of type="search" is hidden to avoid two crosses. */
+.clear-wrap {
+    position: relative;
+    display: inline-flex;
+    min-width: 0;
+}
+
+.clear-wrap > input {
+    width: 100%;
+}
+
+.has-clear > input {
+    padding-right: 28px;
+}
+
+.has-clear > .clear-btn {
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    transform: translateY(-50%);
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+}
+
+.has-clear > .clear-btn:hover {
+    color: var(--fg);
+}
+
+.has-clear > input:placeholder-shown + .clear-btn {
+    display: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .list-filter {
+        width: 100%;
+    }
+}
+
+/* ---- Filterable list (combo.js) ---- */
+
+.combo {
+    position: relative;
+    display: inline-flex;
+    min-width: 0;
+    width: 100%;
+}
+
+.combo-input {
+    width: 100%;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a90a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    text-overflow: ellipsis;
+}
+
+.combo-input:focus {
+    background-image: none;
+}
+
+.combo-popup {
+    position: fixed;
+    z-index: 1000;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+    font-size: 13px;
+}
+
+.combo-group {
+    padding: 6px 8px 2px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.combo-option {
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.combo-option.depth-0 {
+    font-weight: 600;
+}
+
+.combo-option.depth-1 {
+    padding-left: 22px;
+}
+
+.combo-option.selected {
+    color: var(--accent);
+}
+
+.combo-option.active,
+.combo-option:hover {
+    background: var(--panel2);
+}
+
+.combo-option[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.combo-empty {
+    padding: 6px 8px;
+    color: var(--muted);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    flex: none;
+    cursor: pointer;
+}
+
+input[type="color"] {
+    width: 44px;
+    height: var(--control-h);
+    padding: 3px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    cursor: pointer;
+}
+
+input[type="file"] {
+    max-width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+input[type="file"]::file-selector-button {
+    height: var(--control-h);
+    margin-right: 10px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--fg);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: var(--panel2);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.field > label,
+.field-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg2);
+}
+
+.field input:not([type="checkbox"], [type="color"]),
+.field select,
+.field textarea {
+    width: 100%;
+}
+
+/* A folder field and its "Parcourir..." button (folder-picker.js), side by side. */
+.folder-input {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.folder-input input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.folder-input .folder-browse {
+    flex: 0 0 auto;
+}
+
+.field-check {
+    justify-content: flex-end;
+}
+
+.check,
+.field-check > label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-h);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fg);
+    cursor: pointer;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: var(--gap) calc(var(--gap) + 2px);
+    align-items: end;
+}
+
+.form-grid .field.span-2 {
+    grid-column: span 2;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    grid-column: 1 / -1;
+}
+
+/* Search field with a leading icon. */
+.search-field {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 180px;
+}
+
+.search-field .icon {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.search-field input {
+    width: 100%;
+    padding-left: 30px;
+}
+
+.search {
+    flex: 1;
+    min-width: 180px;
+}
+
+/* On/off switch drawn on a native checkbox: keyboard and screen readers keep working. */
+input[type="checkbox"].switch {
+    appearance: none;
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--border-strong);
+}
+
+input[type="checkbox"].switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+input[type="checkbox"].switch:checked {
+    background: var(--accent-solid);
+}
+
+input[type="checkbox"].switch:checked::after {
+    transform: translateX(14px);
+}
+
+/* ---- Cards and toolbars ---- */
+
+.card {
+    padding: var(--card-pad);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+}
+
+/* A card whose content is a table or a list: the content runs edge to edge. */
+.card.flush {
+    padding: 0;
+    overflow: clip;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: var(--gap);
+}
+
+.card-head h2,
+.card-head .section-title {
+    margin-right: auto;
+}
+
+.card-head .section-title h2 {
+    margin-right: 0;
+}
+
+.card.flush > .card-head {
+    margin: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.card.flush > .card-pad {
+    padding: 12px 16px;
+}
+
+.card.flush > .hint,
+.card.flush > .mcp-hint,
+.card.flush > .empty {
+    margin: 0;
+    padding: 14px 16px;
+}
+
+.card-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.card.toolbar {
+    padding: 10px 12px;
+}
+
+.toolbar-spacer {
+    flex: 1;
+}
+
+/* In a filter bar, the category combo takes the width of a select instead of a whole line
+   (combo.js makes it 100% wide), so the Transactions filters fit on one line on a wide screen.
+   Phones (max-width 640px) keep their own full-width layout. */
+@media (min-width: 641px) {
+    .toolbar > .combo {
+        flex: 0 1 260px;
+        width: 260px;
+    }
+}
+
+/* Disclosure cards. */
+details.card > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+details.card > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.card > summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin: 0 3px 0 2px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(-45deg);
+}
+
+details.card[open] > summary::before {
+    transform: rotate(45deg);
+}
+
+details.card[open] > summary {
+    margin-bottom: 14px;
+}
+
+/* Entry forms: closed they take no room, a page action opens them. */
+details.form-panel:not([open]) {
+    display: none;
+}
+
+details.form-panel > summary::before {
+    display: none;
+}
+
+details.form-panel > summary {
+    justify-content: space-between;
+}
+
+details.form-panel > summary .icon {
+    color: var(--muted);
+}
+
+/* ---- Tables ---- */
+
+.table-scroll {
+    overflow: auto;
+    max-height: min(72vh, 880px);
+}
+
+/* Base table: the reading rules shared by every list (docs/developpeur.md, "Lisibilité des
+   tableaux"): as wide as its columns, header underlined, every other line tinted. */
+table {
+    width: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+}
+
+/* A list that must fill its card (a free text column takes the rest) opts out of width: auto. */
+table.full-width {
+    width: 100%;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: var(--cell-py) var(--report-cell-px);
+    border-bottom: 2px solid var(--fg2);
+    background: var(--panel);
+    color: var(--fg2);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+td {
+    padding: var(--cell-py) var(--report-cell-px);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+tbody tr:last-child td {
+    border-bottom-color: transparent;
+}
+
+/* Zero specificity: a component that paints its own rows (group headings, totals) wins. */
+:where(tbody tr:nth-child(even)) > td {
+    background: var(--panel2);
+}
+
+tbody tr:hover td {
+    background: var(--panel3);
+}
+
+th.amount,
+td.amount,
+th.num,
+td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+td.negative,
+.negative {
+    color: var(--neg);
+}
+
+td.actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+td.actions button + button {
+    margin-left: 4px;
+}
+
+td.reason,
+td.muted {
+    color: var(--muted);
+}
+
+/* Tables of a padded card bleed to the card edges. */
+.card:not(.flush) > .table-scroll {
+    margin: 0 -16px -16px;
+    border-top: 1px solid var(--border);
+}
+
+.card:not(.flush) > .table-scroll:not(:last-child) {
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+/* ---- Pills, badges, hints, notices, empty states ---- */
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--panel3);
+    color: var(--fg2);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.pill.ok {
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+
+.pill.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+.pill.err {
+    background: var(--err-soft);
+    color: var(--err);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--panel3);
+    color: var(--fg2);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.badge:empty {
+    display: none;
+}
+
+.pending-badge {
+    background: var(--accent-solid);
+    color: var(--accent-fg);
+}
+
+.hint,
+.mcp-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.mcp-hint.ok {
+    color: var(--ok);
+}
+
+.mcp-hint.err {
+    color: var(--err);
+}
+
+.status-text {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.empty {
+    padding: 28px 16px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.empty strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--fg);
+    font-weight: 600;
+}
+
+.notice-stack {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 8px;
+}
+
+.notice-stack:empty {
+    display: none;
+}
+
+.notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    background: var(--info-soft);
+    color: var(--fg);
+    font-size: 13px;
+}
+
+.notice > .icon {
+    color: var(--info);
+}
+
+.notice.warn {
+    background: var(--warn-soft);
+}
+
+.notice.warn > .icon {
+    color: var(--warn);
+}
+
+.notice.err {
+    background: var(--err-soft);
+}
+
+.notice.err > .icon {
+    color: var(--err);
+}
+
+.notice.ok {
+    background: var(--ok-soft);
+}
+
+.notice.ok > .icon {
+    color: var(--ok);
+}
+
+.notice-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.notice-text p {
+    margin: 0;
+}
+
+/* Inline figures separated by hairlines (import counters). */
+.stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 0;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 20px;
+    border-left: 1px solid var(--border);
+}
+
+.stat:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.stat-value {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+/* Loading placeholder shown while a container is aria-busy. */
+[aria-busy="true"] > .skeleton,
+.skeleton {
+    display: block;
+    height: 14px;
+    border-radius: var(--radius-xs);
+    background: linear-gradient(90deg, var(--panel3) 25%, var(--panel2) 50%, var(--panel3) 75%);
+    background-size: 200% 100%;
+}
+
+/* ---- Activity indicator (js/activity.js): the application is working ---- */
+
+/* Zero-height anchor: the bar sticks to the top edge of the main panel, above the page header. */
+.activity-anchor {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 0;
+}
+
+.activity-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 3px;
+    overflow: hidden;
+    background: var(--accent-soft);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.activity-bar.on {
+    opacity: 1;
+}
+
+.activity-bar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    border-radius: 3px;
+    background: var(--accent-solid);
+    animation: activity-slide 1.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes activity-slide {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(340%);
+    }
+}
+
+/* What is running, bottom right (the toasts are bottom centre). */
+.activity-label {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 110;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-width: min(360px, calc(100vw - 40px));
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+    color: var(--fg2);
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.activity-label.on {
+    opacity: 1;
+    transform: none;
+}
+
+.activity-label::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border: 2px solid var(--accent-solid);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+.activity-elapsed {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A zone being reloaded fades a little (after a short delay, so quick loads do not blink):
+   the old content no longer looks frozen. Buttons have their own spinner. */
+[aria-busy="true"]:not(button) {
+    opacity: 0.55;
+    cursor: progress;
+    transition: opacity 0.2s ease 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .activity-bar::before {
+        animation-duration: 3s;
+    }
+}
+
+/* ---- Segmented control (view switch, sub-navigation) ---- */
+
+.view-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius);
+    background: var(--panel3);
+}
+
+.view-switch button {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.view-switch button:hover {
+    color: var(--fg);
+}
+
+.view-switch button.active {
+    border-color: var(--border);
+    background: var(--panel);
+    box-shadow: var(--shadow-xs);
+    color: var(--fg);
+}
+
+/* ---- Chips (report favorites) ---- */
+
+.chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chip-list:empty::after {
+    content: attr(data-empty);
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel2);
+}
+
+.chip button {
+    height: 26px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 999px;
+}
+
+.chip .chip-main {
+    padding: 0 4px 0 12px;
+}
+
+.chip .chip-main:hover {
+    color: var(--accent);
+}
+
+.chip .chip-remove {
+    width: 24px;
+    padding: 0;
+    color: var(--faint);
+}
+
+.chip .chip-remove:hover {
+    color: var(--err);
+}
+
+.chip .chip-remove .icon {
+    width: 13px;
+    height: 13px;
+}
+
+/* ---- Dialog ---- */
+
+.dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+    color: var(--fg);
+}
+
+.dialog form {
+    margin: 0;
+}
+
+.dialog::backdrop {
+    background: var(--scrim);
+}
+
+.dialog h2 {
+    margin-bottom: 6px;
+    font-size: 15px;
+}
+
+.dialog p {
+    margin: 0;
+    color: var(--fg2);
+    overflow-wrap: anywhere;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+/* ---- Toast ---- */
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(420px, calc(100vw - 40px));
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--toast-bg);
+    box-shadow: var(--shadow-pop);
+    color: var(--toast-fg);
+    font-size: 13px;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    pointer-events: none;
+}
+
+.toast::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: #4fc48d;
+}
+
+.toast.err::before {
+    background: #f0776c;
+}
+
+.toast .toast-action {
+    margin-left: 4px;
+    border-color: rgba(255, 255, 255, 0.25);
+    background: transparent;
+    color: var(--toast-fg);
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+/* ---- Page: Summary ---- */
+
+.kpi-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap) 0;
+    min-height: 62px;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: 0 28px;
+    border-left: 1px solid var(--border);
+}
+
+.tile:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.tile .tile-label {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.tile .tile-value {
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.tile.tile-main .tile-value {
+    font-size: 30px;
+    letter-spacing: -0.025em;
+}
+
+.kpi-grid[aria-busy="true"] .skeleton {
+    width: 220px;
+    height: 34px;
+    margin-top: 22px;
+}
+
+/* Dashboard: blocks follow the reading order on a six-column grid; a block takes two,
+   three or six columns (third, half, full) and wraps when the row is full. */
+.dash-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--gap);
+    align-items: start;
+}
+
+.dash-grid > .skeleton,
+.dash-grid > .notice,
+.dash-grid > .dash-empty {
+    grid-column: 1 / -1;
+}
+
+.dash-block {
+    min-width: 0;
+}
+
+.dash-block.w-third {
+    grid-column: span 2;
+}
+
+.dash-block.w-half {
+    grid-column: span 3;
+}
+
+.dash-block.w-full {
+    grid-column: 1 / -1;
+}
+
+/* A block with nothing to say (no to-do notice) only shows while the dashboard is edited. */
+.dash-grid:not(.editing) .dash-block.is-empty {
+    display: none;
+}
+
+.dash-block > .card-head {
+    flex-wrap: nowrap;
+    min-height: 44px;
+}
+
+.dash-block > .card-head h2 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dash-block .dash-meta {
+    flex: none;
+    white-space: nowrap;
+}
+
+/* Dates and, when the block asks for it, the balance of the period on a second line (I-134). */
+.dash-block .dash-meta:has(.dash-period-total) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.dash-period-total {
+    color: var(--fg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-period-total.negative {
+    color: var(--neg);
+}
+
+.dash-title-icon {
+    width: 13px;
+    height: 13px;
+    margin-left: 6px;
+    vertical-align: -1px;
+    opacity: 0.55;
+}
+
+.dash-grid:not(.editing) .dash-title-link:hover .dash-title-icon {
+    opacity: 1;
+}
+
+.dash-grid.editing .dash-title-icon {
+    display: none;
+}
+
+.dash-title-link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.dash-grid:not(.editing) .dash-title-link:hover {
+    color: var(--accent);
+}
+
+.dash-grid.editing .dash-title-link {
+    cursor: default;
+}
+
+.dash-rank,
+.dash-tools {
+    display: none;
+}
+
+.dash-grid.editing .dash-rank {
+    display: inline-flex;
+    flex: none;
+    background: var(--accent-solid);
+    color: var(--accent-fg);
+}
+
+.dash-grid.editing .dash-block {
+    border-style: dashed;
+}
+
+/* In edit mode the tools take their own line under the title. */
+.dash-grid.editing .dash-block > .card-head {
+    flex-wrap: wrap;
+}
+
+.dash-grid.editing .dash-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.dash-tools select {
+    width: auto;
+    max-width: 100%;
+    height: var(--control-h-sm);
+    font-size: 12.5px;
+}
+
+.dash-grid.editing .dash-meta {
+    display: none;
+}
+
+.dash-body > .skeleton {
+    display: block;
+    width: 60%;
+    height: 22px;
+}
+
+.dash-body > .pivot-scroll {
+    max-height: 440px;
+    overflow: auto;
+}
+
+/* Table block shown in full with its head button: no inner vertical scroll, the page scrolls. */
+.dash-block.is-expanded .dash-body > .pivot-scroll {
+    max-height: none;
+}
+
+.dash-expand {
+    flex: none;
+}
+
+.dash-grid.editing .dash-expand {
+    display: none;
+}
+
+.dash-body .dash-note,
+#pivot-visual-notes .hint {
+    margin-top: 8px;
+}
+
+/* A sentence under a table that touches the edges of its card (Top catégories). */
+.dash-body > .summary-table + .hint {
+    margin: 0;
+    padding: 8px var(--card-pad);
+}
+
+.dash-body > .dash-note:first-child {
+    margin: 0;
+    padding: 8px var(--card-pad);
+    border-bottom: 1px solid var(--border);
+}
+
+/* Two classes: must win over the .chart-wrap and .pivot-chart-wrap heights declared later. */
+.chart-wrap.sankey-wrap,
+.pivot-chart-wrap.sankey-wrap {
+    height: 520px;
+}
+
+.kpi-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.kpi-block .kpi-value {
+    font-size: 30px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+.kpi-block .kpi-delta {
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.dialog.dialog-wide {
+    width: min(560px, calc(100vw - 32px));
+}
+
+/* A window made of long lines to compare (search of a loan's payments): the room of a page. */
+.dialog.dialog-xwide {
+    width: min(1280px, calc(100vw - 32px));
+}
+
+.dialog-wide .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 12px;
+}
+
+.dialog-wide .hint {
+    margin-top: 10px;
+}
+
+.chip .chip-tag {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+#pivot-visual .card-head select {
+    width: auto;
+}
+
+.chart-wrap {
+    position: relative;
+    height: 280px;
+}
+
+.summary-table td {
+    padding: var(--cell-py) var(--card-pad);
+}
+
+.summary-table td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Sort headers of "Par compte": aligned on the cells below. */
+.summary-table th {
+    padding-left: var(--card-pad);
+    padding-right: var(--card-pad);
+}
+
+.summary-table .summary-type {
+    white-space: nowrap;
+}
+
+.summary-table .row-link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--fg);
+    font-size: inherit;
+    font-weight: 500;
+    text-align: left;
+    white-space: normal;
+}
+
+.summary-table .row-link:hover {
+    color: var(--accent);
+}
+
+/* Share of the largest category, drawn under the label. */
+.meter {
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--panel3);
+}
+
+.meter > span {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+/* ---- Pages: Comptes and Categories (grouped lists) ---- */
+
+.person-group {
+    margin: 0;
+}
+
+.list-group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: calc(var(--cell-py) + 4px) var(--card-pad);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel2);
+}
+
+.list-group-head h2 {
+    margin-right: auto;
+}
+
+/* Filter that has no field in the bar (lines of one import): a chip with a cross. */
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: var(--control-h);
+    padding: 0 4px 0 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.filter-chip[hidden] {
+    display: none;
+}
+
+/* The pencil of a person sits right after its name, the total stays on the right. */
+.list-group-head h2:has(+ .person-edit) {
+    margin-right: 0;
+}
+
+.list-group-head .person-edit {
+    align-self: center;
+    margin-right: auto;
+}
+
+.account-empty {
+    padding: var(--cell-py) var(--card-pad);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.person-accounts {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.person-accounts-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px 16px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.list-group-total {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.list-group-count {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.account-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.account-item {
+    display: grid;
+    grid-template-columns: minmax(160px, 2fr) minmax(0, 3fr) minmax(110px, auto) auto;
+    align-items: center;
+    gap: 4px 16px;
+    min-height: var(--row-min-h);
+    padding: var(--cell-py) var(--cell-px) var(--cell-py) var(--card-pad);
+    border-bottom: 1px solid var(--border);
+}
+
+.account-item:last-child {
+    border-bottom: 0;
+}
+
+.account-item:hover {
+    background: var(--panel2);
+}
+
+.account-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.account-name-link {
+    display: inline-flex;
+    justify-content: flex-start;
+    height: auto;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--fg);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    white-space: normal;
+}
+
+.account-name-link:hover {
+    background: none;
+    color: var(--accent);
+}
+
+.account-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.account-meta > span + span::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--faint);
+    vertical-align: middle;
+}
+
+.account-balance {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+}
+
+.row-actions button {
+    color: var(--faint);
+}
+
+tr:hover .row-actions button,
+tr:focus-within .row-actions button,
+.account-item:hover .row-actions button,
+.account-item:focus-within .row-actions button {
+    color: var(--fg2);
+}
+
+/* A primary button in a row (the "Relier" of probable transfers) keeps its light text on the
+   accent background: the faint row-action colour above would make it unreadable. */
+.row-actions button.primary,
+tr:hover .row-actions button.primary,
+tr:focus-within .row-actions button.primary {
+    color: var(--accent-fg);
+}
+
+.row-actions button.is-active,
+tr:hover .row-actions button.is-active {
+    color: var(--accent);
+}
+
+/* Favourite account: a filled star that stays visible. */
+.row-actions button.favorite-btn.is-favorite,
+.account-item:hover .row-actions button.favorite-btn.is-favorite {
+    color: var(--warn);
+}
+
+.row-actions button.favorite-btn.is-favorite .icon {
+    fill: currentColor;
+}
+
+/* "!" marker: a flagged line keeps its button visible in the warning colour and a light tint. */
+.row-actions button.flag-btn.is-flagged,
+tr:hover .row-actions button.flag-btn.is-flagged {
+    color: var(--warn);
+}
+
+tr.tx-flagged > td {
+    background: color-mix(in srgb, var(--warn-soft) 55%, transparent);
+}
+
+#app-dialog-input {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.account-item.account-closed .account-name-link,
+.account-item.account-closed .account-balance {
+    color: var(--muted);
+}
+
+/* Account rows (not category rows, which share .account-item) get two extra columns: the
+   uncategorized counter (a clickable pill, an empty cell when 0) and the age of the last
+   operation. The age column has a fixed width: the header row is a separate grid and must
+   line up with every group. */
+.account-item.account-row {
+    grid-template-columns: minmax(160px, 2fr) minmax(0, 3fr) minmax(96px, auto) 118px minmax(110px, auto) auto;
+}
+
+.account-uncategorized {
+    justify-self: end;
+}
+
+.account-freshness,
+.account-column-freshness {
+    justify-self: end;
+}
+
+/* Age pill of an account's data (ui.freshnessPill): grey without import, else ok / warn / err. */
+.freshness-pill {
+    font-variant-numeric: tabular-nums;
+    cursor: help;
+}
+
+/* Column headers of the Comptes tab (accounts.js buildAccountColumns): a row shaped like an
+   account row, so each title sits over its column. */
+.account-columns {
+    margin-bottom: 12px;
+}
+
+.account-columns-row {
+    min-height: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.account-columns-row:hover {
+    background: none;
+}
+
+.account-column-balance {
+    justify-self: end;
+}
+
+.account-columns-spacer {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+}
+
+button.account-uncategorized {
+    height: 22px;
+    border: 0;
+    box-shadow: none;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+}
+
+button.account-uncategorized:hover {
+    filter: brightness(0.95);
+}
+
+/* An account left out of the totals keeps its counter, greyed. */
+button.account-uncategorized.is-excluded {
+    background: var(--panel3);
+    color: var(--muted);
+}
+
+.category-child {
+    min-height: 36px;
+    padding-left: 44px;
+}
+
+.category-child .account-name {
+    font-weight: 400;
+}
+
+.color-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--faint);
+}
+
+/* ---- Page: Transactions ---- */
+
+#transactions-account-select {
+    min-width: 220px;
+    font-weight: 500;
+}
+
+#transactions-category-filter {
+    max-width: 240px;
+}
+
+#transactions-amount {
+    width: 11rem;
+}
+
+#transactions-pending-btn.has-pending {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Sized so the ledger fills the window: the page itself does not scroll. */
+#transactions-scroll {
+    max-height: calc(100dvh - 242px);
+    min-height: 240px;
+}
+
+#tab-transactions .page-body {
+    padding-bottom: 16px;
+}
+
+#transactions-table td {
+    /* 1px in compact density, 3px in comfortable: the in-cell fields give the row its height. */
+    padding: calc(var(--cell-py) / 2 - 1px) 4px;
+}
+
+#transactions-table th.payee-col {
+    width: 30%;
+    min-width: 240px;
+}
+
+#transactions-table th.category-col {
+    width: 24%;
+}
+
+#transactions-table th.memo-col {
+    width: 20%;
+    min-width: 140px;
+}
+
+#transactions-table th.cleared-col,
+#transactions-table td.cleared-cell {
+    width: 40px;
+    padding-left: 12px;
+    text-align: center;
+}
+
+#transactions-table td.account-cell {
+    padding: 3px 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* Inline editing: a field looks like text until it is hovered or focused. */
+#transactions-table td input,
+#transactions-table td select {
+    width: 100%;
+    height: var(--cell-control-h);
+    padding: 0 8px;
+    border-color: transparent;
+    border-radius: var(--radius-xs);
+    background-color: transparent;
+    box-shadow: none;
+}
+
+#transactions-table td select {
+    padding-right: 24px;
+    background-position: right 4px center;
+}
+
+#transactions-table tr:not(:hover) td select:not(:focus) {
+    background-image: none;
+}
+
+#transactions-table tr:hover td input,
+#transactions-table tr:hover td select {
+    border-color: var(--border-strong);
+}
+
+#transactions-table td input:focus-visible,
+#transactions-table td select:focus-visible {
+    border-color: var(--accent);
+    background-color: var(--panel);
+    box-shadow: var(--ring);
+}
+
+#transactions-table td .combo-input {
+    height: var(--cell-control-h);
+    padding: 0 24px 0 8px;
+    border-color: transparent;
+    border-radius: var(--radius-xs);
+    background-color: transparent;
+    background-position: right 4px center;
+    box-shadow: none;
+}
+
+#transactions-table tr:not(:hover) td .combo-input:not(:focus) {
+    background-image: none;
+}
+
+#transactions-table tr:hover td .combo-input {
+    border-color: var(--border-strong);
+}
+
+#transactions-table td .combo-input:focus-visible {
+    border-color: var(--accent);
+    background-color: var(--panel);
+    box-shadow: var(--ring);
+}
+
+#transactions-table td input[type="date"] {
+    min-width: 122px;
+}
+
+#transactions-table td input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+}
+
+#transactions-table tr:hover td input[type="date"]::-webkit-calendar-picker-indicator,
+#transactions-table td input[type="date"]:focus::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
+}
+
+#transactions-table td.amount input {
+    min-width: 104px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+#transactions-table td.amount input.negative,
+#transactions-table td.debit-cell input {
+    color: var(--neg);
+}
+
+#transactions-table td.debit-cell input,
+#transactions-table td.credit-cell input {
+    min-width: 92px;
+}
+
+/* Amounts are locked until double-clicked (lockAmountInput): no text cursor, no hover border. */
+#transactions-table td.amount input[readonly] {
+    cursor: default;
+}
+
+#transactions-table tr:hover td.amount input[readonly]:not(:focus) {
+    border-color: transparent;
+}
+
+#transactions-table td.amount input.is-editing {
+    border-color: var(--accent);
+    background-color: var(--panel);
+    box-shadow: var(--ring);
+    cursor: text;
+}
+
+#transactions-table td.balance-cell {
+    padding-right: 12px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+#transactions-table td.balance-cell.negative {
+    color: var(--neg);
+}
+
+/* Sortable column headers: the label is a button; the arrow shows the active sort. */
+.sort-btn {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.sort-btn:hover {
+    color: var(--fg);
+}
+
+.sort-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.sort-btn[data-order]:not([data-order=""])::after {
+    content: "";
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+}
+
+.sort-btn[data-order="asc"]::after {
+    border-bottom: 5px solid currentColor;
+}
+
+.sort-btn[data-order="desc"]::after {
+    border-top: 5px solid currentColor;
+}
+
+th.amount .sort-btn {
+    justify-content: flex-end;
+}
+
+#transactions-table td.actions {
+    padding-right: 10px;
+}
+
+.cell-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 180px;
+}
+
+/* Where the category came from (rule, memory, import...): one quiet letter. */
+.category-source {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border-radius: var(--radius-xs);
+    background: var(--panel3);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    cursor: help;
+}
+
+.cleared-pill {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.cleared-pill:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.cleared-pill[data-status="cleared"] {
+    border-color: var(--info);
+    background: var(--info-soft);
+    color: var(--info);
+}
+
+.cleared-pill[data-status="reconciled"] {
+    border-color: var(--ok);
+    background: var(--ok);
+    color: var(--panel);
+}
+
+.transactions-pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.transactions-pager:empty {
+    display: none;
+}
+
+.transactions-page-size {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 8px;
+}
+
+.transactions-page-size select {
+    width: auto;
+    height: var(--control-h-sm);
+    font-size: 12.5px;
+}
+
+.split-editor-row > td {
+    padding: 0 !important;
+    background: var(--panel2);
+}
+
+.split-editor-row:hover > td {
+    background: var(--panel2);
+}
+
+.split-editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px 12px 52px;
+}
+
+.split-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.split-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) 130px minmax(120px, 3fr) auto;
+    gap: 8px;
+    max-width: 860px;
+}
+
+#transactions-table .split-row input,
+#transactions-table .split-row select {
+    height: var(--control-h);
+    border-color: var(--border-strong);
+    background-color: var(--panel);
+}
+
+.split-total {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reconcile-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 10px;
+}
+
+.reconcile-head label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg2);
+}
+
+.reconcile-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-top: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reconcile-summary > span {
+    color: var(--muted);
+}
+
+.reconcile-summary strong {
+    color: var(--fg);
+    font-weight: 600;
+}
+
+#reconcile-table th:first-child,
+#reconcile-table td:first-child {
+    width: 40px;
+    padding-right: 0;
+}
+
+/* ---- Page: Regles ---- */
+
+.rule-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px;
+}
+
+.rule-card {
+    padding: 12px;
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+}
+
+.rule-card-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.rule-card-meta,
+.rule-card-note {
+    margin: 4px 0 0;
+    color: var(--fg2);
+    font-size: 12.5px;
+}
+
+/* One dated line per change made by Claude (rules_service.append_note). */
+.rule-card-note {
+    white-space: pre-line;
+}
+
+/* A stored rule that is never applied (regex too costly). */
+.rule-problem {
+    margin: 4px 0 0;
+    color: var(--danger);
+    font-size: 12.5px;
+}
+
+.rule-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+#rules-table tr.rule-disabled td {
+    color: var(--muted);
+}
+
+.rule-conditions-cell {
+    min-width: 260px;
+    overflow-wrap: anywhere;
+}
+
+.rule-conditions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rule-condition-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rule-condition-join {
+    min-width: 22px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.rule-condition-row input[type="text"] {
+    flex: 1;
+    min-width: 160px;
+}
+
+.rule-condition-actions {
+    margin: 10px 0 16px;
+}
+
+.rule-preview {
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.rule-preview-summary {
+    margin: 0 0 10px;
+    font-weight: 500;
+}
+
+.rule-preview .table-scroll {
+    max-height: 300px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.rule-editor-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+/* ---- Page: Etats ---- */
+
+.field[hidden] {
+    display: none;
+}
+
+.pivot-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 0;
+}
+
+/* Multi-select: a button that opens a floating checklist. */
+.pivot-multi {
+    position: relative;
+}
+
+.pivot-multi > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow-xs);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.pivot-multi > summary::-webkit-details-marker {
+    display: none;
+}
+
+.pivot-multi > summary::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin: 0 2px 3px 4px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(45deg);
+}
+
+.pivot-multi > summary:hover {
+    background: var(--panel2);
+}
+
+.pivot-multi[open] > summary {
+    border-color: var(--accent);
+    box-shadow: var(--ring);
+}
+
+.pivot-multi .badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.pivot-checks {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: max-content;
+    min-width: 240px;
+    max-width: min(360px, calc(100vw - 48px));
+    max-height: 320px;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+}
+
+.pivot-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: var(--radius-xs);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.pivot-checks .pivot-check:hover {
+    background: var(--hover);
+}
+
+/* display:flex above would otherwise win over the hidden attribute (search, account filter). */
+.pivot-check[hidden],
+.pivot-checks-empty[hidden] {
+    display: none;
+}
+
+/* Search field at the top of a category checklist: stays in view while the list scrolls. */
+.pivot-checks-search {
+    position: sticky;
+    top: -6px;
+    z-index: 1;
+    margin: -6px -6px 4px;
+    width: calc(100% + 12px);
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-width: 0 0 1px;
+    box-shadow: none;
+}
+
+.pivot-checks-empty {
+    margin: 4px 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.pivot-check-child {
+    padding-left: 30px;
+}
+
+.pivot-check-root {
+    font-weight: 500;
+}
+
+.pivot-check-uncategorized {
+    color: var(--muted);
+}
+
+.pivot-actions {
+    margin-top: 14px;
+    gap: 8px 16px;
+}
+
+.pivot-meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pivot-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.pivot-card-head h2,
+.pivot-card-head .pivot-meta {
+    margin: 0;
+}
+
+.pivot-scroll {
+    overflow: auto;
+    max-height: 72vh;
+}
+
+/* Second horizontal scrollbar stuck to the bottom of the screen (ui.stickyHScroll), shown
+   while the table's own scrollbar is below the fold. */
+.hscroll-sentinel {
+    height: 1px;
+    margin-top: -1px;
+}
+
+.hscroll-proxy {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 1px solid var(--border);
+    background: var(--panel2);
+}
+
+.hscroll-proxy > div {
+    height: 1px;
+}
+
+.hscroll-proxy[hidden] {
+    display: none;
+}
+
+#networth-table,
+#pivot-detail-table,
+table.pivot-table {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Net worth table: the reading rules of the pivot table that apply to it (no zones). */
+#networth-table {
+    width: auto;
+    font-size: 12.5px;
+}
+
+#networth-table th,
+#networth-table td {
+    height: 22px;
+    padding: var(--report-cell-py) var(--report-cell-px);
+    border-bottom: 0;
+    background: var(--panel);
+    color: var(--fg);
+    white-space: nowrap;
+}
+
+#networth-table td.amount {
+    min-width: 82px;
+}
+
+#networth-table thead th {
+    z-index: 2;
+    background: var(--panel);
+    color: var(--fg2);
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 2px solid var(--fg2);
+}
+
+#networth-table tbody tr:nth-child(even) td {
+    background: var(--panel2);
+}
+
+#networth-table tr td.negative {
+    color: var(--neg);
+}
+
+/* Total column: tinted all the way down, after a rule, as in the pivot table. */
+#networth-table .networth-total {
+    border-left: 2px solid var(--border-strong);
+    font-weight: 600;
+}
+
+#networth-table td.networth-total {
+    background: var(--accent-soft-solid);
+}
+
+#networth-table tbody tr:nth-child(even) td.networth-total {
+    background: color-mix(in srgb, var(--fg) 4%, var(--accent-soft-solid));
+}
+
+#networth-table thead th.networth-total {
+    background: color-mix(in srgb, var(--accent) 22%, var(--panel));
+}
+
+/* The label column stays in view while the periods scroll sideways. */
+#networth-table th:first-child,
+#networth-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+
+#networth-table thead th:first-child {
+    z-index: 3;
+}
+
+#networth-table tbody tr:hover td {
+    background: var(--panel3);
+}
+
+/* ---- Pivot table (Etats tab and Summary blocks): the reading rules of design E ----
+   Selected by class, not by id: a Summary block builds its own <table> and only gets the
+   class from drawPivot. See docs/developpeur.md, "Lisibilité des tableaux". Every tint is
+   opaque, because the header and the label column stick over the rows that scroll. */
+
+table.pivot-table {
+    width: auto;
+    font-size: 12.5px;
+}
+
+table.pivot-table th,
+table.pivot-table td {
+    height: 22px;
+    padding: var(--report-cell-py) var(--report-cell-px);
+    border-bottom: 0;
+    background: var(--panel);
+    color: var(--fg);
+    white-space: nowrap;
+}
+
+table.pivot-table td.amount {
+    min-width: 82px;
+}
+
+table.pivot-table td.pivot-label {
+    min-width: 190px;
+}
+
+table.pivot-table thead th {
+    z-index: 2;
+    background: var(--panel);
+    color: var(--fg2);
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 2px solid var(--fg2);
+}
+
+/* Monthly average and count: secondary columns, on ordinary lines only. On a total line or
+   the balance the grey band leaves --muted under 4.5:1, and a negative average stays red. */
+table.pivot-table tr.pivot-row td.pivot-sum:not(.pivot-total):not(.negative),
+table.pivot-table tr.pivot-row td.count {
+    color: var(--muted);
+}
+
+table.pivot-table td.count {
+    text-align: right;
+}
+
+table.pivot-table td.pivot-none {
+    color: var(--faint);
+}
+
+/* The label column stays in view while the periods scroll sideways. */
+table.pivot-table th:first-child,
+table.pivot-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+
+table.pivot-table thead th:first-child {
+    z-index: 3;
+}
+
+table.pivot-table td.pivot-label.level-1 {
+    padding-left: 38px;
+    color: var(--fg2);
+}
+
+table.pivot-table td.pivot-cell {
+    cursor: pointer;
+}
+
+table.pivot-table td.pivot-cell:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+table.pivot-table td.pivot-cell:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Zone title ("Revenus", "Depenses"): coloured text, no band. */
+table.pivot-table tr.pivot-section-title th {
+    position: sticky;
+    left: 0;
+    top: auto;
+    padding-top: 14px;
+    border-bottom: 0;
+    background: var(--panel);
+    color: var(--zone-color);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Each zone has its colour: a bar in the left margin of every line, a tint on every other line. */
+table.pivot-table tbody.pivot-section-income {
+    --zone-color: var(--zone-inc);
+    --zone-soft: var(--zone-inc-soft);
+}
+
+table.pivot-table tbody.pivot-section-expense {
+    --zone-color: var(--zone-exp);
+    --zone-soft: var(--zone-exp-soft);
+}
+
+table.pivot-table tbody td.pivot-label {
+    border-left: 4px solid var(--zone-color, transparent);
+}
+
+table.pivot-table tr.pivot-row:nth-child(even) td {
+    background: var(--zone-soft, var(--panel2));
+}
+
+table.pivot-table tbody tr.pivot-row:hover td {
+    background: var(--panel3);
+}
+
+table.pivot-table tr.pivot-small td.pivot-label {
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* Total column: tinted all the way down, after a rule; on a tinted line it takes some of the
+   zone colour so the stripes carry on through it. */
+table.pivot-table.pivot-has-columns .pivot-total {
+    border-left: 2px solid var(--border-strong);
+    font-weight: 600;
+}
+
+table.pivot-table.pivot-has-columns td.pivot-total {
+    background: var(--accent-soft-solid);
+}
+
+table.pivot-table.pivot-has-columns thead th.pivot-total {
+    background: color-mix(in srgb, var(--accent) 22%, var(--panel));
+}
+
+table.pivot-table.pivot-has-columns tr.pivot-row:nth-child(even) td.pivot-total {
+    background: color-mix(in srgb, var(--zone-color, var(--fg)) 8%, var(--accent-soft-solid));
+}
+
+/* Zone total ("Total Revenus"): bold, on a grey band under a thin rule. */
+table.pivot-table tr.pivot-section-total td {
+    border-top: 1px solid var(--fg2);
+    background: var(--panel3);
+    color: var(--fg);
+    font-weight: 700;
+}
+
+table.pivot-table.pivot-has-columns tr.pivot-section-total td.pivot-total {
+    background: color-mix(in srgb, var(--accent) 22%, var(--panel3));
+    font-weight: 700;
+}
+
+/* Balance: an 18px gap above it, drawn as the cell's own top border so that it sticks with
+   the line and hides the rows scrolling under it; the strongest tint of the Total column. */
+table.pivot-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    border-top: 18px solid var(--panel);
+    background: var(--panel3);
+    color: var(--fg);
+    font-size: 13.5px;
+    font-weight: 800;
+}
+
+table.pivot-table tfoot td:first-child {
+    z-index: 3;
+}
+
+table.pivot-table.pivot-has-columns tfoot td.pivot-total {
+    background: color-mix(in srgb, var(--accent) 28%, var(--panel3));
+    font-weight: 800;
+}
+
+/* Negative amounts stay red, on total lines too (same specificity, declared after them). */
+table.pivot-table tr td.negative {
+    color: var(--neg);
+}
+
+#pivot-detail-table td.pivot-empty,
+#networth-table td.pivot-empty,
+table.pivot-table td.pivot-empty {
+    padding: 28px;
+    color: var(--muted);
+    text-align: center;
+}
+
+/* In a tree, a label without a caret starts where the text of a label with one starts:
+   12px padding + the caret's 20px width (its -4px and +4px margins cancel out). */
+table.pivot-table.pivot-tree td.pivot-label.level-0:not(:has(> .pivot-caret)) {
+    padding-left: 32px;
+}
+
+/* Sub-categories stay clearly indented under the shifted parent labels. */
+table.pivot-table.pivot-tree td.pivot-label.level-1 {
+    padding-left: 50px;
+}
+
+.pivot-caret {
+    width: 20px;
+    height: 20px;
+    margin: -2px 4px -2px -4px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    box-shadow: none;
+    vertical-align: middle;
+}
+
+.pivot-caret::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(-45deg);
+}
+
+.pivot-caret[aria-expanded="true"]::before {
+    transform: rotate(45deg);
+}
+
+.pivot-chart-wrap {
+    position: relative;
+    height: 340px;
+}
+
+.favorites-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+}
+
+.favorites-bar h2 {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.favorites-bar .chip-list {
+    flex: 1;
+    min-width: 200px;
+}
+
+.pivot-favorite-save {
+    flex-wrap: nowrap;
+}
+
+.pivot-favorite-save input {
+    width: 190px;
+}
+
+/* ---- Page: Import ---- */
+
+#import-summary:empty,
+#import-ledger-balance:empty {
+    display: none;
+}
+
+#import-ledger-balance {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.import-undo-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 12px 16px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--err-soft);
+}
+
+.import-undo-panel p {
+    flex: 1;
+    min-width: 240px;
+    margin: 0;
+}
+
+/* ---- Page: Options ---- */
+
+.settings-section {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--gap) 32px;
+    padding-bottom: calc(var(--gap) * 2);
+    border-bottom: 1px solid var(--border);
+}
+
+.settings-section:last-of-type {
+    border-bottom: 0;
+}
+
+.settings-intro h2 {
+    font-size: 15px;
+}
+
+.settings-intro .hint {
+    margin-top: 6px;
+}
+
+.settings-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.options-section-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.mcp-card h2 {
+    margin-bottom: 10px;
+}
+
+.mcp-switch-row,
+.mcp-code-row,
+.mcp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.mcp-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.mcp-card .mcp-hint {
+    margin: 8px 0;
+}
+
+.mcp-steps {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    color: var(--fg2);
+}
+
+.mcp-format {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 12px 0 8px;
+    padding: 0;
+    border: 0;
+}
+
+.mcp-format legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-weight: 500;
+}
+
+.mcp-format label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.mcp-steps li {
+    margin: 3px 0;
+}
+
+.mcp-code {
+    flex: 1;
+    min-width: 0;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel2);
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mcp-code-row .mcp-code {
+    margin: 0;
+}
+
+.mcp-card h3 {
+    margin: 16px 0 8px;
+    font-size: 14px;
+}
+
+.mcp-script-details {
+    margin: 10px 0 0;
+}
+
+.mcp-script-details summary {
+    cursor: pointer;
+    color: var(--fg2);
+    margin-bottom: 8px;
+}
+
+.mcp-script-details .mcp-code {
+    max-height: 320px;
+    overflow: auto;
+}
+
+/* Claude Code: an advanced block, closed by default (Claude Desktop is the normal way, C-183). */
+.mcp-advanced > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--fg2);
+}
+
+.mcp-advanced[open] > summary {
+    margin-bottom: 10px;
+    color: inherit;
+}
+
+.mcp-test-token-row {
+    margin-top: 10px;
+}
+
+.mcp-test-token-row input {
+    flex: 1;
+    min-width: 200px;
+}
+
+/* An inline link to a help section, inside a sentence (opens the Help tab). */
+.link-button {
+    display: inline;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Bank connection, Banques tab (bank-sync.js): fields stacked like the MCP card. */
+.bank-sync-card h2 {
+    margin-bottom: 10px;
+}
+
+.bank-sync-card .mcp-hint {
+    margin: 8px 0;
+}
+
+.bank-sync-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 560px;
+}
+
+.bank-sync-fields textarea {
+    height: auto;
+    min-height: 88px;
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    resize: vertical;
+}
+
+/* The bank list shows several names at once, to pick one after filtering. */
+.bank-sync-fields select[size] {
+    height: auto;
+    padding: 4px;
+    background-image: none;
+}
+
+.bank-sync-panel .field {
+    max-width: 560px;
+}
+
+.bank-sync-panel .field + .mcp-actions {
+    margin-top: 10px;
+}
+
+.bank-sync-connection-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.bank-sync-accounts select {
+    min-width: 200px;
+}
+
+/* "Link the accounts on Enable Banking first" (C-231): warning colour, readable width. */
+.bank-sync-link-reminder {
+    max-width: 60em;
+    color: var(--warn);
+}
+
+.bank-tile-count-warning {
+    color: var(--warn);
+    font-weight: 600;
+}
+
+.bank-sync-card .bank-sync-card-warning {
+    max-width: 240px;
+    margin: 4px 0 0;
+    color: var(--warn);
+}
+
+.bank-sync-forget {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.bank-sync-card .bank-sync-forget .mcp-hint {
+    flex: 1;
+    min-width: 220px;
+    margin: 0;
+}
+
+/* Banques tab (bank-sync.js): the application card, then a grid of tiles of equal size, one
+   per bank and a last one to connect a bank, then under the grid the connect panel and the
+   chosen bank's detail. Tints are opaque (docs/developpeur.md); a logo sits on a white plate in
+   both themes, since bank logos are drawn for a light background. */
+.bank-sync-intro {
+    max-width: 760px;
+    margin: 0 0 var(--gap);
+}
+
+.bank-sync-tiles-title {
+    margin: 18px 0 8px;
+    font-size: 14px;
+}
+
+.bank-sync-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 10px;
+}
+
+.bank-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    height: auto;
+    min-height: 150px;
+    padding: 12px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: none;
+    color: var(--fg);
+    font-weight: 400;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+}
+
+.bank-tile:hover {
+    border-color: var(--border-strong);
+    background: var(--panel2);
+}
+
+.bank-tile:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.bank-tile[aria-expanded="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft-solid);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.bank-tile-brand {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 72px;
+}
+
+.bank-tile-logo {
+    display: block;
+    width: 100%;
+    max-width: 156px;
+    height: 52px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    object-fit: contain;
+}
+
+.bank-tile-name {
+    max-width: 100%;
+    color: var(--fg2);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.bank-tile-name-large {
+    color: var(--fg);
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+.bank-tile .pill {
+    height: auto;
+    min-height: 20px;
+    white-space: normal;
+}
+
+.bank-tile-count {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.bank-tile-add {
+    justify-content: center;
+    border-style: dashed;
+    border-color: var(--border-strong);
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.bank-tile-add .icon {
+    width: 22px;
+    height: 22px;
+}
+
+.bank-sync-panel,
+.bank-sync-detail {
+    margin-top: 12px;
+}
+
+.bank-sync-detail .bank-sync-connection-head h2 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.bank-sync-detail .bank-sync-accounts select {
+    width: auto;
+    max-width: 240px;
+}
+
+.bank-sync-detail .bank-sync-accounts input[type="date"] {
+    width: 136px;
+}
+
+.bank-sync-detail .bank-sync-detail-hint {
+    max-width: 760px;
+    margin: 8px 0 0;
+}
+
+/* Import tab: "Récupérer", or "À reconnecter" and its button, side by side in the last cell. */
+.bank-sync-import-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.backup-list {
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.backup-prune {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+}
+
+.backup-prune-keep {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.backup-prune-keep input {
+    width: 72px;
+}
+
+.backup-list:empty {
+    display: none;
+}
+
+.backup-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 8px 6px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.backup-list li:last-child {
+    border-bottom: 0;
+}
+
+.backup-location {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 10px;
+}
+
+.backup-location code {
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+/* Options > Sécurité: a narrow password form and a short number field. */
+/* Options > Affichage: one choice per line (density, ledger order). */
+.display-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.security-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 380px;
+}
+
+.field input.security-idle-input {
+    width: 120px;
+}
+
+.backup-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.backup-meta {
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.backup-label-input {
+    width: 180px;
+}
+
+.backup-list .backup-name-input {
+    width: 100%;
+}
+
+/* ---- Page: Aide (reading surface) ---- */
+
+.help-layout {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    align-items: start;
+    min-height: calc(100dvh - 74px);
+}
+
+.help-nav {
+    position: sticky;
+    top: 56px;
+    max-height: calc(100dvh - 74px);
+    padding: 16px 12px 24px var(--page-pad);
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    align-self: stretch;
+}
+
+.help-nav .search {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 12px;
+}
+
+.help-doc-list,
+.help-toc ul,
+.help-results ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.help-doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.help-doc-list button {
+    justify-content: flex-start;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--fg2);
+    text-align: left;
+}
+
+.help-doc-list button:hover {
+    background: var(--hover);
+}
+
+.help-doc-list button.active {
+    background: var(--panel3);
+    color: var(--fg);
+    font-weight: 600;
+}
+
+.help-toc li {
+    margin: 0;
+}
+
+.help-toc a {
+    display: block;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    color: var(--fg2);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.help-toc a:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.help-toc-level-3 a {
+    padding-left: 20px;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.help-result {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: 100%;
+    height: auto;
+    margin-bottom: 6px;
+    padding: 8px 10px;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+.help-result-doc {
+    color: var(--muted);
+    font-size: 11.5px;
+}
+
+.help-result-section {
+    font-weight: 600;
+}
+
+.help-result-snippet {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+.help-results mark {
+    padding: 0 1px;
+    border-radius: 2px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.help-content {
+    max-width: 820px;
+    padding: 24px 32px 64px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.help-content h1,
+.help-content h2,
+.help-content h3,
+.help-content h4 {
+    scroll-margin-top: 72px;
+    line-height: 1.25;
+}
+
+.help-content h1 {
+    margin: 0 0 16px;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+}
+
+.help-content h2 {
+    margin: 40px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 19px;
+    letter-spacing: -0.012em;
+}
+
+.help-content h3 {
+    margin: 28px 0 8px;
+    font-size: 15.5px;
+}
+
+.help-content h4 {
+    margin: 20px 0 6px;
+    font-size: 14.5px;
+}
+
+.help-content p {
+    margin: 0 0 12px;
+    max-width: 74ch;
+}
+
+.help-content ul,
+.help-content ol {
+    max-width: 74ch;
+    padding-left: 22px;
+}
+
+.help-content li {
+    margin: 4px 0;
+}
+
+.help-content code {
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    background: var(--panel3);
+    font-size: 0.88em;
+}
+
+.help-content pre {
+    padding: 12px 14px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel2);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.help-content pre code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+}
+
+.help-content td code,
+.help-content th code {
+    white-space: nowrap;
+}
+
+.help-content table {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 16px 0;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+}
+
+.help-content th,
+.help-content td {
+    position: static;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+    white-space: normal;
+}
+
+.help-content tbody tr:hover td {
+    background: none;
+}
+
+/* Screenshots of the guide (frontend/assets/aide/): as wide as the page allows, never wider
+   than themselves; the paragraph holding one drops the reading width meant for text. */
+.help-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 12px 0;
+}
+
+.help-content p:has(> img) {
+    max-width: none;
+}
+
+.help-content blockquote {
+    margin: 16px 0;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--panel2);
+    color: var(--fg2);
+}
+
+.help-content blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+.help-diagram {
+    margin: 16px 0;
+    overflow-x: auto;
+    text-align: center;
+}
+
+.help-diagram svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.help-diagram-error {
+    border-color: var(--err);
+}
+
+/* ---- Lock screen and first-run wizard (lock.js) ---- */
+
+.lock-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    overflow-y: auto;
+    padding: var(--page-pad);
+    background: var(--frame);
+}
+
+.lock-screen[hidden] {
+    display: none;
+}
+
+.lock-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(440px, 100%);
+    margin: auto;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+}
+
+.lock-panel.wide {
+    width: min(620px, 100%);
+}
+
+.lock-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lock-steps {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.lock-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.lock-body,
+.lock-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lock-text {
+    margin: 0;
+    color: var(--fg2);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.lock-message {
+    margin: 0;
+    min-height: 1.2em;
+    font-size: 12.5px;
+}
+
+.lock-message:empty {
+    display: none;
+}
+
+.lock-message.err {
+    color: var(--err);
+}
+
+.lock-message.info {
+    color: var(--muted);
+}
+
+.lock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
+}
+
+.lock-actions.start {
+    justify-content: flex-start;
+}
+
+.lock-link {
+    height: auto;
+    padding: 2px 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.lock-link:hover {
+    background: none;
+    text-decoration: underline;
+}
+
+.lock-key-input,
+.lock-key {
+    font-family: var(--font-mono);
+}
+
+.lock-key {
+    display: block;
+    padding: 14px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--panel2);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 2;
+    user-select: all;
+}
+
+.lock-key span {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.lock-notice {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+#backup-warning {
+    margin-bottom: 12px;
+}
+
+.lock-notice.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+.lock-notice.info {
+    background: var(--info-soft);
+    color: var(--info);
+}
+
+.lock-backups {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    margin: 0;
+    padding: 6px 10px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    list-style: none;
+}
+
+.lock-backups .check {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+}
+
+.lock-move {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.lock-move .check {
+    align-self: flex-start;
+    min-height: 0;
+    font-weight: 500;
+}
+
+.lock-path {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+/* Account folders: the open folder under the title, and the list of the "Changer de dossier" panel. */
+.lock-folder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--fg2);
+    font-size: 13px;
+}
+
+.lock-folder-current {
+    overflow-wrap: anywhere;
+}
+
+.lock-folders {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lock-folder-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 280px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    list-style: none;
+}
+
+.lock-folder-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+}
+
+.lock-folder-row + .lock-folder-row {
+    border-top: 1px solid var(--border);
+}
+
+.lock-folder-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.lock-folder-info strong {
+    overflow-wrap: anywhere;
+}
+
+.lock-folder-date {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.lock-folder-info .lock-path {
+    color: var(--muted);
+    font-size: 11.5px;
+}
+
+.lock-folder-missing {
+    flex: none;
+    color: var(--warn);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lock-folder-row button {
+    flex: none;
+}
+
+/* Options > Sécurité, "Dossiers de comptes": the folder table and the two dialogs (opaque colours only). */
+.folder-list {
+    margin-top: 12px;
+}
+
+.folder-table td.folder-name strong {
+    overflow-wrap: anywhere;
+}
+
+.folder-table td.folder-name .pill {
+    margin-left: 6px;
+}
+
+.folder-table td.folder-path {
+    min-width: 160px;
+    max-width: 420px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+}
+
+.folder-table td.folder-date {
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.folder-delete-contents {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.folder-delete-contents code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.folder-delete-list {
+    margin: 0;
+    padding-left: 20px;
+    color: var(--fg2);
+}
+
+.folder-delete-foreign {
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.folder-delete-export {
+    margin: 12px 0;
+}
+
+#security-folder-form .field,
+#security-folder-delete-form .field {
+    margin-top: 12px;
+}
+
+#security-folder-delete-form .lock-notice {
+    margin-top: 12px;
+}
+
+/* The printable recovery key sheet exists only while the key step is open and only prints. */
+.lock-print-sheet {
+    display: none;
+}
+
+@media print {
+    /* Scoped to the key step: printing the unlocked application keeps working as before. */
+    body:has(.lock-print-sheet) .app,
+    body:has(.lock-print-sheet) .scrim,
+    body:has(.lock-print-sheet) .toast,
+    body:has(.lock-print-sheet) dialog {
+        display: none !important;
+    }
+
+    body:has(.lock-print-sheet) {
+        overflow: visible;
+        background: #fff;
+    }
+
+    body:has(.lock-print-sheet) .lock-screen {
+        position: static;
+        display: block;
+        overflow: visible;
+        padding: 0;
+        background: #fff;
+        color: #000;
+    }
+
+    body:has(.lock-print-sheet) .lock-screen .lock-panel {
+        display: none;
+    }
+
+    body:has(.lock-print-sheet) .lock-screen .lock-print-sheet {
+        display: block;
+        padding: 24mm 18mm;
+        font-size: 12pt;
+        line-height: 1.5;
+    }
+
+    body:has(.lock-print-sheet) .lock-print-sheet h1 {
+        margin: 0 0 4mm;
+        font-size: 20pt;
+    }
+
+    body:has(.lock-print-sheet) .lock-print-sheet .lock-print-date {
+        margin: 0 0 10mm;
+        color: #444;
+    }
+
+    body:has(.lock-print-sheet) .lock-print-sheet .lock-key {
+        margin-bottom: 10mm;
+        padding: 6mm;
+        border: 1.5px solid #000;
+        background: #fff;
+        color: #000;
+        font-size: 16pt;
+    }
+}
+
+/* ---- Motion (only when the user has not asked for less) ---- */
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where(button, .btn, input, select, textarea, summary, .account-item, .help-toc a) {
+        transition:
+            background-color var(--dur-fast) ease,
+            border-color var(--dur-fast) ease,
+            color var(--dur-fast) ease,
+            box-shadow var(--dur-fast) ease;
+    }
+
+    input[type="checkbox"].switch,
+    input[type="checkbox"].switch::after {
+        transition:
+            background-color var(--dur) ease,
+            transform var(--dur) var(--ease-out);
+    }
+
+    .app {
+        transition: grid-template-columns var(--dur) var(--ease-out);
+    }
+
+    .tab-panel.active {
+        animation: panel-in var(--dur) var(--ease-out);
+    }
+
+    .subview:not([hidden]) {
+        animation: panel-in var(--dur) var(--ease-out);
+    }
+
+    .toast {
+        transition:
+            opacity var(--dur) ease,
+            transform var(--dur) var(--ease-out);
+    }
+
+    .dialog[open] {
+        animation: dialog-in var(--dur) var(--ease-out);
+    }
+
+    .dialog[open]::backdrop {
+        animation: fade-in var(--dur) ease;
+    }
+
+    .pivot-multi[open] > .pivot-checks,
+    details.form-panel[open] {
+        animation: pop-in var(--dur-fast) var(--ease-out);
+    }
+
+    .skeleton {
+        animation: shimmer 1.4s linear infinite;
+    }
+
+    @keyframes panel-in {
+        from {
+            opacity: 0.4;
+            transform: translateY(3px);
+        }
+    }
+
+    @keyframes dialog-in {
+        from {
+            opacity: 0;
+            transform: translateY(6px) scale(0.985);
+        }
+    }
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes pop-in {
+        from {
+            opacity: 0;
+            transform: translateY(-3px);
+        }
+    }
+
+    @keyframes shimmer {
+        to {
+            background-position: -200% 0;
+        }
+    }
+}
+
+/* ---- Responsive ---- */
+
+/* Laptops: the two-column blocks stack. */
+@media (max-width: 1100px) {
+    /* Narrow window: a third is too small for a chart, thirds and halves share two columns. */
+    .dash-block.w-third,
+    .dash-block.w-half {
+        grid-column: span 3;
+    }
+
+    .settings-section {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Tablets and phones: the sidebar becomes a drawer opened from a top bar. */
+@media (max-width: 860px) {
+    :root {
+        --page-pad: 16px;
+    }
+
+    .dash-block.w-third,
+    .dash-block.w-half {
+        grid-column: 1 / -1;
+    }
+
+    .app,
+    :root[data-sidebar="collapsed"] .app {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 100;
+        width: min(280px, 84vw);
+        padding: 12px 10px;
+        background: var(--frame);
+        border-right: 1px solid var(--border);
+        box-shadow: var(--shadow-pop);
+        transform: translateX(-102%);
+        visibility: hidden;
+    }
+
+    :root[data-drawer="open"] .sidebar {
+        transform: none;
+        visibility: visible;
+    }
+
+    :root[data-drawer="open"] .scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: var(--scrim);
+    }
+
+    /* In the drawer the navigation is always shown in full. */
+    :root[data-sidebar="collapsed"] .brand-name,
+    :root[data-sidebar="collapsed"] .brand-folder,
+    :root[data-sidebar="collapsed"] .nav-text {
+        display: block;
+    }
+
+    :root[data-sidebar="collapsed"] .nav-label {
+        display: block;
+    }
+
+    :root[data-sidebar="collapsed"] .sidebar-head {
+        flex-direction: row;
+        height: 36px;
+        padding: 0 4px 0 8px;
+    }
+
+    :root[data-sidebar="collapsed"] .tab-bar button {
+        justify-content: flex-start;
+        padding: 0 8px;
+    }
+
+    :root[data-sidebar="collapsed"] .nav-group-gap {
+        display: none;
+    }
+
+    :root[data-sidebar="collapsed"] .tab-bar .badge {
+        position: static;
+        width: auto;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        font-size: 11px;
+    }
+
+    #sidebar-toggle {
+        display: none;
+    }
+
+    .tab-bar button {
+        height: 38px;
+        font-size: 14px;
+    }
+
+    .main {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        scroll-padding-top: 56px;
+    }
+
+    .mobile-bar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 8px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+    }
+
+    .mobile-bar .brand-mark {
+        width: 20px;
+        height: 20px;
+    }
+
+    .mobile-title {
+        font-weight: 600;
+    }
+
+    .page-head {
+        position: static;
+        min-height: 0;
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .help-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .help-nav {
+        position: static;
+        max-height: none;
+        padding: 16px var(--page-pad);
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .help-content {
+        padding: 20px var(--page-pad) 48px;
+    }
+
+    .account-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "name balance"
+            "meta actions";
+    }
+
+    .account-columns {
+        display: none;
+    }
+
+    .account-item.account-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "name balance"
+            "meta actions"
+            "uncategorized freshness";
+    }
+
+    .account-item > .account-uncategorized {
+        grid-area: uncategorized;
+        justify-self: start;
+    }
+
+    .account-item > .account-freshness {
+        grid-area: freshness;
+        justify-self: end;
+    }
+
+    .account-item > :nth-child(1) {
+        grid-area: name;
+    }
+
+    .account-item > .account-meta {
+        grid-area: meta;
+    }
+
+    .account-item > .account-balance,
+    .account-item > .category-state {
+        grid-area: balance;
+    }
+
+    .account-item > .row-actions {
+        grid-area: actions;
+    }
+
+    #transactions-scroll {
+        max-height: none;
+    }
+
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 860px) {
+    .sidebar {
+        transition:
+            transform var(--dur) var(--ease-out),
+            visibility var(--dur);
+    }
+}
+
+/* Phones: one column, touch-sized controls, the ledger reflows into stacked rows. */
+@media (max-width: 640px) {
+    :root {
+        --control-h: 38px;
+        --control-h-sm: 32px;
+    }
+
+    body {
+        font-size: 15px;
+    }
+
+    :where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]), select, textarea) {
+        font-size: 16px;
+    }
+
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .toolbar > *,
+    #transactions-account-select,
+    #transactions-category-filter,
+    #transactions-amount {
+        width: 100%;
+        max-width: none;
+    }
+
+    .page-actions {
+        width: 100%;
+    }
+
+    /* Ledger filters: two columns so the date range shares one line. */
+    #tab-transactions .card.toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    #tab-transactions .card.toolbar > * {
+        grid-column: 1 / -1;
+    }
+
+    #tab-transactions .card.toolbar > input[type="date"] {
+        grid-column: auto;
+    }
+
+    .view-switch {
+        display: flex;
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .view-switch button {
+        flex: 1 0 auto;
+        height: 34px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-grid .field.span-2 {
+        grid-column: span 1;
+    }
+
+    .kpi-grid {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .tile {
+        padding: 0;
+        border-left: 0;
+    }
+
+    .stat {
+        flex: 1 0 40%;
+        padding: 0 12px 0 0;
+        border-left: 0;
+    }
+
+    .pivot-favorite-save {
+        flex-flow: row wrap;
+    }
+
+    /* The name on its own line, then the two buttons: on one line they left it no width. */
+    .pivot-favorite-save input {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .pivot-favorite-save button {
+        flex: 1 1 auto;
+        width: auto;
+    }
+
+    .pivot-filters {
+        flex-direction: column;
+    }
+
+    .pivot-multi > summary {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .pivot-checks {
+        position: static;
+        width: auto;
+        max-width: none;
+        margin-top: 4px;
+        box-shadow: none;
+    }
+
+    .toast {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        max-width: none;
+        transform: translateY(8px);
+    }
+
+    .toast.show {
+        transform: none;
+    }
+
+    .dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .backup-list li {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .backup-list .backup-meta:nth-of-type(2) {
+        grid-column: 1;
+    }
+
+    /* Tables that stay tables scroll sideways inside their card. */
+    .table-scroll > table:not(#transactions-table) {
+        min-width: 620px;
+    }
+
+    /* The ledger: each operation becomes a small block, no sideways scroll. */
+    #transactions-table,
+    #transactions-table tbody {
+        display: block;
+    }
+
+    #transactions-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    #transactions-table tr {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 72px 104px;
+        grid-template-areas:
+            "pt payee payee amount"
+            "pt date balance actions"
+            "account account account account"
+            "category category category category"
+            "memo memo memo memo";
+        align-items: center;
+        gap: 2px 4px;
+        padding: 10px 10px 10px 8px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    #transactions-table td {
+        padding: 0;
+        border: 0;
+        background: none !important;
+    }
+
+    #transactions-table td.cleared-cell {
+        grid-area: pt;
+        width: auto;
+        padding: 0;
+        align-self: start;
+        padding-top: 9px;
+    }
+
+    #transactions-table td.payee-cell {
+        grid-area: payee;
+    }
+
+    #transactions-table td.payee-cell input {
+        font-weight: 500;
+    }
+
+    /* Depense and Revenu share one spot: only the filled side is shown on a phone. */
+    #transactions-table td.debit-cell,
+    #transactions-table td.credit-cell {
+        grid-area: amount;
+    }
+
+    #transactions-table td.other-side-filled {
+        display: none;
+    }
+
+    #transactions-table td.balance-cell {
+        grid-area: balance;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    #transactions-table td.amount input {
+        min-width: 0;
+    }
+
+    #transactions-table td.date-cell {
+        grid-area: date;
+    }
+
+    /* The full date must fit beside the balance and the row buttons: a tap opens the phone's
+       own date picker, so the calendar icon and most of the padding can go. */
+    #transactions-table td.date-cell input[type="date"] {
+        min-width: 0;
+        width: 100%;
+        padding: 0 2px;
+    }
+
+    #transactions-table td.date-cell input[type="date"]::-webkit-calendar-picker-indicator {
+        display: none;
+    }
+
+    #transactions-table td.actions {
+        grid-area: actions;
+        padding: 0;
+    }
+
+    #transactions-table td.account-cell {
+        grid-area: account;
+        padding: 0 8px;
+        font-size: 12.5px;
+    }
+
+    #transactions-table td.category-cell {
+        grid-area: category;
+    }
+
+    #transactions-table td.memo-cell {
+        grid-area: memo;
+    }
+
+    #transactions-table td.memo-cell input {
+        color: var(--muted);
+    }
+
+    #transactions-table tr.split-editor-row {
+        display: block;
+        padding: 0;
+    }
+
+    .split-editor {
+        padding: 12px;
+    }
+
+    .split-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .transactions-pager {
+        justify-content: space-between;
+    }
+}
+
+/* Touch screens: row actions are always fully visible. */
+@media (hover: none) {
+    .row-actions button {
+        color: var(--fg2);
+    }
+
+    #transactions-table td input[type="date"]::-webkit-calendar-picker-indicator {
+        opacity: 0.6;
+    }
+}
+
+/* "en attente" pill next to the category select of a transfer still waiting for its other side. */
+.transfer-pending {
+    flex: none;
+    margin-left: 6px;
+}
+
+/* ---- Categories: export and import panel ---- */
+
+.categories-transfer {
+    display: grid;
+    gap: 14px;
+}
+
+.categories-transfer h3 {
+    margin: 8px 0 4px;
+    font-size: 14px;
+}
+
+.categories-import-error {
+    color: var(--neg);
+}
+
+.categories-report-list {
+    margin: 6px 0 0;
+    padding-left: 20px;
+    max-height: 220px;
+    overflow: auto;
+}
+
+/* The row above the lost categories: one replacement applied to every checked line. */
+.categories-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#categories-import-report select {
+    max-width: 100%;
+}
+
+/* Import preview: probable duplicate line, with the operation already present and the
+   "Importer quand meme" checkbox under its status pill. */
+.probable-duplicate-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+}
+
+.probable-duplicate-detail .check {
+    min-height: 0;
+    font-size: 12.5px;
+}
+
+/* Import preview: category and comment of each importable line can be corrected before the
+   commit. The fields fill their cell, with a floor so the table scrolls rather than squeezing them. */
+#import-preview-table .combo,
+#import-preview-table input.import-memo {
+    width: 100%;
+    min-width: 11rem;
+}
+
+/* ---- Discreet mode (eye button, theme.js applyPrivacy) ----
+   Every amount is blurred: balances, totals, report and table cells, KPI figures and the
+   charts (a canvas cannot be blurred per label). An amount input regains its figure while it
+   has the focus, since the user is typing it anyway. Confirmation dialogs keep their amounts:
+   they only open on a deliberate action. The id below is written as an attribute selector:
+   a real #id would raise the specificity of the whole :is() list above the :focus-within rule. */
+:root[data-privacy="on"] :is(
+    td.amount,
+    .account-balance,
+    .list-group-total,
+    .tile-value,
+    .kpi-value,
+    .kpi-delta,
+    .kpi-compare,
+    .dash-period-total,
+    .dash-note-amounts,
+    [id="pivot-detail-summary"],
+    .main canvas
+) {
+    /* In em so that a large figure (net worth tile) gets as unreadable as a table cell. */
+    filter: blur(0.45em);
+    user-select: none;
+}
+
+/* Quotes are public figures, not the user's money: the Bourse tab stays readable. */
+:root[data-privacy="on"] #tab-bourse canvas {
+    filter: none;
+    user-select: auto;
+}
+
+:root[data-privacy="on"] td.amount:focus-within {
+    filter: none;
+}
+
+.privacy-toggle[aria-pressed="true"] .icon {
+    color: var(--accent);
+}
+
+/* ---- Pages: Placements (securities held in the accounts) ---- */
+
+.placements-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 0;
+}
+
+.placements-add,
+.placements-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.placements-add select {
+    width: auto;
+    max-width: 320px;
+}
+
+.placements-toolbar input[type="date"] {
+    width: auto;
+}
+
+.placements-switch {
+    display: flex;
+}
+
+input.placements-number {
+    width: 140px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+input.placements-number[data-changed="true"] {
+    border-color: var(--accent);
+    font-weight: 600;
+}
+
+input.placements-number[aria-invalid="true"] {
+    border-color: var(--neg);
+}
+
+/* Total line: bold, on a grey band under a thin rule (reading rule 11). */
+.placements-total td {
+    border-top: 1px solid var(--fg2);
+    background: var(--panel3);
+    color: var(--fg);
+    font-weight: 700;
+}
+
+.placements-total td.negative {
+    color: var(--neg);
+}
+
+/* "Grouper par type": heading row of a kind with its subtotals, then its securities set in. */
+.placements-group td {
+    font-weight: 600;
+    background: var(--panel2);
+}
+
+.placements-group-count {
+    margin-left: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.placements-grouped td:first-child {
+    padding-left: calc(var(--cell-px) + 16px);
+}
+
+.placements-muted {
+    color: var(--muted);
+}
+
+/* A gain in the Variations view (a loss uses .negative). */
+.placements-gain {
+    color: var(--ok);
+}
+
+.placements-cash-only {
+    padding: 0 16px 16px;
+    text-align: center;
+}
+
+.placements-effect {
+    min-height: 1.4em;
+}
+
+.placements-prices h3 {
+    margin: 16px 0 6px;
+    font-size: 13px;
+}
+
+.placements-prices .table-scroll {
+    max-height: 220px;
+    margin-bottom: 10px;
+}
+
+.placements-place-chooser h3 {
+    margin: 16px 0 4px;
+    font-size: 13px;
+}
+
+.placements-lookup {
+    position: relative;
+}
+
+/* In a dialog the list takes its place under the field (pushing the others down): floating, it
+   was cut off by the edge of the dialog. */
+.placements-lookup .placements-lookup-list {
+    position: static;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.placements-lookup-list li[role="option"]:focus {
+    outline: none;
+    background: var(--hover);
+}
+
+.placements-lookup-note:empty {
+    display: none;
+}
+
+.placements-places {
+    display: grid;
+    gap: 0;
+    margin: 8px 0;
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.placements-places:empty {
+    display: none;
+}
+
+.placements-places > .hint {
+    margin: 0;
+    padding: 6px 10px;
+}
+
+/* One result: the button in its own column, the label wrapping beside it, the check note and
+   "Garder ce cours" under the label (a flex row put the label under the button when too long). */
+.placements-place {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 6px 10px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+}
+
+.placements-place:last-child {
+    border-bottom: none;
+}
+
+.placements-place > :not(:first-child) {
+    grid-column: 2;
+    justify-self: start;
+}
+
+.placements-place-euro {
+    background: var(--accent-soft);
+}
+
+.placements-place-tag {
+    margin-left: 6px;
+    font-size: 11px;
+    color: var(--accent);
+}
+
+.placements-place-note {
+    color: var(--muted);
+}
+
+.placements-place-note:empty {
+    display: none;
+}
+
+.placements-place-note.err {
+    color: var(--err);
+}
+
+.placements-without-place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.account-portfolio-link {
+    font-size: 12.5px;
+}
+
+:root[data-privacy="on"] :is(.placements-cash-only .amount-inline, .placements-effect, #money-import-report .notice-text) {
+    filter: blur(0.45em);
+    user-select: none;
+}
+
+/* ---- Pages: Credits (beta; loans tracked with their amortization schedule) ---- */
+
+/* "beta" tag of the Credits button and title: an outlined word, not a counter. */
+.beta-badge {
+    height: 16px;
+    padding: 0 6px;
+    border: 1px solid var(--warn);
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.page-title .beta-badge {
+    margin: 0 4px;
+}
+
+/* The collapsed rail keeps its dots for pending counts; the beta word stays in the button title. */
+:root[data-sidebar="collapsed"] .tab-bar .beta-badge {
+    display: none;
+}
+
+.credits-banner {
+    align-items: flex-start;
+}
+
+.credits-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.credits-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 0;
+}
+
+/* Share of the capital already repaid. */
+.credits-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.credits-progress-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--panel3);
+    overflow: hidden;
+}
+
+.credits-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-solid);
+}
+
+/* In the list of loans: a short bar before the percentage, figures aligned on the right. */
+.credits-paid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.credits-paid > span {
+    min-width: 4.5ch;
+    text-align: right;
+}
+
+.credits-progress-mini {
+    width: 80px;
+    height: 8px;
+    flex: none;
+}
+
+.credits-terms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 6px 24px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.credits-terms div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.credits-terms dt {
+    color: var(--muted);
+}
+
+.credits-terms dd {
+    margin: 0;
+    text-align: right;
+}
+
+.credits-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.credits-checks li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.credits-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* The next installment to fall due stands out in the schedule. */
+.credits-next td {
+    background: var(--accent-soft);
+    font-weight: 600;
+}
+
+.credits-before td {
+    color: var(--muted);
+}
+
+.credits-candidates {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 64vh;
+    margin-top: 12px;
+    overflow: auto;
+}
+
+/* One line per installment: what is due, the operations that could pay it, the other choices. */
+.credits-candidates fieldset {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr) minmax(0, 400px);
+    gap: 4px 20px;
+    align-items: start;
+    min-width: 0;
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+/* What validating will do to the start of the tracking: stays in view above the installments. */
+.credits-start {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+}
+
+.credits-start .notice {
+    justify-content: space-between;
+}
+
+.credits-due {
+    display: flex;
+    flex-direction: column;
+    padding-top: 4px;
+    font-size: 13px;
+}
+
+.credits-due .amount,
+.credits-due span {
+    color: var(--fg2);
+}
+
+.credits-choices {
+    min-width: 0;
+}
+
+.credits-choices .check {
+    display: grid;
+    grid-template-columns: auto 82px minmax(0, 1fr) auto;
+    width: 100%;
+}
+
+.credits-others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    align-items: center;
+}
+
+.credits-candidates summary {
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .credits-candidates fieldset {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.credits-schedule-text {
+    width: 100%;
+    min-height: 220px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+}
+
+/* Only the figures: the column headings (th.amount) stay readable. */
+:root[data-privacy="on"] :is([id="tab-credits"] span.amount, .credits-dialog span.amount) {
+    filter: blur(0.45em);
+    user-select: none;
+}
+
+/* ---- Pages: Bourse (watchlist and quote charts) ---- */
+
+.market-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: var(--gap);
+    align-items: start;
+}
+
+/* .card.flush clips its content: the search suggestions must overflow the card. */
+.card.flush.market-list-card {
+    overflow: visible;
+}
+
+.market-search {
+    position: relative;
+}
+
+.market-search .list-filter {
+    width: 100%;
+}
+
+.market-suggestions {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    z-index: 20;
+    margin: 4px 0 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+}
+
+.market-suggestions li {
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.market-suggestions li:hover,
+.market-suggestions li[aria-selected="true"] {
+    background: var(--hover);
+}
+
+.market-suggestions .market-sub {
+    color: var(--muted);
+    font-size: 0.85em;
+}
+
+/* Period of the small curves of the list: under the search, smaller than the chart's switch. */
+.market-list-periods {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.market-list-periods .view-switch button {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 0.85em;
+}
+
+.market-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.market-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px auto auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 12px 8px 16px;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+}
+
+.market-row:hover {
+    background: var(--hover);
+}
+
+.market-row.selected {
+    background: var(--accent-soft);
+}
+
+.market-row-name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.market-sub {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.82em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.market-row-quote {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.market-pill {
+    display: inline-block;
+    min-width: 64px;
+    margin-top: 2px;
+    padding: 1px 6px;
+    border-radius: var(--radius);
+    font-size: 0.82em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.market-pill.up {
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+
+.market-pill.down {
+    background: var(--err-soft);
+    color: var(--err);
+}
+
+.market-pill.none {
+    background: var(--panel3);
+    color: var(--muted);
+}
+
+.market-row-tools {
+    display: flex;
+    gap: 2px;
+}
+
+.market-detail-place {
+    margin: 0;
+}
+
+.market-detail-name {
+    margin: 2px 0 0;
+}
+
+.market-detail-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin: 4px 0 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.market-price {
+    font-size: 1.8em;
+    font-weight: 600;
+}
+
+.market-change.up {
+    color: var(--ok);
+}
+
+.market-change.down {
+    color: var(--err);
+}
+
+.market-chart-box {
+    position: relative;
+    height: 260px;
+    margin-top: 8px;
+}
+
+.market-chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.market-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 16px;
+    margin: 12px 0 0;
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+}
+
+.market-stats div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.market-stats dt {
+    color: var(--muted);
+}
+
+.market-stats dd {
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .market-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .market-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Server mode (Docker): parts that only make sense on the Windows PC are hidden. */
+.server-mode .exe-only { display: none !important; }
+/* Counterpart of exe-only: shown in Docker server mode only. */
+.server-only { display: none; }
+.server-mode .server-only { display: block; }

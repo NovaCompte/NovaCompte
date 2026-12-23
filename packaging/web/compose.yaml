@@ -1,0 +1,25 @@
+# NovaCompte, version web : "docker compose up -d --build" construit l'image depuis le dossier app/
+# puis démarre le service. La marche à suivre est dans INSTALLATION.md.
+#
+# Le nom du projet et celui du volume sont fixés : les données gardent le même volume quel que
+# soit le nom du dossier, donc une nouvelle version dézippée ailleurs les retrouve.
+name: newmoney
+
+services:
+  newmoney:
+    build: ./app
+    image: newmoney:@VERSION@
+    # Indispensable : NovaCompte s'arrête pour redémarrer (restauration, mise à niveau), Docker le relance.
+    restart: unless-stopped
+    ports:
+      - "${NEWMONEY_PORT:-8000}:8000"
+    environment:
+      # Valeurs lues dans le fichier .env s'il existe (voir .env.example) ; vides sinon.
+      NEWMONEY_ALLOWED_HOSTS: ${NEWMONEY_ALLOWED_HOSTS:-}
+      NEWMONEY_TRUSTED_PROXIES: ${NEWMONEY_TRUSTED_PROXIES:-}
+    volumes:
+      - newmoney-data:/data
+
+volumes:
+  newmoney-data:
+    name: newmoney-data

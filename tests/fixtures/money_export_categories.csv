@@ -1,0 +1,25 @@
+﻿Type;Catégorie;Sous-catégorie;Groupe de catégories
+DÉPENSES;Alimentation;;Alimentation
+DÉPENSES;Alimentation;Restaurant;Alimentation
+DÉPENSES;Assurance;;Autres dépenses
+DÉPENSES;Assurance;Habitation Assurance;Habitation
+DÉPENSES;Automobile;;Dépenses automobile
+DÉPENSES;Automobile;Carburant;Dépenses automobile
+DÉPENSES;Automobile;Péage;Dépenses automobile
+DÉPENSES;Automobile;Réparations/entretien;Dépenses automobile
+DÉPENSES;Divers;;Autres dépenses
+DÉPENSES;Frais bancaires;;Frais bancaires
+DÉPENSES;Logement;;Habitation
+DÉPENSES;Logement;Jardin;Habitation
+DÉPENSES;Logement;Ménage;Habitation
+DÉPENSES;Loisirs/culture;;Loisirs
+DÉPENSES;Loisirs/culture;Cinéma/spectacle;Loisirs
+DÉPENSES;Loisirs/culture;Livres;Loisirs
+DÉPENSES;Loisirs/culture;Netflix;Loisirs
+DÉPENSES;Retrait d'espèces;;Retrait d'espèces
+DÉPENSES;Santé;;Dépenses de santé
+DÉPENSES;Santé;Pharmacie;Dépenses de santé
+REVENUS;Revenus de placement;;Revenus de placements
+REVENUS;Revenus de placement;Intérêts;Revenus de placements
+REVENUS;Traitements et salaires;;Traitements et salaires
+REVENUS;Traitements et salaires;Salaire net;Traitements et salaires

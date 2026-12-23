@@ -1,0 +1,132 @@
+﻿Type;Catégorie;Sous-catégorie;Groupe de catégories
+DÉPENSES;Alimentation;;Épicerie
+DÉPENSES;Alimentation;Épicerie;Épicerie
+DÉPENSES;Alimentation;Restaurant;Alimentation
+DÉPENSES;Alimentation;Cantine;Alimentation
+DÉPENSES;Logement;;Habitation
+DÉPENSES;Logement;Loyer;Habitation
+DÉPENSES;Logement;Charges;Habitation
+DÉPENSES;Logement;Entretien;Habitation
+DÉPENSES;Logement;Équipement;Habitation
+DÉPENSES;Logement;Ameublement et décoration;Habitation
+DÉPENSES;Logement;Jardin;Habitation
+DÉPENSES;Logement;Travaux;Habitation
+DÉPENSES;Factures;;Autres factures
+DÉPENSES;Factures;Électricité;Gaz et électricité
+DÉPENSES;Factures;Gaz;Gaz et électricité
+DÉPENSES;Factures;Eau;Autres factures
+DÉPENSES;Factures;Chauffage;Autres factures
+DÉPENSES;Factures;Internet;Factures de téléphone
+DÉPENSES;Factures;Téléphone mobile;Factures de téléphone
+DÉPENSES;Factures;Téléphone fixe;Factures de téléphone
+DÉPENSES;Factures;Télévision;Autres factures
+DÉPENSES;Factures;Abonnements;Autres factures
+DÉPENSES;Assurances;;Autres dépenses
+DÉPENSES;Assurances;Habitation;Habitation
+DÉPENSES;Assurances;Automobile;Dépenses automobile
+DÉPENSES;Assurances;Santé et mutuelle;Dépenses de santé
+DÉPENSES;Assurances;Prévoyance;Autres dépenses
+DÉPENSES;Assurances;Responsabilité civile;Autres dépenses
+DÉPENSES;Assurances;Emprunteur;Autres dépenses
+DÉPENSES;Automobile;;Dépenses automobile
+DÉPENSES;Automobile;Carburant;Dépenses automobile
+DÉPENSES;Automobile;Recharge électrique;Dépenses automobile
+DÉPENSES;Automobile;Entretien et réparations;Dépenses automobile
+DÉPENSES;Automobile;Stationnement;Dépenses automobile
+DÉPENSES;Automobile;Péage;Dépenses automobile
+DÉPENSES;Automobile;Achat de véhicule;Dépenses automobile
+DÉPENSES;Transports;;Transport
+DÉPENSES;Transports;Transports en commun;Transport
+DÉPENSES;Transports;Taxi et VTC;Transport
+DÉPENSES;Transports;Train;Transport
+DÉPENSES;Transports;Avion;Transport
+DÉPENSES;Santé;;Dépenses de santé
+DÉPENSES;Santé;Médecin;Dépenses de santé
+DÉPENSES;Santé;Pharmacie;Dépenses de santé
+DÉPENSES;Santé;Dentiste;Dépenses de santé
+DÉPENSES;Santé;Optique;Dépenses de santé
+DÉPENSES;Santé;Hôpital;Dépenses de santé
+DÉPENSES;Santé;Paramédical;Dépenses de santé
+DÉPENSES;Enfants;;Éducation
+DÉPENSES;Enfants;Garde d'enfants;Éducation
+DÉPENSES;Enfants;Scolarité;Éducation
+DÉPENSES;Enfants;Activités;Éducation
+DÉPENSES;Enfants;Fournitures;Éducation
+DÉPENSES;Éducation;;Éducation
+DÉPENSES;Éducation;Frais de scolarité;Éducation
+DÉPENSES;Éducation;Formation;Éducation
+DÉPENSES;Éducation;Livres et fournitures;Éducation
+DÉPENSES;Loisirs;;Loisirs
+DÉPENSES;Loisirs;Sorties;Loisirs
+DÉPENSES;Loisirs;Sport;Loisirs
+DÉPENSES;Loisirs;Culture et spectacles;Loisirs
+DÉPENSES;Loisirs;Livres et presse;Loisirs
+DÉPENSES;Loisirs;Jeux;Loisirs
+DÉPENSES;Loisirs;Multimédia;Loisirs
+DÉPENSES;Loisirs;Abonnements numériques;Loisirs
+DÉPENSES;Loisirs;Hobbies;Loisirs
+DÉPENSES;Vacances;;Loisirs
+DÉPENSES;Vacances;Hébergement;Loisirs
+DÉPENSES;Vacances;Transport;Loisirs
+DÉPENSES;Vacances;Activités;Loisirs
+DÉPENSES;Habillement;;Habillement
+DÉPENSES;Habillement;Vêtements;Habillement
+DÉPENSES;Habillement;Chaussures;Habillement
+DÉPENSES;Soins personnels;;Dépenses du ménage
+DÉPENSES;Soins personnels;Coiffeur;Dépenses du ménage
+DÉPENSES;Soins personnels;Beauté;Dépenses du ménage
+DÉPENSES;Animaux;;Dépenses du ménage
+DÉPENSES;Animaux;Nourriture;Dépenses du ménage
+DÉPENSES;Animaux;Vétérinaire;Dépenses du ménage
+DÉPENSES;Animaux;Accessoires;Dépenses du ménage
+DÉPENSES;Cadeaux;;Autres dépenses
+DÉPENSES;Dons;;Dons caritatifs
+DÉPENSES;Impôts et taxes;;Impôts
+DÉPENSES;Impôts et taxes;Impôt sur le revenu;Impôt sur le revenu
+DÉPENSES;Impôts et taxes;Taxe foncière;Impôts
+DÉPENSES;Impôts et taxes;Taxe d'habitation;Impôts
+DÉPENSES;Impôts et taxes;Autres impôts;Impôts
+DÉPENSES;Frais bancaires;;Frais bancaires
+DÉPENSES;Frais bancaires;Cotisations carte;Frais bancaires
+DÉPENSES;Frais bancaires;Agios;Frais bancaires
+DÉPENSES;Frais bancaires;Commissions;Frais bancaires
+DÉPENSES;Emprunts;;Autres dépenses
+DÉPENSES;Emprunts;Prêt immobilier;Habitation
+DÉPENSES;Emprunts;Prêt automobile;Dépenses automobile
+DÉPENSES;Emprunts;Prêt à la consommation;Autres dépenses
+DÉPENSES;Emprunts;Prêt étudiant;Éducation
+DÉPENSES;Emprunts;Intérêts;Autres dépenses
+DÉPENSES;Épargne;;Épargne
+DÉPENSES;Épargne;Livrets;Épargne
+DÉPENSES;Épargne;Placements;Épargne
+DÉPENSES;Épargne;Assurance vie;Assurance vie
+DÉPENSES;Épargne;Retraite;Épargne
+DÉPENSES;Retrait d'espèces;;Retrait d'espèces
+DÉPENSES;Frais professionnels;;Autres dépenses
+DÉPENSES;Frais professionnels;Remboursés;Frais prof. remboursés
+DÉPENSES;Frais professionnels;Non remboursés;Autres dépenses
+DÉPENSES;Divers;;Autres dépenses
+REVENUS;Salaires;;Traitements et salaires
+REVENUS;Salaires;Salaire net;Traitements et salaires
+REVENUS;Salaires;Primes;Traitements et salaires
+REVENUS;Salaires;Heures supplémentaires;Traitements et salaires
+REVENUS;Salaires;Intéressement et participation;Traitements et salaires
+REVENUS;Revenus de placements;;Revenus de placements
+REVENUS;Revenus de placements;Intérêts;Revenus de placements
+REVENUS;Revenus de placements;Dividendes;Revenus de placements
+REVENUS;Revenus de placements;Plus-values;Revenus de placements
+REVENUS;Prestations sociales;;Revenus réguliers
+REVENUS;Prestations sociales;Allocations familiales;Allocations familiales
+REVENUS;Prestations sociales;Allocations chômage;Allocations de chômage
+REVENUS;Prestations sociales;Remboursements santé;Revenus réguliers
+REVENUS;Prestations sociales;Aides au logement;Revenus réguliers
+REVENUS;Retraite;;Revenus réguliers
+REVENUS;Retraite;Pension;Revenus réguliers
+REVENUS;Retraite;Retraite complémentaire;Revenus réguliers
+REVENUS;Autres revenus;;Autres revenus
+REVENUS;Autres revenus;Remboursements;Autres revenus
+REVENUS;Autres revenus;Ventes;Autres revenus
+REVENUS;Autres revenus;Cadeaux reçus;Autres revenus
+REVENUS;Autres revenus;Crédit d'impôt;Crédit d'impôt
+REVENUS;Autres revenus;Revenus locatifs;Autres revenus
+REVENUS;Autres revenus;Divers;Autres revenus

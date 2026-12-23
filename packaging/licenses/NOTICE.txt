@@ -1,0 +1,26 @@
+Import Money : composants tiers et licences
+===========================================
+
+Ce dossier contient les textes des licences des composants livrés avec NovaCompte pour la reprise d'un fichier Money.
+
+Eclipse Temurin 21 (Java, dossier money\jre, réduit aux modules utiles par jlink)
+  Licence : GNU General Public License version 2 avec la "Classpath Exception"
+  Textes : OpenJDK-GPLv2-LICENSE.txt, OpenJDK-ASSEMBLY_EXCEPTION.txt (copies de legal\java.base
+  du JDK Temurin), Temurin-NOTICE.txt ; les mentions de chaque module sont aussi dans money\jre\legal
+  Source des textes : https://openjdk.org/legal/gplv2+ce.html
+  Projet : https://adoptium.net (code source : https://github.com/adoptium/jdk21u)
+
+Jackcess (com.healthmarketscience.jackcess:jackcess, money\lib)
+  Licence : Apache License 2.0, texte : Apache-2.0.txt
+  Source du texte : https://www.apache.org/licenses/LICENSE-2.0.txt
+  Projet : https://jackcess.sourceforge.io
+
+Jackcess Encrypt (com.healthmarketscience.jackcess:jackcess-encrypt, money\lib)
+  Licence : Apache License 2.0, texte : Apache-2.0.txt
+  Source du texte : https://www.apache.org/licenses/LICENSE-2.0.txt
+  Projet : http://jackcessencrypt.sf.net
+
+Bouncy Castle (org.bouncycastle:bcprov-jdk18on, money\lib)
+  Licence : MIT, texte : BouncyCastle-LICENSE.txt (identique à META-INF/LICENSE.md du .jar)
+  Source du texte : https://github.com/bcgit/bc-java/blob/main/LICENSE.md
+  Projet : https://www.bouncycastle.org

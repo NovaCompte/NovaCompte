@@ -1,0 +1,103 @@
+"""The showcase page (site/index.html): self-contained, every local file present, nothing loaded from elsewhere.
+
+GitHub Pages serves the site/ folder as is. The page promises "aucune mesure d'audience": it must
+not load a script, a font or an image from another site, since such a request tells a third party
+who visits. Links (<a href>) may point to GitHub; resources (src, <link href>) stay local.
+"""
+
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parents[1] / "site"
+PAGE = SITE / "index.html"
+MAX_IMAGE_BYTES = 400 * 1024
+
+
+class _Page(HTMLParser):
+    """Collects the tags of the page that load something, the links and the images."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.resources: list[str] = []  # URLs the browser loads by itself
+        self.links: list[str] = []      # URLs of <a>, followed only on a click
+        self.images: list[dict] = []
+        self.scripts = 0
+        self.videos: list[dict] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "script":
+            self.scripts += 1
+        if tag == "a" and values.get("href"):
+            self.links.append(values["href"])
+        if tag == "link" and values.get("href"):
+            self.resources.append(values["href"])
+        if values.get("src"):
+            self.resources.append(values["src"])
+        if values.get("poster"):
+            self.resources.append(values["poster"])  # the still image of the video
+        if tag == "video":
+            self.videos.append(values)
+        if tag == "img":
+            self.images.append(values)
+
+
+def _parse() -> _Page:
+    """The parsed page."""
+    page = _Page()
+    page.feed(PAGE.read_text(encoding="utf-8"))
+    return page
+
+
+def test_page_loads_nothing_from_another_site():
+    page = _parse()
+    assert page.scripts == 0
+    css = (SITE / "style.css").read_text(encoding="utf-8")
+    css_urls = re.findall(r"url\(\"?([^\")]+)\"?\)", css)
+    for url in page.resources + css_urls:
+        assert not re.match(r"^(https?:)?//", url), f"loaded from another site: {url}"
+
+
+def test_every_local_file_exists():
+    page = _parse()
+    css = (SITE / "style.css").read_text(encoding="utf-8")
+    local = [url for url in page.resources + page.links + re.findall(r"url\(\"?([^\")]+)\"?\)", css)
+             if not re.match(r"^(https?:|mailto:|#)", url)]
+    assert local, "the page cites no local file"
+    for url in local:
+        assert (SITE / url).is_file(), f"missing: site/{url}"
+
+
+def test_anchors_lead_somewhere():
+    text = PAGE.read_text(encoding="utf-8")
+    ids = set(re.findall(r'id="([^"]+)"', text))
+    for href in _parse().links:
+        if href.startswith("#") and href != "#":
+            assert href[1:] in ids, f"no section {href}"
+
+
+def test_images_have_a_french_description_size_and_weight():
+    images = _parse().images
+    assert len(images) >= 7
+    for image in images:
+        src = image["src"]
+        if src.endswith(".svg"):
+            continue  # the logo next to the name, decorative (alt="")
+        assert len(image.get("alt") or "") > 20, f"{src}: alternative text too short"
+        assert image.get("width") and image.get("height"), f"{src}: width and height avoid a jump while loading"
+        assert (SITE / src).stat().st_size <= MAX_IMAGE_BYTES, f"{src} is heavier than 400 KB"
+
+
+def test_video_waits_for_a_click_and_has_captions():
+    """The video is heavy: nothing of it loads before the visitor presses play, and it has captions."""
+    page = _parse()
+    assert len(page.videos) == 1
+    video = page.videos[0]
+    assert "controls" in video and video.get("preload") == "none" and "autoplay" not in video
+    assert any(url.endswith(".vtt") for url in page.resources), "the video needs a captions track"
+
+
+def test_font_ships_with_its_licence():
+    assert (SITE / "assets" / "fonts" / "InterVariable.woff2").is_file()
+    assert "SIL Open Font License" in (SITE / "assets" / "fonts" / "LICENSE.txt").read_text(encoding="utf-8")

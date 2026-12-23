@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>NovaCompte</title>
+    <link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg">
+    <link rel="preload" href="/static/assets/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/boot.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#app-main">Aller au contenu</a>
+
+    <div class="app">
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-head">
+                <span class="brand">
+                    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M7.5 16.5v-9l9 9v-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="brand-name">NovaCompte</span>
+                </span>
+                <button type="button" class="icon-btn ghost small" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" aria-label="Réduire le menu" title="Réduire le menu"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#panel-left"/></svg></button>
+            </div>
+
+            <nav class="tab-bar" aria-label="Navigation principale">
+                <button type="button" data-tab="tab-summary" class="active" aria-current="page" title="Tableau de bord"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#layout-dashboard"/></svg><span class="nav-text">Tableau de bord</span></button>
+                <button type="button" data-tab="tab-transactions" title="Transactions"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#arrow-left-right"/></svg><span class="nav-text">Transactions</span><span class="badge pending-badge" id="pending-badge" hidden></span></button>
+                <button type="button" data-tab="tab-etats" title="États"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#chart-column"/></svg><span class="nav-text">États</span></button>
+                <button type="button" data-tab="tab-placements" title="Placements"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#wallet"/></svg><span class="nav-text">Placements</span></button>
+                <button type="button" data-tab="tab-credits" title="Crédits (beta)"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#receipt-text"/></svg><span class="nav-text">Crédits</span><span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span></button>
+                <button type="button" data-tab="tab-bourse" title="Bourse"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#chart-line"/></svg><span class="nav-text">Bourse</span></button>
+                <button type="button" data-tab="tab-import" title="Import"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg><span class="nav-text">Import</span></button>
+                <button type="button" data-tab="tab-banques" title="Banques (beta)"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plug"/></svg><span class="nav-text">Banques</span><span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span></button>
+
+                <div class="nav-group-gap" aria-hidden="true"></div>
+                <p class="nav-label">Organisation</p>
+                <button type="button" data-tab="tab-comptes" title="Comptes"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#landmark"/></svg><span class="nav-text">Comptes</span></button>
+                <button type="button" data-tab="tab-categories" title="Catégories"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#tags"/></svg><span class="nav-text">Catégories</span></button>
+                <button type="button" data-tab="tab-regles" title="Règles"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#wand-sparkles"/></svg><span class="nav-text">Règles</span><span class="badge pending-badge" id="rules-proposed-badge" hidden></span></button>
+
+                <div class="nav-spacer"></div>
+                <button type="button" data-tab="tab-options" title="Options"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#settings"/></svg><span class="nav-text">Options</span></button>
+                <button type="button" data-tab="tab-aide" title="Aide"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg><span class="nav-text">Aide</span></button>
+                <button type="button" id="lock-button" title="Verrouiller"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#lock"/></svg><span class="nav-text">Verrouiller</span></button>
+                <button type="button" id="privacy-toggle-button" class="privacy-toggle" aria-pressed="false" title="Masquer les montants"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#eye-off"/></svg><span class="nav-text">Masquer les montants</span></button>
+                <button type="button" id="theme-toggle-button" title="Changer de thème"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#moon"/></svg><span class="nav-text">Thème sombre</span></button>
+            </nav>
+            <p class="app-version" id="app-version-sidebar" title="Version de NovaCompte"></p>
+        </aside>
+
+        <div class="scrim" id="sidebar-scrim"></div>
+
+        <main class="main" id="app-main" tabindex="-1">
+            <div class="activity-anchor" aria-hidden="true"><div class="activity-bar" id="activity-bar"></div></div>
+            <p class="lock-notice warn" id="backup-warning" role="alert" hidden></p>
+            <header class="mobile-bar">
+                <button type="button" class="icon-btn ghost" id="sidebar-open" aria-controls="app-sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#menu"/></svg></button>
+                <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M7.5 16.5v-9l9 9v-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="mobile-title">NovaCompte</span>
+            </header>
+
+    <section id="tab-summary" class="tab-panel active">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Tableau de bord</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-tableau-de-bord" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="toolbar">
+                <button type="button" class="icon-btn ghost privacy-toggle" id="summary-privacy-toggle" aria-pressed="false" aria-label="Masquer les montants" title="Masquer les montants"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#eye-off"/></svg></button>
+                <button type="button" id="dashboard-add" hidden><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Ajouter un bloc</button>
+                <button type="button" id="dashboard-edit-toggle" title="Ajouter, déplacer, redimensionner ou retirer des blocs">Personnaliser</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="dash-grid" id="dashboard-grid"><span class="skeleton"></span></div>
+        </div>
+    </section>
+
+    <section id="tab-comptes" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Comptes</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-comptes" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions">
+                <input type="search" id="accounts-filter" class="list-filter" data-clear placeholder="Filtrer les comptes" aria-label="Filtrer les comptes (nom, établissement, personne)" autocomplete="off">
+                <select id="accounts-sort" class="accounts-sort" aria-label="Trier les comptes">
+                    <option value="default">Tri : ordre d'origine</option>
+                    <option value="name">Tri : nom (A-Z)</option>
+                    <option value="name-desc">Tri : nom (Z-A)</option>
+                    <option value="type">Tri : type (A-Z)</option>
+                    <option value="type-desc">Tri : type (Z-A)</option>
+                    <option value="amount-desc">Tri : montant décroissant</option>
+                    <option value="amount-asc">Tri : montant croissant</option>
+                </select>
+                <label class="check accounts-show-closed"><input type="checkbox" id="accounts-show-closed"> Afficher les comptes clôturés</label>
+                <button type="button" data-open-panel="person-form-details">Ajouter une personne</button>
+                <button type="button" class="primary" data-open-panel="account-form-details"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Ajouter un compte</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <details class="card form-panel" id="person-form-details">
+                <summary><span>Ajouter ou modifier une personne</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <form id="person-form" class="form-grid">
+                    <input type="hidden" name="id" id="person-form-id" value="">
+                    <div class="field">
+                        <label for="person-form-name">Nom</label>
+                        <input type="text" id="person-form-name" name="name" required>
+                    </div>
+                    <div class="field">
+                        <label for="person-form-color">Couleur</label>
+                        <input type="color" id="person-form-color" name="color" value="#4753d9">
+                    </div>
+                    <fieldset class="field span-2 person-accounts" id="person-form-accounts-field">
+                        <legend>Comptes de cette personne</legend>
+                        <p class="hint" id="person-form-accounts-hint">Cochez les comptes sans propriétaire à rattacher ; décochez un compte pour le détacher.</p>
+                        <div id="person-form-accounts" class="person-accounts-list"></div>
+                    </fieldset>
+                    <div class="form-actions">
+                        <button type="submit" class="primary" id="person-form-submit">Ajouter</button>
+                        <button type="button" id="person-form-cancel" style="display:none">Annuler</button>
+                    </div>
+                </form>
+            </details>
+
+            <details class="card form-panel" id="account-form-details">
+                <summary><span>Ajouter ou modifier un compte</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <form id="account-form" class="form-grid">
+                    <input type="hidden" name="id" id="account-form-id" value="">
+                    <div class="field span-2">
+                        <label for="account-form-name">Nom du compte</label>
+                        <input type="text" id="account-form-name" name="name" required>
+                    </div>
+                    <div class="field">
+                        <label for="account-form-person">Propriétaire</label>
+                        <select name="person_id" id="account-form-person"></select>
+                    </div>
+                    <div class="field">
+                        <label for="account-form-type">Type</label>
+                        <!-- Options filled by accounts.js from ACCOUNT_TYPES; choosing one sets the Disponibilite. -->
+                        <select name="type" id="account-form-type"></select>
+                    </div>
+                    <div class="field">
+                        <label for="account-form-availability" title="Déduite du type ; modifiable pour un cas particulier">Disponibilité</label>
+                        <select name="availability" id="account-form-availability">
+                            <option value="">Non renseigné</option>
+                            <option value="daily">Compte courant</option>
+                            <option value="immediate">Épargne disponible</option>
+                            <option value="locked">Épargne bloquée</option>
+                            <option value="invested">Investissements</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="account-form-institution">Établissement</label>
+                        <input type="text" id="account-form-institution" name="institution">
+                    </div>
+                    <div class="field">
+                        <label for="account-form-opening-balance">Solde initial</label>
+                        <input type="number" step="0.01" id="account-form-opening-balance" name="opening_balance" value="0">
+                    </div>
+                    <div class="field">
+                        <label for="account-form-opening-date">Date d'ouverture</label>
+                        <input type="date" id="account-form-opening-date" name="opening_date" required>
+                    </div>
+                    <div class="field field-check">
+                        <label><input type="checkbox" name="is_closed" id="account-form-closed"> Compte clôturé</label>
+                    </div>
+                    <div class="field field-check span-2">
+                        <label title="Ses opérations non catégorisées restent visibles sur sa ligne, mais ne comptent plus dans le total du tableau de bord"><input type="checkbox" name="exclude_from_uncategorized" id="account-form-exclude-uncategorized"> Exclure du total des non catégorisées</label>
+                    </div>
+                    <div class="field field-check span-2">
+                        <label title="Compte suivi sans être à vous (compte commun, compte d'un enfant) : hors patrimoine, hors virements probables et hors épargne disponible. Les états ne changent pas : choisissez les comptes dans leur filtre."><input type="checkbox" name="tracked_separately" id="account-form-tracked-separately"> Compte suivi à part</label>
+                    </div>
+                    <div class="field field-check span-2">
+                        <label title="Pour un PEA, PEE, PER, une assurance vie ou un compte titres : le compte apparaît dans l'onglet Placements et sa valeur compte ses titres"><input type="checkbox" name="has_portfolio" id="account-form-has-portfolio"> Suivre les titres de ce compte (onglet Placements)</label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="primary" id="account-form-submit">Ajouter</button>
+                        <button type="button" id="account-form-cancel" style="display:none">Annuler</button>
+                    </div>
+                </form>
+            </details>
+
+            <div id="comptes-list" aria-busy="true"><span class="skeleton"></span></div>
+        </div>
+    </section>
+
+    <section id="tab-categories" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Catégories</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-categories" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions">
+                <input type="search" id="categories-filter" class="list-filter" data-clear placeholder="Filtrer les catégories" aria-label="Filtrer les catégories" autocomplete="off">
+                <span id="categories-status" class="status-text" role="status"></span>
+                <button type="button" id="categories-seed-button">Importer les catégories par défaut</button>
+                <button type="button" id="categories-transfer-button" data-open-panel="categories-transfer-details"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg>Exporter / importer</button>
+                <button type="button" class="primary" data-open-panel="category-form-details"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Ajouter une catégorie</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <details class="card form-panel" id="categories-transfer-details">
+                <summary><span>Exporter ou importer les catégories</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <div class="categories-transfer">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="categories-export-format">Exporter vers un fichier</label>
+                            <select id="categories-export-format">
+                                <option value="csv">CSV (Excel, à modifier facilement)</option>
+                                <option value="json">JSON (complet : couleurs, icônes)</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" id="categories-export-button">Télécharger</button>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="categories-import-file">Importer un fichier CSV ou JSON</label>
+                            <input type="file" id="categories-import-file" accept=".csv,.json,.txt">
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" id="categories-analyze-button">Analyser le fichier</button>
+                        </div>
+                    </div>
+                    <p class="hint">Le fichier importé remplace toutes les catégories. Rien n'est modifié avant d'avoir vu l'analyse et cliqué sur "Importer".</p>
+                    <div id="categories-import-report" hidden></div>
+                </div>
+            </details>
+
+            <details class="card form-panel" id="category-form-details">
+                <summary><span>Ajouter une catégorie ou sous-categorie</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <form id="category-form" class="form-grid">
+                    <input type="hidden" name="id" value="">
+                    <div class="field">
+                        <label for="category-form-name">Nom</label>
+                        <input type="text" id="category-form-name" name="name" required>
+                    </div>
+                    <div class="field">
+                        <label for="category-form-kind">Type</label>
+                        <select name="kind" id="category-form-kind" title="Transfert : argent qui ne se gagne ni ne se dépense (prêt reçu, capital remboursé). Les états, le tableau de bord, le bilan du mois et le Sankey l'écartent, comme les virements entre comptes.">
+                            <option value="depense">Dépense</option>
+                            <option value="revenu">Revenu</option>
+                            <option value="transfert">Transfert</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="category-form-parent">Catégorie parente</label>
+                        <select name="parent_id" id="category-form-parent">
+                            <option value="">(catégorie principale)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="category-form-report-group">Groupe de rapport</label>
+                        <input type="text" id="category-form-report-group" name="report_group">
+                    </div>
+                    <div class="field">
+                        <label for="category-form-color">Couleur</label>
+                        <input type="color" id="category-form-color" name="color" value="#4753d9" disabled>
+                        <label class="check"><input type="checkbox" id="category-form-no-color" checked>Aucune couleur</label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="primary">Enregistrer</button>
+                        <button type="button" id="category-form-cancel" style="display:none">Annuler</button>
+                    </div>
+                </form>
+            </details>
+
+            <div id="categories-list" aria-busy="true"><span class="skeleton"></span></div>
+        </div>
+    </section>
+
+    <section id="tab-regles" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Règles</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-regles" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="view-switch" role="group" aria-label="Section" data-subnav>
+                <button type="button" class="active" aria-pressed="true" data-subview="rules-view-rules">Règles</button>
+                <button type="button" aria-pressed="false" data-subview="rules-view-diagnostic">Diagnostic</button>
+                <button type="button" aria-pressed="false" data-subview="rules-view-payees">Bénéficiaires</button>
+                <button type="button" aria-pressed="false" data-subview="rules-view-classifier">Classifieur</button>
+            </div>
+            <div class="page-actions">
+                <button type="button" class="primary" id="rule-new"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Nouvelle règle</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="subview" id="rules-view-rules">
+                <div class="card" id="rules-proposed-card" hidden>
+                    <div class="card-head">
+                        <h2>Règles proposées</h2>
+                        <button type="button" class="small primary" id="rules-activate-all">Tout activer</button>
+                    </div>
+                    <p class="mcp-hint" id="rules-proposed-empty">Aucune règle proposée.</p>
+                    <div id="rules-proposed" class="rule-cards"></div>
+                </div>
+
+                <div class="card" id="rule-editor" hidden>
+                    <div class="card-head">
+                        <h2 id="rule-editor-title">Nouvelle règle</h2>
+                        <button type="button" class="icon-btn ghost small" id="rule-editor-close" aria-label="Fermer l'éditeur de règle" title="Fermer"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></button>
+                    </div>
+                    <p class="mcp-hint" id="rule-editor-hint" hidden></p>
+                    <form id="rule-form">
+                        <div id="rule-conditions" class="rule-conditions"></div>
+                        <div class="rule-condition-actions">
+                            <button type="button" class="small" id="rule-add-condition">Ajouter une condition</button>
+                        </div>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="rule-direction">Sens</label>
+                                <select id="rule-direction">
+                                    <option value="any">Tous</option>
+                                    <option value="expense">Dépense</option>
+                                    <option value="income">Revenu</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="rule-amount-min">Montant min</label>
+                                <input type="number" step="0.01" id="rule-amount-min">
+                            </div>
+                            <div class="field">
+                                <label for="rule-amount-max">Montant max</label>
+                                <input type="number" step="0.01" id="rule-amount-max">
+                            </div>
+                            <div class="field">
+                                <label for="rule-account">Compte</label>
+                                <select id="rule-account"></select>
+                            </div>
+                            <div class="field">
+                                <label for="rule-category">Catégorie ou virement</label>
+                                <select id="rule-category" data-combo></select>
+                            </div>
+                            <div class="field">
+                                <label for="rule-priority">Priorité</label>
+                                <input type="number" step="1" id="rule-priority" value="0">
+                            </div>
+                            <div class="field">
+                                <label for="rule-name">Nom</label>
+                                <input type="text" id="rule-name">
+                            </div>
+                            <div class="field span-2">
+                                <label for="rule-note">Note</label>
+                                <input type="text" id="rule-note">
+                            </div>
+                        </div>
+
+                        <div class="rule-editor-buttons">
+                            <button type="submit" class="primary" id="rule-save">Enregistrer</button>
+                            <button type="button" id="rule-apply-uncategorized">Appliquer aux non catégorisées</button>
+                            <button type="button" id="rule-apply-all">Appliquer à toutes</button>
+                        </div>
+
+                        <div id="rule-preview" class="rule-preview" role="status" aria-live="polite"></div>
+                    </form>
+                </div>
+
+                <div class="card toolbar">
+                    <div class="search-field">
+                        <svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#search"/></svg>
+                        <input type="text" id="rules-filter-text" data-clear placeholder="Filtrer les règles" aria-label="Filtrer les règles">
+                    </div>
+                    <select id="rules-filter-category" aria-label="Catégorie" data-combo>
+                        <option value="">Toutes catégories</option>
+                    </select>
+                </div>
+
+                <div class="card flush">
+                    <p class="empty" id="rules-empty" hidden><strong>Aucune règle.</strong>Une règle catégorise automatiquement les opérations dont le libellé correspond. Créez la première avec Nouvelle règle.</p>
+                    <div class="table-scroll">
+                        <table id="rules-table" hidden data-sortable>
+                            <thead>
+                                <tr>
+                                    <th data-nosort>Actif</th>
+                                    <th>Conditions</th>
+                                    <th>Catégorie</th>
+                                    <th>Compte</th>
+                                    <th class="num" data-sort-type="number">Priorité</th>
+                                    <th class="num" data-sort-type="number">Opérations</th>
+                                    <th>Source</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="rules-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="subview" id="rules-view-diagnostic" hidden>
+                <div class="card flush">
+                    <div class="card-head">
+                        <h2>Conflits entre règles</h2>
+                    </div>
+                    <p class="mcp-hint" id="rules-conflicts-empty" hidden>Aucun conflit.</p>
+                    <div class="table-scroll">
+                        <table id="rules-conflicts" data-sortable>
+                            <thead>
+                                <tr>
+                                    <th data-sort-type="date">Date</th>
+                                    <th>Libellé</th>
+                                    <th>Mémo</th>
+                                    <th class="num" data-sort-type="number">Montant</th>
+                                    <th>Règles en conflit</th>
+                                    <th>Règle gagnante</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card flush">
+                    <div class="card-head">
+                        <h2>Libellés non reconnus</h2>
+                    </div>
+                    <p class="mcp-hint" id="rules-unrecognized-empty" hidden>Aucun libellé non reconnu.</p>
+                    <div class="table-scroll">
+                        <table id="rules-unrecognized" data-sortable>
+                            <thead>
+                                <tr>
+                                    <th>Libellé</th>
+                                    <th class="num" data-sort-type="number">Nombre</th>
+                                    <th class="num" data-sort-type="number">Total</th>
+                                    <th data-sort-type="date">Dernière date</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="subview" id="rules-view-payees" hidden>
+                <div class="card flush" id="payees-section">
+                    <div class="card-head">
+                        <div class="section-title">
+                            <h2>Bénéficiaires</h2>
+                            <button type="button" class="help-link" data-help="guide-utilisateur#beneficiaires" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                        </div>
+                    </div>
+                    <div class="toolbar card-pad">
+                        <div class="search-field">
+                            <svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#search"/></svg>
+                            <input type="text" id="payees-search" data-clear placeholder="Filtrer les bénéficiaires" aria-label="Filtrer les bénéficiaires" autocomplete="off">
+                        </div>
+                        <input type="text" id="payees-merge-name" placeholder="Nouveau libellé" autocomplete="off" aria-label="Nouveau libellé">
+                        <button type="button" class="primary" id="payees-merge-button" disabled>Renommer / fusionner la sélection</button>
+                    </div>
+                    <p class="mcp-hint" id="payees-empty" hidden>Aucun bénéficiaire.</p>
+                    <p class="mcp-hint" id="payees-limit-hint" hidden></p>
+                    <div class="table-scroll">
+                        <table id="payees-table" data-sortable>
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Libellé</th>
+                                    <th class="num" data-sort-type="number">Nombre</th>
+                                    <th class="num" data-sort-type="number">Total</th>
+                                    <th data-sort-type="date">Dernière date</th>
+                                    <th class="num" data-sort-type="number">Comptes</th>
+                                    <th>Catégorie fréquente</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="payees-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="subview" id="rules-view-classifier" hidden>
+                <div class="card">
+                    <div class="card-head">
+                        <h2>Classifieur</h2>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="classifier-auto-threshold">Seuil d'application automatique</label>
+                            <input type="number" min="0" max="1" step="0.01" id="classifier-auto-threshold">
+                        </div>
+                        <div class="field">
+                            <label for="classifier-suggest-threshold">Seuil de proposition</label>
+                            <input type="number" min="0" max="1" step="0.01" id="classifier-suggest-threshold">
+                        </div>
+                    </div>
+                    <p class="mcp-hint" style="margin-top:10px">Seuil d'application automatique : 1 = jamais d'application automatique (les predictions sont seulement proposées).</p>
+                    <div class="rule-editor-buttons">
+                        <button type="button" id="classifier-evaluate">Évaluer le classifieur</button>
+                    </div>
+                    <p class="mcp-hint" id="classifier-evaluation-info" role="status" style="margin:12px 0"></p>
+                    <div class="table-scroll">
+                        <table id="classifier-evaluation" hidden>
+                            <thead>
+                                <tr>
+                                    <th class="num">Seuil</th>
+                                    <th class="num">Couverture</th>
+                                    <th class="num">Précision</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-transactions" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Transactions</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-transactions" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions">
+                <button type="button" id="transactions-pending-btn" aria-expanded="false" aria-controls="suggestions-view">À valider (0)</button>
+                <button type="button" id="probable-transfers-btn" aria-expanded="false" aria-controls="probable-transfers-view">Virements probables (0)</button>
+                <button type="button" id="reconcile-start" aria-expanded="false" aria-controls="reconcile-panel" disabled>Rapprocher</button>
+                <button type="button" class="primary" id="transaction-new" data-open-panel="transaction-form-card"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Nouvelle transaction</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="card toolbar">
+                <select id="transactions-account-select" aria-label="Compte"></select>
+                <select id="transactions-category-filter" aria-label="Catégorie" data-combo>
+                    <option value="">Toutes catégories</option>
+                </select>
+                <div class="search-field">
+                    <svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#search"/></svg>
+                    <input type="text" id="transactions-search" placeholder="Recherche" aria-label="Recherche" data-clear>
+                </div>
+                <select id="transactions-period" aria-label="Période" title="Période">
+                    <option value="">Toutes dates</option>
+                    <option value="current_month">Mois en cours</option>
+                    <option value="previous_month">Mois précédent</option>
+                    <option value="current_quarter">Trimestre en cours</option>
+                    <option value="previous_quarter">Trimestre précédent</option>
+                    <option value="year">Année en cours</option>
+                    <option value="previous_year">Année précédente</option>
+                    <option value="last_12_months">12 derniers mois</option>
+                    <option value="custom">Plage personnalisée</option>
+                </select>
+                <input type="date" id="transactions-date-from" aria-label="Du" title="Du" hidden>
+                <input type="date" id="transactions-date-to" aria-label="Au" title="Au" hidden>
+                <input type="text" id="transactions-amount" inputmode="decimal" placeholder="Montant (ex. 21,20)" autocomplete="off" aria-label="Montant" hidden>
+                <label class="check" title="Seulement les opérations marquées d'un point d'exclamation"><input type="checkbox" id="transactions-flagged-only"> Marquées</label>
+                <button type="button" id="transactions-reset-filters" title="Retire la catégorie, la recherche, la période et le montant" hidden><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg>Effacer les filtres</button>
+                <span class="filter-chip" id="transactions-import-filter" hidden>
+                    <span id="transactions-import-filter-label"></span>
+                    <button type="button" class="icon-btn ghost small" id="transactions-import-filter-clear" aria-label="Retirer le filtre d'import" title="Voir toutes les opérations du compte"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></button>
+                </span>
+            </div>
+
+            <details class="card form-panel" id="transaction-form-card">
+                <summary><span>Ajouter une transaction</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <form id="transaction-form" class="form-grid">
+                    <div class="field">
+                        <label for="transaction-form-date">Date</label>
+                        <input type="date" id="transaction-form-date" name="date" required>
+                    </div>
+                    <div class="field span-2">
+                        <label for="transaction-form-payee">Libellé</label>
+                        <input type="text" id="transaction-form-payee" name="payee" required>
+                    </div>
+                    <div class="field">
+                        <label for="transaction-form-memo">Mémo</label>
+                        <input type="text" id="transaction-form-memo" name="memo">
+                    </div>
+                    <div class="field">
+                        <label for="transaction-form-category">Catégorie</label>
+                        <select name="category_id" id="transaction-form-category" data-combo>
+                            <option value="">(sans catégorie)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="transaction-form-amount">Montant</label>
+                        <input type="number" step="0.01" id="transaction-form-amount" name="amount" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="primary">Ajouter</button>
+                    </div>
+                </form>
+            </details>
+
+            <div class="card" id="reconcile-panel" hidden>
+                <div class="card-head">
+                    <div class="section-title">
+                        <h2>Rapprochement bancaire</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#rapprochement-bancaire" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                </div>
+                <div class="reconcile-head">
+                    <label>Date du relevé
+                        <input type="date" id="reconcile-statement-date">
+                    </label>
+                    <label>Solde du relevé
+                        <input type="text" id="reconcile-statement-balance" inputmode="decimal" placeholder="0,00" autocomplete="off">
+                    </label>
+                </div>
+                <p class="mcp-hint" id="reconcile-last" style="margin-bottom:12px"></p>
+                <div class="table-scroll">
+                    <table id="reconcile-table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="reconcile-check-all" aria-label="Tout cocher / tout décocher"></th>
+                                <th>Date</th>
+                                <th class="payee-col">Libellé</th>
+                                <th>Mémo</th>
+                                <th class="amount">Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reconcile-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="reconcile-summary">
+                    <span>Total pointe : <strong id="reconcile-cleared-total">0,00</strong></span>
+                    <span>Écart : <strong id="reconcile-difference">-</strong></span>
+                    <span class="toolbar-spacer"></span>
+                    <button type="button" id="reconcile-cancel">Annuler</button>
+                    <button type="button" class="primary" id="reconcile-finish" disabled>Terminer le rapprochement</button>
+                </div>
+            </div>
+
+            <div class="card flush" id="probable-transfers-view" hidden>
+                <div class="card-head suggestions-head">
+                    <h2>Virements probables</h2>
+                    <button type="button" class="help-link" data-help="guide-utilisateur#confirmer-les-virements-probables" title="Aide" aria-label="Aide sur les virements probables"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                </div>
+                <p class="hint card-pad" id="probable-transfers-hint">Deux opérations de montants opposes, dans deux comptes, à 3 jours d'écart au plus, dont l'une contient VIR ; jamais un paiement par carte. "Relier" en fait un virement ; "Pas un virement" ne la propose plus.</p>
+                <p class="empty" id="probable-transfers-empty" hidden><strong>Aucun virement probable.</strong>Les paires d'opérations qui ressemblent à un virement entre deux de vos comptes apparaissent ici.</p>
+                <div class="table-scroll">
+                    <table id="probable-transfers-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Depuis</th>
+                                <th class="payee-col">Libellé</th>
+                                <th>Vers</th>
+                                <th class="payee-col">Libellé</th>
+                                <th class="amount">Montant</th>
+                                <th>Écart</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="probable-transfers-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card flush" id="suggestions-view" hidden>
+                <div class="card-head suggestions-head">
+                    <h2>Propositions à valider</h2>
+                    <button type="button" class="primary" id="suggestions-accept-all">Tout accepter</button>
+                </div>
+                <p class="empty" id="suggestions-empty" hidden><strong>Aucune proposition en attente.</strong>Les catégories proposées par Claude ou par le classifieur apparaissent ici.</p>
+                <div class="table-scroll">
+                    <table id="suggestions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Compte</th>
+                                <th class="payee-col">Libellé</th>
+                                <th>Mémo</th>
+                                <th class="amount">Montant</th>
+                                <th>Catégorie proposée</th>
+                                <th>Source</th>
+                                <th>Raison</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="suggestions-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card flush">
+                <div class="table-scroll" id="transactions-scroll">
+                    <table id="transactions-table">
+                        <thead>
+                            <tr>
+                                <th class="cleared-col" title="Pointage">Pt</th>
+                                <th aria-sort="descending"><button type="button" class="sort-btn" data-sort="date">Date</button></th>
+                                <th id="transactions-account-col" hidden>Compte</th>
+                                <th class="payee-col"><button type="button" class="sort-btn" data-sort="payee">Libellé</button></th>
+                                <th class="category-col"><button type="button" class="sort-btn" data-sort="category">Catégorie</button></th>
+                                <th class="memo-col">Mémo</th>
+                                <th class="amount"><button type="button" class="sort-btn" data-sort="amount" title="Trier par montant">Dépense</button></th>
+                                <th class="amount"><button type="button" class="sort-btn" data-sort="amount" title="Trier par montant">Revenu</button></th>
+                                <th class="amount" id="transactions-balance-col" title="Solde du compte après chaque opération">Solde</th>
+                                <th><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-tbody"></tbody>
+                    </table>
+                </div>
+                <p class="empty" id="transactions-empty" hidden><strong>Aucune opération.</strong>Aucune opération ne correspond à ce compte et à ces filtres.</p>
+
+                <div id="transactions-pager" class="transactions-pager"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-etats" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>États</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-etats" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="view-switch" role="group" aria-label="Vue">
+                <button type="button" id="etats-view-pivot" class="active">Tableau croisé</button>
+                <button type="button" id="etats-view-networth">Patrimoine</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+        <div id="pivot-view">
+
+        <div class="card favorites-bar">
+            <h2>Favoris</h2>
+            <ul id="report-favorites-list" class="chip-list" data-empty="Aucun favori enregistré."></ul>
+            <label class="pivot-check" title="Les états affichés sur le tableau de bord sont masqués ici pour ne pas les modifier par accident"><input type="checkbox" id="pivot-show-dashboard-reports"> Afficher les états du tableau de bord</label>
+            <div class="toolbar pivot-favorite-save">
+                <input type="text" id="pivot-favorite-name" placeholder="Nom du favori" maxlength="80" aria-label="Nom du favori">
+                <button type="button" id="pivot-save-favorite">Enregistrer</button>
+                <button type="button" id="pivot-send-dashboard" title="Enregistre l'état sous ce nom et l'ajoute au tableau de bord avec l'affichage choisi plus bas"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#layout-dashboard"/></svg>Envoyer au tableau de bord</button>
+            </div>
+        </div>
+
+        <form id="pivot-form" class="card">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="pivot-period">Période</label>
+                    <select id="pivot-period">
+                        <option value="current_month">Mois en cours</option>
+                        <option value="previous_month">Mois précédent</option>
+                        <option value="current_quarter">Trimestre en cours</option>
+                        <option value="previous_quarter">Trimestre précédent</option>
+                        <option value="year" selected>Année en cours</option>
+                        <option value="previous_year">Année précédente</option>
+                        <option value="last_12_months">12 derniers mois</option>
+                        <option value="all">Tout</option>
+                        <option value="custom">Plage personnalisée</option>
+                    </select>
+                </div>
+                <div class="field" id="pivot-date-from-field" hidden>
+                    <label for="pivot-date-from">Du</label>
+                    <input type="date" id="pivot-date-from">
+                </div>
+                <div class="field" id="pivot-date-to-field" hidden>
+                    <label for="pivot-date-to">Au</label>
+                    <input type="date" id="pivot-date-to">
+                </div>
+                <div class="field">
+                    <label for="pivot-rows">Lignes</label>
+                    <select id="pivot-rows">
+                        <option value="category_tree" selected>Catégories (arbre)</option>
+                        <option value="category">Catégorie</option>
+                        <option value="subcategory">Sous-catégorie</option>
+                        <option value="report_group">Groupe de catégories</option>
+                        <option value="account">Compte</option>
+                        <option value="person">Personne</option>
+                        <option value="account_type">Type de compte</option>
+                        <option value="availability">Disponibilité</option>
+                        <option value="payee">Tiers</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="pivot-columns">Colonnes</label>
+                    <select id="pivot-columns">
+                        <option value="none">Aucune</option>
+                        <option value="month" selected>Mois</option>
+                        <option value="quarter">Trimestre</option>
+                        <option value="year">Année</option>
+                        <option value="account">Compte</option>
+                        <option value="person">Personne</option>
+                        <option value="account_type">Type de compte</option>
+                        <option value="availability">Disponibilité</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="pivot-compare">Comparer à</label>
+                    <select id="pivot-compare">
+                        <option value="none" selected>Pas de comparaison</option>
+                        <option value="previous_period">Période précédente</option>
+                        <option value="previous_year">Même période année précédente</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="pivot-direction">Sens</label>
+                    <select id="pivot-direction">
+                        <option value="all" selected>Dépenses et revenus</option>
+                        <option value="expense">Dépenses</option>
+                        <option value="income">Revenus</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="pivot-small-threshold" title="Les plus petites lignes sont regroupées tant que le groupe pèse moins que ce pourcentage du total de leur bloc ; 0 pour tout afficher">Petite somme (%)</label>
+                    <input type="number" id="pivot-small-threshold" min="0" max="100" step="0.5" value="1">
+                </div>
+                <div class="field">
+                    <label for="pivot-text">Texte</label>
+                    <input type="text" id="pivot-text" placeholder="Tiers ou mémo">
+                </div>
+                <div class="field">
+                    <label for="pivot-amount-min">Montant min</label>
+                    <input type="number" step="0.01" id="pivot-amount-min">
+                </div>
+                <div class="field">
+                    <label for="pivot-amount-max">Montant max</label>
+                    <input type="number" step="0.01" id="pivot-amount-max">
+                </div>
+            </div>
+
+            <div class="pivot-filters">
+                <details class="pivot-multi">
+                    <summary>Comptes <span class="badge" data-count-for="pivot-accounts"></span></summary>
+                    <div id="pivot-accounts" class="pivot-checks"></div>
+                </details>
+                <details class="pivot-multi">
+                    <summary>Personnes <span class="badge" data-count-for="pivot-persons"></span></summary>
+                    <div id="pivot-persons" class="pivot-checks"></div>
+                </details>
+                <details class="pivot-multi">
+                    <summary>Types de compte <span class="badge" data-count-for="pivot-account-types"></span></summary>
+                    <div id="pivot-account-types" class="pivot-checks"></div>
+                </details>
+                <details class="pivot-multi">
+                    <summary>Disponibilités <span class="badge" data-count-for="pivot-availabilities"></span></summary>
+                    <div id="pivot-availabilities" class="pivot-checks"></div>
+                </details>
+                <details class="pivot-multi">
+                    <summary>Catégories <span class="badge" data-count-for="pivot-categories"></span></summary>
+                    <div id="pivot-categories" class="pivot-checks"></div>
+                </details>
+                <details class="pivot-multi">
+                    <summary>Exclure catégories <span class="badge" data-count-for="pivot-exclude-categories"></span></summary>
+                    <div id="pivot-exclude-categories" class="pivot-checks"></div>
+                </details>
+            </div>
+
+            <div class="toolbar pivot-actions">
+                <label class="pivot-check" title="Écarte les virements entre comptes et les opérations rangées dans une catégorie de type Transfert (prêt reçu, capital remboursé...) : ni revenu ni dépense."><input type="checkbox" id="pivot-exclude-transfers" checked> Exclure les transferts</label>
+                <label class="pivot-check"><input type="checkbox" id="pivot-include-closed" checked> Inclure les comptes clos</label>
+                <label class="pivot-check" title="Ajoute les lignes Plus-values des titres et Moins-values des titres, calculées depuis les cours de l'onglet Placements. Ce n'est pas de l'argent reçu ou dépensé, et les filtres de catégorie ne s'y appliquent pas."><input type="checkbox" id="pivot-securities-gains"> Plus et moins-values des titres</label>
+                <label class="pivot-check" title="Ajoute aux dépenses la part de capital des mensualités de crédit payées depuis les comptes de l'état. Intérêts et assurance sont alors comptés une seule fois, avec la mensualité, selon le compte qui paie. Demande d'exclure les transferts."><input type="checkbox" id="pivot-loan-principal"> Capital remboursé des crédits</label>
+                <span class="toolbar-spacer"></span>
+                <button type="submit" class="primary">Générer</button>
+            </div>
+        </form>
+
+        <div class="card flush" id="pivot-container">
+            <div class="pivot-card-head">
+                <p class="pivot-meta" id="pivot-meta"></p>
+                <button type="button" id="pivot-export" disabled><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#file-down"/></svg>Exporter CSV</button>
+            </div>
+            <div class="pivot-scroll">
+                <table id="pivot-table"></table>
+            </div>
+        </div>
+
+        <div class="card flush" id="pivot-detail" hidden>
+            <div class="pivot-card-head">
+                <div>
+                    <h2 id="pivot-detail-title"></h2>
+                    <p class="pivot-meta" id="pivot-detail-summary"></p>
+                </div>
+                <span class="toolbar">
+                    <button type="button" id="pivot-detail-journal" hidden>Voir le journal</button>
+                    <button type="button" id="pivot-detail-close">Fermer</button>
+                </span>
+            </div>
+            <div class="pivot-scroll">
+                <table id="pivot-detail-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Compte</th>
+                            <th scope="col">Libellé</th>
+                            <th scope="col">Mémo</th>
+                            <th scope="col">Catégorie</th>
+                            <th scope="col" class="amount">Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pivot-detail-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" id="pivot-visual" hidden>
+            <div class="card-head">
+                <h2>Graphique</h2>
+                <select id="pivot-display" aria-label="Affichage" title="Affichage"></select>
+                <select id="pivot-section" aria-label="Partie de l'état" title="Partie de l'état">
+                    <option value="expense">Dépenses</option>
+                    <option value="income">Revenus</option>
+                    <option value="balance">Solde</option>
+                    <option value="both">Dépenses et revenus</option>
+                </select>
+                <select id="pivot-sankey-direction" aria-label="Sens du Sankey" title="Sens du Sankey" hidden></select>
+                <select id="pivot-sankey-depth" aria-label="Profondeur" title="Profondeur" hidden>
+                    <option value="1">Catégories</option>
+                    <option value="2" selected>Avec sous-catégories</option>
+                </select>
+            </div>
+            <div class="pivot-chart-wrap" id="pivot-chart-wrap">
+                <canvas id="pivot-chart"></canvas>
+            </div>
+            <div id="pivot-kpi" hidden></div>
+            <div id="pivot-visual-notes"></div>
+        </div>
+
+        </div>
+
+        <div id="networth-view" hidden>
+            <form id="networth-form" class="card">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="networth-period">Période</label>
+                        <select id="networth-period">
+                            <option value="last_24_months" selected>2 dernières années</option>
+                            <option value="last_5_years">5 dernières années</option>
+                            <option value="last_12_months">12 derniers mois</option>
+                            <option value="year">Année en cours</option>
+                            <option value="previous_year">Année précédente</option>
+                            <option value="current_quarter">Trimestre en cours</option>
+                            <option value="previous_quarter">Trimestre précédent</option>
+                            <option value="custom">Plage personnalisée</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="networth-date-from">Du</label>
+                        <input type="date" id="networth-date-from">
+                    </div>
+                    <div class="field">
+                        <label for="networth-date-to">Au</label>
+                        <input type="date" id="networth-date-to">
+                    </div>
+                    <div class="field">
+                        <label for="networth-group-by">Regrouper par</label>
+                        <select id="networth-group-by">
+                            <option value="total" selected>Total</option>
+                            <option value="account">Compte</option>
+                            <option value="person">Personne</option>
+                            <option value="availability">Disponibilité</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <button type="submit" class="primary">Afficher</button>
+                    </div>
+                </div>
+                <div class="toolbar pivot-actions">
+                    <label class="pivot-check" title="Ajoute les comptes marqués Suivi à part (compte commun, compte d'un enfant, leurs crédits). Décochée, la courbe donne le même patrimoine que le tableau de bord."><input type="checkbox" id="networth-include-tracked"> Inclure les comptes suivis à part</label>
+                </div>
+            </form>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>Évolution du patrimoine</h2>
+                </div>
+                <p class="hint" id="networth-currencies" hidden></p>
+                <div class="pivot-chart-wrap">
+                    <canvas id="networth-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="card flush">
+                <div class="pivot-scroll">
+                    <table id="networth-table"></table>
+                </div>
+            </div>
+        </div>
+        </div>
+    </section>
+
+    <section id="tab-placements" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1 id="placements-title">Placements</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-placements" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions" id="placements-actions"></div>
+        </header>
+        <div class="page-body" id="placements-body"><span class="skeleton"></span></div>
+    </section>
+
+    <section id="tab-credits" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1 id="credits-title">Crédits</h1>
+                <span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-credits" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions" id="credits-actions"></div>
+        </header>
+        <div class="page-body">
+            <div class="notice warn credits-banner" role="note"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#triangle-alert"/></svg><p class="notice-text">Fonctionnalité expérimentale (beta). Les calculs et cet écran peuvent encore changer. Une sauvegarde est faite avant chaque rattachement de prélèvements. Vérifiez les chiffres avec ceux de votre banque, et signalez tout écart.</p></div>
+            <div class="credits-body" id="credits-body"><span class="skeleton"></span></div>
+        </div>
+    </section>
+
+    <section id="tab-bourse" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Bourse</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-bourse" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions">
+                <span class="hint market-updated" id="market-updated">Cours différés</span>
+                <button type="button" class="small" id="market-refresh"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#refresh-cw"/></svg>Actualiser</button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="market-layout">
+                <div class="card flush market-list-card">
+                    <div class="card-pad market-search">
+                        <input type="search" id="market-search" class="list-filter" data-clear placeholder="Ajouter : nom ou symbole" aria-label="Rechercher une valeur à ajouter" autocomplete="off">
+                        <ul class="market-suggestions" id="market-suggestions" role="listbox" aria-label="Valeurs trouvées" hidden></ul>
+                        <div class="market-list-periods">
+                            <span class="hint" id="market-list-periods-label">Petites courbes</span>
+                            <div class="view-switch" id="market-list-periods" role="group" aria-labelledby="market-list-periods-label"></div>
+                        </div>
+                    </div>
+                    <div id="market-notice"></div>
+                    <ul class="market-list" id="market-list" aria-label="Valeurs suivies"></ul>
+                    <p class="empty" id="market-empty" hidden><strong>Aucune valeur suivie.</strong>Ajoutez une valeur avec la recherche ci-dessus.</p>
+                </div>
+                <div class="card market-detail" id="market-detail" hidden>
+                    <p class="hint market-detail-place" id="market-detail-place"></p>
+                    <h2 class="market-detail-name" id="market-detail-name"></h2>
+                    <div class="market-detail-price">
+                        <span class="market-price" id="market-price"></span>
+                        <span class="market-change" id="market-change"></span>
+                    </div>
+                    <div class="view-switch market-periods" id="market-periods" role="group" aria-label="Période"></div>
+                    <div class="market-chart-box">
+                        <canvas id="market-chart" role="img" aria-label="Courbe du cours sur la période choisie"></canvas>
+                        <p class="empty market-chart-empty" id="market-chart-empty" hidden>Pas de données sur cette période.</p>
+                    </div>
+                    <dl class="market-stats" id="market-stats"></dl>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-import" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Import</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-import" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div class="card flush" id="import-freshness" hidden>
+                <div class="card-head">
+                    <div class="section-title">
+                        <h2>Fraîcheur des comptes</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#fraicheur-des-comptes" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table id="import-freshness-table">
+                        <thead>
+                            <tr>
+                                <th>Compte</th>
+                                <th>Dernière opération</th>
+                                <th>Âge</th>
+                                <th>Dernier import</th>
+                            </tr>
+                        </thead>
+                        <tbody id="import-freshness-tbody"></tbody>
+                    </table>
+                </div>
+                <p class="hint import-freshness-hint" id="import-freshness-hint" hidden></p>
+            </div>
+
+            <div class="card flush" id="bank-sync-import-card" hidden>
+                <div class="card-head">
+                    <div class="section-title">
+                        <h2>Depuis la banque</h2>
+                        <span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#recuperer-les-operations" title="Aide" aria-label="Aide sur la récupération depuis la banque"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                </div>
+                <div id="bank-sync-import-load"></div>
+                <div class="table-scroll">
+                    <table id="bank-sync-import-table" class="full-width">
+                        <thead>
+                            <tr>
+                                <th>Banque</th>
+                                <th>Compte</th>
+                                <th>Compte NovaCompte</th>
+                                <th>Dernière récupération</th>
+                                <th>Depuis le</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="bank-sync-import-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="card-foot">
+                    <span class="hint">« Depuis le » est facultatif : sans date, la lecture reprend 10 jours avant la dernière opération importée du compte (ce qui est déjà là ressort en doublon), ou remonte aussi loin que la banque le permet la première fois. Rien n'est enregistré avant « Importer » dans l'aperçu.</span>
+                </div>
+            </div>
+
+            <div class="card" id="money-import-card">
+                <div class="card-head">
+                    <div class="section-title">
+                        <h2>Importer depuis Microsoft Money</h2>
+                    </div>
+                </div>
+                <div id="money-import-form" hidden>
+                    <p class="hint">Reprenez tout votre historique Money en une fois : comptes, catégories, opérations, virements, ventilations et titres. Choisissez votre fichier Money (.mny) ; NovaCompte le lit sur place, sans passer par un autre outil.</p>
+                    <div class="toolbar">
+                        <label for="money-import-file">Fichier Money (.mny)</label>
+                        <input type="file" id="money-import-file" accept=".mny">
+                    </div>
+                    <div class="toolbar">
+                        <label for="money-import-password">Mot de passe du fichier Money</label>
+                        <input type="password" id="money-import-password" autocomplete="off">
+                        <span class="hint">Laissez vide s'il n'y en a pas.</span>
+                    </div>
+                    <p class="hint">Fermez Money avant de continuer. Votre fichier n'est pas modifié.</p>
+                    <p class="hint">Toute la base de ce dossier est remplacée par le contenu de Money : elle n'a encore ni compte ni opération, mais ce que vous y avez déjà réglé (personnes, règles, réglages, jetons de Claude) est perdu. Une sauvegarde est faite juste avant.</p>
+                    <div class="toolbar">
+                        <span class="toolbar-spacer"></span>
+                        <button type="button" class="primary" id="money-import-button">Reprendre mon historique</button>
+                    </div>
+                </div>
+                <div id="money-import-unavailable" hidden>
+                    <p class="hint exe-only" id="money-import-unavailable-exe">Une reprise Money se fait dans un dossier neuf, pour ne rien mélanger à vos données. Créez-en un depuis Options, carte « Dossiers de comptes », bouton « Nouveau dossier » : dans l'assistant qui s'ouvre, cochez « Je viens de Microsoft Money ».</p>
+                    <p class="hint server-only" id="money-import-unavailable-server">Une reprise Money se fait dans un dossier neuf, pour ne rien mélanger à vos données. Ce serveur n'a qu'un seul dossier de comptes : faites la reprise dans une nouvelle installation (un nouveau dossier de données).</p>
+                    <div class="toolbar exe-only">
+                        <button type="button" id="money-import-open-options">Aller aux Options</button>
+                    </div>
+                </div>
+                <p class="hint" id="money-import-no-java" hidden>La reprise Money n'est pas disponible dans cette installation.</p>
+                <p class="hint" id="money-import-running" hidden>Une reprise Money est en cours. Revenez sur cet onglet dans un moment : son résultat s'affichera ici.</p>
+                <div id="money-import-result" hidden>
+                    <div id="money-import-summary" class="stat-row" role="status"></div>
+                    <p class="hint">Comparez ces soldes avec ceux de Money : ils doivent être identiques.</p>
+                    <div class="table-scroll">
+                        <table id="money-import-balances">
+                            <thead>
+                                <tr>
+                                    <th>Compte</th>
+                                    <th class="amount">Solde</th>
+                                </tr>
+                            </thead>
+                            <tbody id="money-import-balances-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div id="money-import-report"></div>
+                </div>
+            </div>
+
+            <div class="card toolbar">
+                <select id="import-account-select" aria-label="Compte de destination"></select>
+                <input type="file" id="import-file-input" accept=".qif,.ofx" aria-label="Fichier QIF ou OFX">
+                <span class="toolbar-spacer"></span>
+                <button type="button" class="primary" id="import-analyze-button">Analyser</button>
+            </div>
+
+            <div class="card" id="import-result" hidden>
+                <div id="import-summary" class="stat-row" role="status"></div>
+                <div id="import-ledger-balance" style="margin-top:10px"></div>
+                <div class="notice warn" id="import-date-notice" role="alert" style="margin-top:10px" hidden>
+                    <div class="notice-text" id="import-date-notice-text"></div>
+                </div>
+                <div id="import-probable-notice" class="notice-stack" style="margin-top:10px"></div>
+            </div>
+
+            <div class="card flush" id="import-preview-card" hidden>
+                <div class="card-head">
+                    <h2>Aperçu avant import</h2>
+                    <label class="check" id="import-hide-duplicates-label" hidden>
+                        <input type="checkbox" id="import-hide-duplicates"> Masquer les doublons
+                    </label>
+                </div>
+                <div class="table-scroll">
+                    <table id="import-preview-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Libellé</th>
+                                <th>Catégorie</th>
+                                <th class="amount">Montant</th>
+                                <th>Commentaire</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody id="import-preview-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="card-foot">
+                    <span class="hint">Les doublons ne sont pas importés, ni les doublons probables sauf ceux cochés. Une sauvegarde est créée avant l'import.</span>
+                    <span class="toolbar-spacer"></span>
+                    <button type="button" id="import-cancel-button">Annuler</button>
+                    <button type="button" id="import-commit-button" class="primary" disabled>Importer</button>
+                </div>
+            </div>
+
+            <div class="card flush" id="import-history">
+                <div class="card-head">
+                    <div class="section-title">
+                        <h2>Historique des imports</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#historique-et-annulation-d-un-import" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                    <button type="button" class="small" id="import-decrypt-button" title="Retrouver le relevé d'origine d'un fichier .enc du dossier imports">Ouvrir une copie chiffrée</button>
+                    <input type="file" id="import-decrypt-input" accept=".enc" aria-label="Copie chiffrée d'un relevé" hidden>
+                    <select id="import-history-account" aria-label="Compte">
+                        <option value="">(tous les comptes)</option>
+                    </select>
+                </div>
+
+                <div class="import-undo-panel" id="import-undo-panel" role="alert" hidden>
+                    <p id="import-undo-text"></p>
+                    <button type="button" id="import-undo-cancel">Garder</button>
+                    <button type="button" class="primary danger" id="import-undo-confirm">Annuler l'import</button>
+                </div>
+
+                <p class="empty" id="import-history-empty" hidden><strong>Aucun import.</strong>Les fichiers importés apparaissent ici et peuvent être annulés.</p>
+                <div class="table-scroll">
+                    <table id="import-history-table" data-sortable>
+                        <thead>
+                            <tr>
+                                <th data-sort-type="date">Date</th>
+                                <th>Compte</th>
+                                <th>Fichier</th>
+                                <th>Format</th>
+                                <th class="num" data-sort-type="number">Nouvelles</th>
+                                <th class="num" data-sort-type="number">Restantes</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="import-history-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-banques" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Banques</h1>
+                <span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-banques" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <p class="hint bank-sync-intro">Lit chez votre banque les opérations de vos comptes, en principe les comptes courants et les cartes, en lecture seule, par votre propre application Enable Banking. Rien n'est lu sans un clic de votre part.</p>
+
+            <div class="bank-sync-card" id="bank-sync-card">
+                <div id="bank-sync-load"></div>
+
+                <div class="card" id="bank-sync-setup" hidden>
+                    <h2>Votre application Enable Banking</h2>
+                    <p class="mcp-hint">Créez d'abord votre application dans le panneau de contrôle d'Enable Banking (voir l'aide), puis indiquez ici son identifiant et sa clé privée. NovaCompte vérifie l'application auprès d'Enable Banking avant de l'enregistrer.</p>
+                    <div class="bank-sync-fields">
+                        <div class="field">
+                            <label for="bank-sync-app-id">Identifiant de l'application</label>
+                            <input type="text" id="bank-sync-app-id" autocomplete="off" spellcheck="false" maxlength="100">
+                        </div>
+                        <div class="field">
+                            <label for="bank-sync-key-file">Clé privée (fichier .pem)</label>
+                            <input type="file" id="bank-sync-key-file" accept=".pem">
+                        </div>
+                        <div class="field">
+                            <label for="bank-sync-key-text">Ou contenu de la clé, collé</label>
+                            <textarea id="bank-sync-key-text" rows="4" autocomplete="off" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+                        </div>
+                    </div>
+                    <p class="mcp-hint" id="bank-sync-setup-message" role="alert"></p>
+                    <div class="mcp-actions">
+                        <button type="button" class="primary" id="bank-sync-save">Vérifier et enregistrer</button>
+                        <button type="button" id="bank-sync-setup-cancel" hidden>Annuler</button>
+                    </div>
+                </div>
+
+                <div id="bank-sync-ready" hidden>
+                    <div class="card bank-sync-app">
+                        <h2>Application Enable Banking</h2>
+                        <p class="mcp-hint">Identifiant : <code id="bank-sync-app-label"></code></p>
+                        <p class="mcp-hint" id="bank-sync-check" role="status"></p>
+                        <div class="mcp-actions">
+                            <button type="button" id="bank-sync-change">Changer d'application</button>
+                        </div>
+                    </div>
+
+                    <div id="bank-sync-connections">
+                        <h2 class="bank-sync-tiles-title" id="bank-sync-tiles-title">Vos banques</h2>
+                        <div class="bank-sync-tiles" id="bank-sync-tiles" role="group" aria-labelledby="bank-sync-tiles-title"></div>
+
+                        <div class="card bank-sync-panel" id="bank-sync-connect-panel" hidden>
+                            <h2>Connecter une banque</h2>
+                            <div id="bank-sync-choose">
+                                <div class="bank-sync-fields">
+                                    <div class="field">
+                                        <label for="bank-sync-country">Pays</label>
+                                        <select id="bank-sync-country">
+                                            <option value="FR">France</option>
+                                            <option value="BE">Belgique</option>
+                                            <option value="LU">Luxembourg</option>
+                                            <option value="DE">Allemagne</option>
+                                            <option value="ES">Espagne</option>
+                                            <option value="IT">Italie</option>
+                                            <option value="NL">Pays-Bas</option>
+                                            <option value="PT">Portugal</option>
+                                            <option value="AT">Autriche</option>
+                                            <option value="FI">Finlande</option>
+                                            <option value="IE">Irlande</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="bank-sync-bank-filter">Rechercher une banque</label>
+                                        <input type="search" id="bank-sync-bank-filter" autocomplete="off" spellcheck="false" placeholder="Nom de la banque">
+                                    </div>
+                                    <div class="field">
+                                        <label for="bank-sync-bank">Banque</label>
+                                        <select id="bank-sync-bank" size="8"></select>
+                                    </div>
+                                    <div class="field" id="bank-sync-redirect-field" hidden>
+                                        <label for="bank-sync-redirect">Adresse de retour</label>
+                                        <select id="bank-sync-redirect"></select>
+                                    </div>
+                                </div>
+                                <p class="mcp-hint" id="bank-sync-bank-info" role="status"></p>
+                                <p class="mcp-hint bank-sync-link-reminder" id="bank-sync-link-reminder" hidden><span aria-hidden="true">⚠ </span>Nouvelle banque : liez d'abord ses comptes sur le site d'Enable Banking, bouton « Link accounts » de la fiche de votre application (<a id="bank-sync-panel-link" href="#" target="_blank" rel="noopener">ouvrir le panneau d'Enable Banking</a>). Sans cela, la connexion réussit mais la banque ne donne aucun compte.</p>
+                                <div class="mcp-actions">
+                                    <button type="button" class="primary" id="bank-sync-start">Se connecter à la banque</button>
+                                    <button type="button" id="bank-sync-connect-cancel">Annuler</button>
+                                </div>
+                            </div>
+
+                            <div id="bank-sync-return" hidden>
+                                <p class="mcp-hint">La page de votre banque s'est ouverte dans un nouvel onglet. Si rien ne s'est ouvert, <a id="bank-sync-open-link" href="#" target="_blank" rel="noopener">ouvrez la page de la banque</a>.</p>
+                                <p class="mcp-hint">Identifiez-vous et acceptez l'accès. La banque vous renvoie ensuite vers une adresse qui peut afficher une page d'erreur, ou rien du tout : c'est normal. Copiez toute l'adresse de la barre d'adresse de cet onglet et collez-la ci-dessous.</p>
+                                <div class="field">
+                                    <label for="bank-sync-returned-url">Collez ici l'adresse de la page où la banque vous a renvoyé</label>
+                                    <input type="text" id="bank-sync-returned-url" autocomplete="off" spellcheck="false" placeholder="Adresse complète, avec code= et state=">
+                                </div>
+                                <div class="mcp-actions">
+                                    <button type="button" class="primary" id="bank-sync-complete">Terminer</button>
+                                    <button type="button" id="bank-sync-return-cancel">Annuler</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card bank-sync-detail" id="bank-sync-detail" role="region" aria-labelledby="bank-sync-detail-title" hidden></div>
+                    </div>
+
+                    <div class="bank-sync-forget">
+                        <p class="mcp-hint">« Tout effacer » oublié l'application, sa clé, les banques connectées, leurs logos et les rattachements. Les opérations déjà importées restent.</p>
+                        <button type="button" class="danger" id="bank-sync-forget">Tout effacer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-options" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Options</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-options" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+        </header>
+
+        <div class="page-body narrow">
+            <section class="settings-section" aria-labelledby="options-display-title">
+                <div class="settings-intro">
+                    <div class="section-title">
+                        <h2 id="options-display-title">Affichage</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#affichage-et-densite" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                    <p class="hint">Espacement des pages, des listes et des tableaux, ordre de la liste des transactions, mode discret au déverrouillage.</p>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card display-options">
+                        <div class="field">
+                            <label for="density-select">Densité</label>
+                            <select id="density-select">
+                                <option value="compact">Compacte (plus de lignes à l'écran)</option>
+                                <option value="comfortable">Confortable (plus aérée)</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="transactions-order-select">Ordre des transactions</label>
+                            <select id="transactions-order-select">
+                                <option value="newest-first">Les plus récentes en haut de la page 1</option>
+                                <option value="oldest-first">Les plus récentes en bas de la dernière page (comme Money)</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="privacy-unlock-select">Montants au déverrouillage</label>
+                            <select id="privacy-unlock-select">
+                                <option value="off">Comme à la dernière utilisation</option>
+                                <option value="on">Toujours masqués (mode discret)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="options-security-title">
+                <div class="settings-intro">
+                    <div class="section-title">
+                        <h2 id="options-security-title">Sécurité</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#securite-et-mot-de-passe" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                    <p class="hint">Mot de passe, verrouillage automatique et fichier de clés de votre base chiffrée.</p>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Changer le mot de passe</h2>
+                        </div>
+                        <form id="security-password-form" class="security-form" novalidate>
+                            <div class="field">
+                                <label for="security-current-password">Mot de passe actuel</label>
+                                <input type="password" id="security-current-password" autocomplete="current-password" required>
+                            </div>
+                            <div class="field">
+                                <label for="security-new-password">Nouveau mot de passe</label>
+                                <input type="password" id="security-new-password" autocomplete="new-password" minlength="12" required>
+                                <p class="hint">12 caractères minimum, aucune autre règle. Votre clé de secours ne change pas.</p>
+                            </div>
+                            <div class="field">
+                                <label for="security-confirm-password">Nouveau mot de passe, une seconde fois</label>
+                                <input type="password" id="security-confirm-password" autocomplete="new-password" required>
+                            </div>
+                            <p class="mcp-hint" id="security-password-message" role="alert"></p>
+                            <div class="toolbar">
+                                <button type="submit" class="primary" id="security-password-submit">Changer le mot de passe</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Verrouillage</h2>
+                            <button type="button" id="security-lock-now"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#lock"/></svg>Verrouiller maintenant</button>
+                        </div>
+                        <div class="field">
+                            <label for="security-idle-minutes">Verrouiller après une inactivité de (minutes)</label>
+                            <input type="number" id="security-idle-minutes" class="security-idle-input" min="5" max="120" step="1" inputmode="numeric">
+                            <p class="hint">Entre 5 et 120 minutes. L'enregistrement est automatique.</p>
+                        </div>
+                        <p class="mcp-hint" id="security-idle-message" role="status"></p>
+                    </div>
+
+                    <div class="card exe-only" id="security-folders-card" hidden>
+                        <div class="card-head">
+                            <div class="section-title">
+                                <h2>Dossiers de comptes</h2>
+                                <button type="button" class="help-link" data-help="guide-utilisateur#plusieurs-dossiers-de-comptes" title="Aide" aria-label="Aide sur les dossiers de comptes"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                            </div>
+                        </div>
+                        <p class="hint">Chaque dossier a sa propre base et son propre mot de passe. Un seul est ouvert à la fois : en ouvrir un autre redémarre NovaCompte.</p>
+                        <div class="folder-list" id="security-folders-list" aria-busy="true"></div>
+                        <p class="mcp-hint" id="security-folders-message" role="status"></p>
+                        <div class="toolbar" style="margin-top:12px">
+                            <button type="button" id="security-folders-new">Nouveau dossier</button>
+                            <button type="button" id="security-folders-existing">Ouvrir un dossier existant</button>
+                        </div>
+                    </div>
+
+                    <div class="card exe-only" id="security-datadir-card">
+                        <div class="card-head">
+                            <h2>Emplacement des données</h2>
+                        </div>
+                        <p class="hint">Dossier où NovaCompte range votre base, ses sauvegardes et vos imports.</p>
+                        <div class="hint backup-location" id="security-datadir-current"></div>
+                        <p class="hint" style="margin-top:12px">"Déplacer mes données" copie les données du dossier ouvert ailleurs et continue avec elles.</p>
+                        <div class="toolbar" style="margin-top:12px" id="security-datadir-actions">
+                            <button type="button" id="security-datadir-change">Déplacer mes données</button>
+                        </div>
+                        <form id="security-datadir-form" class="security-form" hidden novalidate>
+                            <div class="field">
+                                <label for="security-datadir-path" id="security-datadir-label">Nouveau dossier</label>
+                                <input type="text" id="security-datadir-path" autocomplete="off" spellcheck="false" placeholder="D:\Mes documents\NovaCompte">
+                                <p class="hint" id="security-datadir-hint">Cliquez sur Parcourir... pour choisir le dossier, ou collez son chemin complet. Vos données sont copiées et vérifiées fichier par fichier, puis NovaCompte redémarre. Le dossier actuel n'est pas supprimé : vous pourrez le supprimer ensuite.</p>
+                            </div>
+                            <p class="mcp-hint" id="security-datadir-message" role="alert"></p>
+                            <div class="toolbar">
+                                <button type="submit" class="primary" id="security-datadir-submit">Déplacer mes données</button>
+                                <button type="button" id="security-datadir-cancel">Annuler</button>
+                            </div>
+                        </form>
+                        <div id="security-datadir-old" hidden style="margin-top:16px">
+                            <p class="hint">Vos données ont été copiées dans le dossier actuel. L'ancien dossier existe encore :</p>
+                            <div class="hint backup-location" id="security-datadir-old-path"></div>
+                            <label class="check" style="margin-top:12px"><input type="checkbox" id="security-datadir-old-check">Supprimer l'ancien dossier</label>
+                            <p class="hint">Seuls les fichiers qui ont été copiés sont supprimés. Si le dossier contient autre chose, rien n'est supprimé et les fichiers concernés sont indiqués.</p>
+                            <p class="mcp-hint" id="security-datadir-old-message" role="status"></p>
+                            <div class="toolbar">
+                                <button type="button" class="danger" id="security-datadir-old-delete" disabled>Supprimer l'ancien dossier</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Fichier de clés</h2>
+                        </div>
+                        <p class="hint">Sauvegardez ce dossier en entier : la base et ce fichier vont ensemble.</p>
+                        <div class="hint backup-location" id="security-location"></div>
+                    </div>
+
+                    <div class="card" id="security-plaintext-card" hidden>
+                        <div class="card-head">
+                            <h2>Copies non chiffrées</h2>
+                        </div>
+                        <p class="hint" style="margin-bottom:12px">Ces copies (sauvegardes, et relevés du dossier imports) sont lisibles par n'importe qui. Cochez celles à supprimer : rien n'est coché par défaut.</p>
+                        <ul class="backup-list" id="security-plaintext-list"></ul>
+                        <p class="lock-notice info" style="margin-top:12px">Rappel : les copies déjà envoyées sur un NAS, un disque externe ou un cloud restent lisibles ; supprimez-les là-bas.</p>
+                        <p class="mcp-hint" id="security-plaintext-message" role="status"></p>
+                        <div class="toolbar" style="margin-top:12px">
+                            <button type="button" class="danger" id="security-plaintext-purge" disabled>Supprimer la sélection</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="options-mcp-title">
+                <div class="settings-intro">
+                    <div class="section-title">
+                        <h2 class="options-section-title" id="options-mcp-title">Assistants IA (MCP)</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#assistants-ia" title="Aide" aria-label="Aide sur les assistants IA"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                    <p class="hint">Donne à Claude ou à un autre assistant IA un accès à vos finances. L'accès est désactivé par défaut.</p>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card mcp-card">
+                        <div class="mcp-switch-row">
+                            <label class="mcp-switch">
+                                <input type="checkbox" class="switch" id="mcp-toggle">
+                                <span>Autoriser les assistants IA à accéder à NovaCompte</span>
+                            </label>
+                            <span class="pill" id="mcp-status">...</span>
+                            <button type="button" id="mcp-test-btn">Tester</button>
+                        </div>
+                        <div class="mcp-actions mcp-test-token-row">
+                            <label for="mcp-test-token">Jeton à tester</label>
+                            <input type="password" id="mcp-test-token" autocomplete="off" spellcheck="false" placeholder="Inutile si vous venez de créer le jeton">
+                        </div>
+                        <p class="mcp-hint" id="mcp-test-result" role="status"></p>
+                        <p class="mcp-hint" id="mcp-usage" role="status"></p>
+                        <p class="mcp-hint exe-only" id="mcp-folders-note">La connexion d'un assistant vaut pour tous les dossiers de cet ordinateur ; l'activation se fait dossier par dossier.</p>
+                    </div>
+
+                    <div class="card mcp-card" id="mcp-desktop-card">
+                        <h2>Claude Desktop (application de bureau)</h2>
+                        <p class="mcp-hint">C'est la façon normale de connecter Claude : l'extension NovaCompte sert aux conversations, à Cowork et à l'onglet Code de Claude Desktop. Elle s'installe sans rien éditer (Node.js est fourni avec Claude Desktop). Claude Code en terminal ou dans VS Code a sa propre configuration et son propre jeton : voir le Mode avancé plus bas, inutile si vous n'utilisez que Claude Desktop.</p>
+                        <ol class="mcp-steps">
+                            <li>Créer le jeton Claude Desktop ci-dessous et le copier : il n'est affiché qu'une fois.</li>
+                            <li class="exe-only">Cliquer sur « Ouvrir le dossier de l'extension » : l'explorateur Windows s'ouvre sur le fichier <code>newmoney.mcpb</code>, livré avec NovaCompte.</li>
+                            <li>Remettre le fichier <code>newmoney.mcpb</code> à Claude Desktop (« Télécharger l'extension » ci-dessous le fournit aussi, dans votre dossier Téléchargements) : copier la commande ci-dessous, la coller dans une fenêtre PowerShell et valider. Claude Desktop demande alors « Installer l'extension ? ». <strong>Ne double-cliquez pas sur le fichier</strong> : avec Claude Desktop installé depuis le Microsoft Store, Windows ne sait pas l'ouvrir et demande « Ouvrir avec » (fermez cette fenêtre).</li>
+                            <li>Coller le jeton dans le champ demandé (l'adresse est déjà remplie).</li>
+                            <li>Ouvrir une <strong>nouvelle</strong> conversation.</li>
+                        </ol>
+                        <div class="mcp-actions">
+                            <button type="button" id="mcp-desktop-token-btn">Créer le jeton Claude Desktop</button>
+                            <button type="button" id="mcp-extension-token-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier le jeton</button>
+                        </div>
+                        <pre class="mcp-code" id="mcp-desktop-token-value" hidden></pre>
+                        <p class="mcp-hint" id="mcp-desktop-token-hint" role="status"></p>
+                        <div class="mcp-actions">
+                            <button type="button" class="primary exe-only" id="mcp-extension-open"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#external-link"/></svg>Ouvrir le dossier de l'extension</button>
+                            <button type="button" id="mcp-extension-download" title="Depuis un autre ordinateur du réseau"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#file-down"/></svg>Télécharger l'extension</button>
+                        </div>
+                        <p class="mcp-hint exe-only" id="mcp-extension-path" role="status"></p>
+                        <pre class="mcp-code" id="mcp-extension-command"></pre>
+                        <div class="mcp-actions">
+                            <button type="button" id="mcp-extension-command-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier la commande d'installation</button>
+                        </div>
+                        <p class="mcp-hint">La commande vise le fichier téléchargé, ou le fichier livré une fois « Ouvrir le dossier de l'extension » cliqué ; si le fichier est ailleurs, corrigez le chemin. Les réglages de Claude Desktop n'ont plus de page Extensions depuis sa version 6 : c'est pourquoi l'installation passe par cette commande.</p>
+                        <p class="mcp-hint" id="mcp-desktop-usage" role="status"></p>
+                        <p class="mcp-hint">Régénérer ce jeton ne touche pas les autres. Il faut ensuite le recoller dans les réglages de l'extension NovaCompte, dans Claude Desktop. Après une mise à jour de NovaCompte, ouvrez une nouvelle conversation pour retrouver les outils. N'installez pas à la fois l'extension et l'entrée <code>newmoney</code> des autres méthodes : retirez l'entrée du fichier de configuration si vous passez à l'extension.</p>
+                        <details class="mcp-script-details" id="mcp-desktop-other">
+                            <summary>Autres méthodes (sans extension)</summary>
+                            <h3>Script d'installation (Windows)</h3>
+                            <p class="mcp-hint">Prérequis : Node.js (vérifier avec <code>npx -v</code> dans un terminal).</p>
+                            <ol class="mcp-steps">
+                                <li>Créer ou régénérer le jeton ci-dessus : il est alors inséré dans le script (sinon le script le demande).</li>
+                                <li>Copier le script, le coller dans une fenêtre PowerShell et valider. Il trouve le bon fichier, le sauvegarde, ajoute l'entrée <code>newmoney</code> sans toucher aux autres serveurs, puis teste le jeton.</li>
+                                <li>Quitter complètement Claude (icône près de l'horloge, puis Quitter), le relancer, puis ouvrir une <strong>nouvelle</strong> conversation.</li>
+                            </ol>
+                            <div class="mcp-actions">
+                                <button type="button" id="mcp-desktop-script-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier le script d'installation</button>
+                            </div>
+                            <details class="mcp-script-details mcp-script-view">
+                                <summary>Voir le script</summary>
+                                <pre class="mcp-code" id="mcp-desktop-script"></pre>
+                            </details>
+
+                            <h3>Installation manuelle</h3>
+                            <ol class="mcp-steps">
+                                <li>Dans Claude Desktop : Paramètres, Développeur, <strong>Modifier la config</strong>. Ce bouton ouvre le bon fichier, dont l'emplacement change selon la version de Claude : ne pas le chercher à la main.</li>
+                                <li>Insérer l'entrée ci-dessous <strong>à l'intérieur</strong> de <code>"mcpServers": { ... }</code>, avec une virgule après l'entrée précédente s'il y en a une. Si le fichier est vide ou ne contient pas <code>mcpServers</code>, utiliser plutôt le fichier complet.</li>
+                                <li>Enregistrer, quitter complètement Claude, le relancer, puis ouvrir une <strong>nouvelle</strong> conversation.</li>
+                            </ol>
+                            <pre class="mcp-code" id="mcp-desktop-json"></pre>
+                            <div class="mcp-actions">
+                                <button type="button" id="mcp-desktop-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier l'entrée</button>
+                                <button type="button" id="mcp-desktop-full-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier le fichier complet</button>
+                            </div>
+
+                            <h3>En cas de problème</h3>
+                            <ul class="mcp-steps">
+                                <li><code>newmoney</code> absent de Paramètres, Développeur : l'entrée n'est pas dans le fichier lu par Claude, ou le JSON est invalide (Claude n'affiche alors aucune erreur).</li>
+                                <li><code>newmoney</code> en échec : voir <code>mcp-server-newmoney.log</code> dans le dossier <code>logs</code> à côté du fichier de configuration. Un « Jeton MCP invalide » veut dire que le jeton a été régénéré depuis : relancer le script.</li>
+                                <li>Ne pas passer par « Ajouter un connecteur personnalisé » : ces connecteurs sont appelés depuis les serveurs d'Anthropic, qui ne peuvent pas joindre votre ordinateur.</li>
+                            </ul>
+                        </details>
+                    </div>
+
+                    <details class="card mcp-card mcp-advanced" id="mcp-advanced">
+                        <summary>Mode avancé : Claude Code (terminal, VS Code)</summary>
+                        <p class="mcp-hint">Pour les développeurs qui utilisent Claude Code hors de Claude Desktop. Claude Code a son propre jeton : le créer, le régénérer ou le retirer ne touche pas Claude Desktop.</p>
+                        <h3 class="exe-only">Connexion automatique</h3>
+                        <ol class="mcp-steps exe-only" id="mcp-cc-auto-steps">
+                            <li>Activer l'accès ci-dessus.</li>
+                            <li>Cliquer sur « Connecter Claude Code » : NovaCompte crée le jeton Claude Code et s'inscrit lui-même dans Claude Code (commande <code>claude mcp add</code>, valable pour tous les projets).</li>
+                            <li>Ouvrir une <strong>nouvelle</strong> session Claude Code (ou Reconnect dans <code>/mcp</code>), puis demander : "Où j'en suis ce mois-ci ?"</li>
+                        </ol>
+                        <div class="mcp-actions exe-only">
+                            <button type="button" class="primary exe-only" id="mcp-cc-connect">Connecter Claude Code</button>
+                            <button type="button" class="exe-only" id="mcp-cc-remove">Retirer de Claude Code</button>
+                        </div>
+                        <p class="mcp-hint" id="mcp-cc-hint" role="status"></p>
+                        <p class="mcp-hint" id="mcp-cc-usage" role="status"></p>
+
+                        <h3>Connexion à la main</h3>
+                        <p class="mcp-hint">Si Claude Code n'est pas sur cet ordinateur, ou pour l'installer ailleurs : créer le jeton Claude Code, puis coller la commande dans un terminal.</p>
+                        <div class="mcp-actions">
+                            <button type="button" id="mcp-cc-token-btn">Créer le jeton Claude Code</button>
+                        </div>
+                        <pre class="mcp-code" id="mcp-cc-token-value" hidden></pre>
+                        <div class="mcp-code-row">
+                            <pre class="mcp-code" id="mcp-cc-command"></pre>
+                            <button type="button" id="mcp-cc-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier</button>
+                        </div>
+
+                        <h3>Fichier .mcp.json (par projet)</h3>
+                        <p class="mcp-hint">À placer à la racine d'un projet, avec le jeton Claude Code. Claude Code demande une confirmation à la première utilisation.</p>
+                        <pre class="mcp-code" id="mcp-json-content"></pre>
+                        <div class="mcp-actions">
+                            <button type="button" id="mcp-json-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier</button>
+                            <button type="button" id="mcp-json-download"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#file-down"/></svg>Télécharger</button>
+                        </div>
+                    </details>
+
+                    <div class="card mcp-card" id="mcp-other-card">
+                        <h2>Autre assistant (LM Studio, VS Code, Cursor...)</h2>
+                        <p class="mcp-hint">Pour un assistant IA qui n'est pas Claude et qui accepte les serveurs MCP. Tous ces assistants partagent un seul jeton, séparé de ceux de Claude.</p>
+                        <ol class="mcp-steps">
+                            <li>Activer l'accès ci-dessus.</li>
+                            <li>Créer le jeton : il n'est affiché qu'une fois, et il est aussitôt inséré dans le texte à copier.</li>
+                            <li>Choisir votre assistant, copier le texte et le coller dans la configuration MCP de cet assistant.</li>
+                            <li>Ouvrir une <strong>nouvelle</strong> conversation et demander : "Quels sont mes comptes ?"</li>
+                        </ol>
+                        <div class="mcp-actions">
+                            <button type="button" id="mcp-other-token-btn">Créer le jeton pour votre assistant</button>
+                            <button type="button" id="mcp-other-token-delete" hidden>Supprimer le jeton</button>
+                        </div>
+                        <pre class="mcp-code" id="mcp-other-token-value" hidden></pre>
+                        <p class="mcp-hint" id="mcp-other-token-hint" role="status"></p>
+                        <fieldset class="mcp-format" id="mcp-other-format">
+                            <legend>Votre assistant</legend>
+                            <label><input type="radio" name="mcp-other-format" value="generic" checked> LM Studio, Cursor</label>
+                            <label><input type="radio" name="mcp-other-format" value="vscode"> VS Code</label>
+                            <label><input type="radio" name="mcp-other-format" value="manual"> Un autre, à la main</label>
+                        </fieldset>
+                        <div class="mcp-code-row">
+                            <pre class="mcp-code" id="mcp-other-config"></pre>
+                            <button type="button" id="mcp-other-copy"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#copy"/></svg>Copier</button>
+                        </div>
+                        <p class="mcp-hint" id="mcp-other-format-hint" role="status"></p>
+                        <p class="mcp-hint" id="mcp-other-usage" role="status"></p>
+                        <p class="mcp-hint"><strong>Vos données :</strong> un assistant en ligne envoie à son éditeur ce qu'il lit dans NovaCompte. Un modèle qui tourne sur votre ordinateur, par exemple dans LM Studio, les garde chez vous.</p>
+                        <p class="mcp-hint">Un autre assistant reçoit les mêmes outils que Claude, y compris ceux qui modifient vos données. Un petit modèle se trompe plus souvent : vérifiez ce qu'il fait.</p>
+                        <p class="mcp-hint exe-only">Un assistant qui s'utilise dans un navigateur (ChatGPT, Le Chat...) ne peut pas joindre NovaCompte sur cet ordinateur. Voir <button type="button" class="link-button" data-help="guide-utilisateur#autre-assistant">ce qui marche avec quel assistant</button>.</p>
+                    </div>
+
+                    <p class="mcp-hint" id="mcp-tools-note">Claude ne supprime rien et ne catégorise rien sans votre validation. La liste de ce que Claude peut faire est dans l'aide, <button type="button" class="link-button" data-help="guide-utilisateur#ce-que-claude-peut-faire">Ce que Claude peut faire</button>.</p>
+
+                    <p class="mcp-hint" id="mcp-reminder">L'application doit être lancée (start.bat) pour que Claude ou un autre assistant y accède.</p>
+                </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="options-backup-title">
+                <div class="settings-intro">
+                    <div class="section-title">
+                        <h2 id="options-backup-title">Sauvegarde et restauration</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#sauvegarde-et-restauration" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                    <p class="hint">Une sauvegarde est faite automatiquement à chaque démarrage, avant chaque import et avant chaque restauration.</p>
+                    <p class="hint">"Exporter la base" télécharge une copie de toutes vos données, à ranger ou vous voulez (clé USB, cloud...).</p>
+                    <div class="hint backup-location" id="backup-location"></div>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Sauvegardes</h2>
+                            <span id="backup-status" class="status-text" role="status"></span>
+                            <input type="text" id="backup-label-input" class="backup-label-input" maxlength="60" placeholder="Nom (facultatif)" aria-label="Nom de la sauvegarde à créer">
+                            <button type="button" id="backup-now-button"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#database-backup"/></svg>Sauvegarder maintenant</button>
+                            <button type="button" class="primary" id="backup-export-button" title="Fait une sauvegarde puis la télécharge"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg>Exporter la base</button>
+                        </div>
+                        <div class="backup-prune" id="backup-prune">
+                            <span class="hint" id="backup-prune-summary" role="status"></span>
+                            <label class="backup-prune-keep">Garder les <input type="number" id="backup-prune-keep" min="1" max="1000" value="10" aria-label="Nombre de sauvegardes automatiques à garder"> plus récentes</label>
+                            <button type="button" class="small" id="backup-prune-button" title="Supprime les sauvegardes automatiques plus anciennes ; les sauvegardes nommées sont toujours gardées">Nettoyer</button>
+                        </div>
+                        <ul id="backup-list" class="backup-list"></ul>
+                    </div>
+
+                    <div class="card" id="full-export-card">
+                        <div class="card-head">
+                            <h2>Export complet</h2>
+                        </div>
+                        <p class="hint" style="margin-bottom:12px">Un seul fichier .zip avec toutes vos données : comptes, opérations, catégories, règles, vues, tableau de bord, réglages, le fichier de clés, et les fichiers d'import que vous choisissez. Il se rouvre avec le mot de passe actuel, sur ce PC ou un autre. Les sauvegardes ne sont pas incluses.</p>
+                        <div class="toolbar">
+                            <label for="full-export-imports">Fichiers d'import à inclure (les plus récents)</label>
+                            <input type="number" id="full-export-imports" min="0" value="0" style="width:6em">
+                            <span class="hint" id="full-export-imports-total"></span>
+                            <button type="button" class="primary" id="full-export-button"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg>Télécharger l'export complet</button>
+                        </div>
+                        <h3 style="margin-top:16px">Restaurer un export complet</h3>
+                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par celles de l'export. Saisissez le mot de passe utilisé au moment de l'export : après le redémarrage, c'est lui qui ouvrira NovaCompte. L'état actuel (base et fichier de clés) est sauvegarde avant.</p>
+                        <div class="toolbar">
+                            <input type="file" id="full-export-restore-file" accept=".zip" aria-label="Fichier d'export complet">
+                            <input type="password" id="full-export-restore-password" autocomplete="off" placeholder="Mot de passe de l'export" aria-label="Mot de passe de l'export">
+                            <button type="button" class="danger" id="full-export-restore-button">Restaurer cet export</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Restaurer depuis un fichier</h2>
+                        </div>
+                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par le contenu d'un fichier .db. L'état actuel est sauvegarde avant.</p>
+                        <div class="toolbar">
+                            <input type="file" id="backup-restore-file" accept=".db" aria-label="Fichier de sauvegarde">
+                            <button type="button" class="danger" id="backup-restore-upload-button">Restaurer depuis ce fichier</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="options-about-title">
+                <div class="settings-intro">
+                    <div class="section-title">
+                        <h2 id="options-about-title">À propos</h2>
+                        <button type="button" class="help-link" data-help="guide-utilisateur#a-propos-et-version" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+                    </div>
+                    <p class="hint">Version installée et journal des versions (fichier docs/changelog.md).</p>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>NovaCompte <span id="app-version-options" class="app-version-number"></span></h2>
+                        </div>
+                        <p class="hint">Le détail de chaque version est dans le fichier docs/changelog.md du dépôt du projet.</p>
+                        <p class="hint">Logiciel libre sous licence GNU AGPL version 3, fourni sans aucune garantie. <a id="source-code-link" target="_blank" rel="noopener noreferrer" hidden>Code source</a></p>
+                        <div id="update-check-row" hidden>
+                            <button type="button" id="update-check-btn">Vérifier les mises à jour</button>
+                            <span id="update-check-result" class="hint" aria-live="polite"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <section id="tab-aide" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Aide</h1>
+            </div>
+        </header>
+        <div class="help-layout">
+            <aside class="help-nav">
+                <input type="search" id="help-search" class="search" data-clear placeholder="Rechercher dans l'aide" aria-label="Rechercher dans l'aide">
+                <ul id="help-doc-list" class="help-doc-list"></ul>
+                <nav id="help-toc" class="help-toc" aria-label="Sommaire"></nav>
+                <div id="help-results" class="help-results" role="status" hidden></div>
+            </aside>
+            <article id="help-content" class="help-content"></article>
+        </div>
+    </section>
+
+        </main>
+    </div>
+
+    <div class="lock-screen" id="lock-screen" hidden></div>
+
+    <dialog class="dialog" id="app-dialog" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message">
+        <form method="dialog">
+            <h2 id="app-dialog-title"></h2>
+            <p id="app-dialog-message"></p>
+            <input type="text" id="app-dialog-input" aria-labelledby="app-dialog-title" hidden>
+            <div class="dialog-actions">
+                <button type="submit" value="cancel" id="app-dialog-cancel">Annuler</button>
+                <button type="submit" value="confirm" class="primary" id="app-dialog-confirm">Confirmer</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialog dialog-wide" id="security-folder-form-dialog" aria-labelledby="security-folder-form-title" aria-describedby="security-folder-form-intro">
+        <form id="security-folder-form" novalidate>
+            <h2 id="security-folder-form-title">Nouveau dossier</h2>
+            <p id="security-folder-form-intro"></p>
+            <div class="field" id="security-folder-form-name-field">
+                <label for="security-folder-form-name">Nom du dossier</label>
+                <input type="text" id="security-folder-form-name" maxlength="60" autocomplete="off" spellcheck="false">
+                <p class="hint" id="security-folder-form-name-hint"></p>
+            </div>
+            <div class="field">
+                <label for="security-folder-form-path" id="security-folder-form-path-label">Emplacement</label>
+                <input type="text" id="security-folder-form-path" autocomplete="off" spellcheck="false">
+                <p class="hint" id="security-folder-form-path-hint"></p>
+            </div>
+            <p class="mcp-hint" id="security-folder-form-message" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" id="security-folder-form-cancel">Annuler</button>
+                <button type="submit" class="primary" id="security-folder-form-submit">Créer et ouvrir</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialog dialog-wide" id="security-folder-delete-dialog" aria-labelledby="security-folder-delete-title">
+        <form id="security-folder-delete-form" novalidate>
+            <h2 id="security-folder-delete-title">Supprimer définitivement ce dossier</h2>
+            <div class="folder-delete-contents" id="security-folder-delete-contents" aria-busy="true"></div>
+            <p class="mcp-hint" id="security-folder-delete-intro"></p>
+            <div class="toolbar folder-delete-export">
+                <button type="button" id="security-folder-delete-export">Faire un export complet d'abord</button>
+            </div>
+            <div class="field" id="security-folder-delete-name-field">
+                <label for="security-folder-delete-name" id="security-folder-delete-name-label">Retapez le nom du dossier</label>
+                <input type="text" id="security-folder-delete-name" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field" id="security-folder-delete-password-field">
+                <label for="security-folder-delete-password">Mot de passe de ce dossier</label>
+                <input type="password" id="security-folder-delete-password" autocomplete="current-password">
+            </div>
+            <p class="lock-notice warn">Cette suppression est définitive : rien ne passe par la corbeille.</p>
+            <p class="mcp-hint" id="security-folder-delete-message" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" id="security-folder-delete-cancel">Annuler</button>
+                <button type="submit" class="primary danger" id="security-folder-delete-submit" disabled>Supprimer définitivement</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialog dialog-wide" id="placements-dialog" aria-labelledby="placements-dialog-title"></dialog>
+    <dialog class="dialog dialog-wide credits-dialog" id="credit-dialog" aria-labelledby="credit-dialog-title"></dialog>
+    <dialog class="dialog dialog-wide credits-dialog" id="credit-schedule-dialog" aria-labelledby="credit-schedule-dialog-title"></dialog>
+    <dialog id="credit-payments-dialog" class="dialog dialog-wide dialog-xwide credits-dialog" aria-labelledby="credit-payments-dialog-title"></dialog>
+    <dialog class="dialog dialog-wide credits-dialog" id="credit-recalibrate-dialog" aria-labelledby="credit-recalibrate-dialog-title"></dialog>
+
+    <dialog class="dialog dialog-wide" id="category-merge-dialog" aria-labelledby="category-merge-title" aria-describedby="category-merge-usage">
+        <form method="dialog">
+            <h2 id="category-merge-title"></h2>
+            <p id="category-merge-usage"></p>
+            <div class="field">
+                <label for="category-merge-target">Fusionner dans</label>
+                <select id="category-merge-target" data-combo></select>
+            </div>
+            <p class="hint">Les opérations, ventilations, règles et la mémoire des tiers passent sur la catégorie choisie, puis la catégorie fusionnée est supprimée. Une sauvegarde est faite juste avant.</p>
+            <div class="dialog-actions">
+                <button type="submit" value="cancel">Annuler</button>
+                <button type="submit" value="confirm" class="primary" id="category-merge-confirm">Fusionner</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialog dialog-wide" id="dashboard-add-dialog" aria-labelledby="dashboard-add-title">
+        <form id="dashboard-add-form">
+            <h2 id="dashboard-add-title">Ajouter un bloc</h2>
+            <div class="form-grid">
+                <div class="field span-2">
+                    <label for="dashboard-add-source">Source</label>
+                    <select id="dashboard-add-source">
+                        <option value="report">Un état enregistré</option>
+                        <option value="new">Un nouvel état</option>
+                        <option value="builtin">Un bloc intégré</option>
+                    </select>
+                </div>
+                <div class="field span-2" data-source="report">
+                    <label for="dashboard-add-report">État</label>
+                    <select id="dashboard-add-report"></select>
+                </div>
+                <div class="field span-2" data-source="builtin">
+                    <label for="dashboard-add-builtin">Bloc</label>
+                    <select id="dashboard-add-builtin"></select>
+                </div>
+                <div class="field span-2" data-source="new">
+                    <label for="dashboard-add-name">Nom de l'état</label>
+                    <input type="text" id="dashboard-add-name" maxlength="80">
+                </div>
+                <div class="field" data-source="new">
+                    <label for="dashboard-add-period">Période</label>
+                    <select id="dashboard-add-period"></select>
+                </div>
+                <div class="field" data-source="new">
+                    <label for="dashboard-add-direction">Sens</label>
+                    <select id="dashboard-add-direction"></select>
+                </div>
+                <div class="field" data-source="new">
+                    <label for="dashboard-add-rows">Lignes</label>
+                    <select id="dashboard-add-rows"></select>
+                </div>
+                <div class="field" data-source="new">
+                    <label for="dashboard-add-columns">Colonnes</label>
+                    <select id="dashboard-add-columns"></select>
+                </div>
+                <div class="field" data-source="report new">
+                    <label for="dashboard-add-display">Affichage</label>
+                    <select id="dashboard-add-display"></select>
+                </div>
+                <div class="field">
+                    <label for="dashboard-add-width">Largeur</label>
+                    <select id="dashboard-add-width">
+                        <option value="third">1/3</option>
+                        <option value="half">1/2</option>
+                        <option value="full">Pleine largeur</option>
+                    </select>
+                </div>
+            </div>
+            <p class="hint" data-source="new">Les autres réglages de l'état (filtres, comparaison) se font ensuite dans l'onglet États.</p>
+            <div class="dialog-actions">
+                <button type="button" id="dashboard-add-cancel">Annuler</button>
+                <button type="submit" class="primary" id="dashboard-add-submit">Ajouter</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+    <div class="activity-label" id="activity-label" role="status" aria-live="polite"><span class="activity-text"></span><span class="activity-elapsed"></span></div>
+
+    <script src="/static/assets/chart.js"></script>
+    <script src="/static/assets/chartjs-chart-sankey.min.js"></script>
+    <script src="/static/assets/marked.umd.js"></script>
+    <script src="/static/assets/purify.min.js"></script>
+    <script src="/static/js/activity.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/presence.js"></script>
+    <script src="/static/js/folder-picker.js"></script>
+    <script src="/static/js/lock.js"></script>
+    <script src="/static/js/ui.js"></script>
+    <script src="/static/js/periods.js"></script>
+    <script src="/static/js/combo.js"></script>
+    <script src="/static/js/sortable.js"></script>
+    <script src="/static/js/tabs.js"></script>
+    <script src="/static/js/accounts.js"></script>
+    <script src="/static/js/categories.js"></script>
+    <script src="/static/js/transactions.js"></script>
+    <script src="/static/js/reconcile.js"></script>
+    <script src="/static/js/suggestions.js"></script>
+    <script src="/static/js/probable-transfers.js"></script>
+    <script src="/static/js/rules.js"></script>
+    <script src="/static/js/payees.js"></script>
+    <script src="/static/js/imports.js"></script>
+    <script src="/static/js/bank-sync.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/pivot.js"></script>
+    <script src="/static/js/reports.js"></script>
+    <script src="/static/js/summary.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/placements.js"></script>
+    <script src="/static/js/loans.js"></script>
+    <script src="/static/js/market.js"></script>
+    <script src="/static/js/theme.js"></script>
+    <script src="/static/js/system.js"></script>
+    <script src="/static/js/options.js"></script>
+    <script src="/static/js/security.js"></script>
+    <script src="/static/js/help.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Example: copy this folder next to the image, copy .env.example to .env and adjust it.
+# The ./data folder must exist and belong to uid 1000 (the user of the image) before the first
+# start, or Docker creates it as root and NovaCompte cannot write there:
+#   mkdir -p data && chown 1000:1000 data
+services:
+  newmoney:
+    image: newmoney:${NEWMONEY_VERSION}
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    volumes:
+      - ./data:/data
+    env_file: .env

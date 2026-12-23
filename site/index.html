@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<!-- Showcase page of NovaCompte, served as is by GitHub Pages from the site/ folder.
+     No script, no font service, no measurement: the page loads nothing from another site.
+     Screenshots: site/captures/, made by tests/e2e/test_e2e_vitrine_captures.py on the invented
+     demo base. Links to the repository point to REPO below; they work once it is public. -->
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NovaCompte, vos comptes personnels sur votre ordinateur</title>
+    <meta name="description" content="NovaCompte est un logiciel gratuit et libre pour tenir ses comptes personnels, sur son propre ordinateur. Il reprend l'historique de Microsoft Money.">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="wrap">
+        <a class="brand" href="#"><img src="assets/favicon.svg" alt="">NovaCompte</a>
+        <nav class="site-nav" aria-label="Sections de la page">
+            <a href="#fonctions">Fonctions</a>
+            <a href="#donnees">Vos données</a>
+            <a href="#fabrication">Comment il est fait</a>
+            <a href="#telecharger">Télécharger</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+<div class="hero">
+    <div class="wrap">
+        <h1>Vos comptes personnels, sur votre ordinateur.</h1>
+        <p class="lead">NovaCompte est un logiciel gratuit et libre pour tenir ses comptes, sur votre propre ordinateur. Il a été conçu pour prendre la suite de Microsoft Money, et il sait en reprendre tout l'historique.</p>
+        <div class="actions">
+            <a class="button" href="#telecharger">Télécharger pour Windows</a>
+            <a class="button secondary" href="https://github.com/novacompte/novacompte/blob/main/docs/guide-utilisateur.md">Lire le guide</a>
+            <small>Sans inscription, sans publicité, sans abonnement.</small>
+        </div>
+        <figure class="screen">
+            <a href="captures/tableau-de-bord.png"><img src="captures/tableau-de-bord.png" width="1440" height="900"
+                alt="Le tableau de bord de NovaCompte&nbsp;: patrimoine total, tâches à faire, évolution du solde sur douze mois, catégories du mois et soldes par compte."></a>
+        </figure>
+    </div>
+</div>
+
+<section id="video">
+    <div class="wrap">
+        <h2>NovaCompte en deux minutes</h2>
+        <p class="intro">Le tableau de bord, vos comptes, l'import d'un relevé, la connexion à votre banque, les états, les placements et les crédits. Tout est filmé sur des comptes inventés.</p>
+        <figure class="screen video">
+            <video controls preload="none" poster="video/presentation.jpg" width="1920" height="1080"
+                aria-label="Vidéo de présentation de NovaCompte, deux minutes trente, avec voix et sous-titres en français">
+                <source src="video/presentation.mp4" type="video/mp4">
+                <track kind="captions" src="video/presentation.fr.vtt" srclang="fr" label="Français" default>
+            </video>
+        </figure>
+        <p class="note">La vidéo est servie par cette page elle-même : la regarder n'envoie rien à un site de vidéos.</p>
+    </div>
+</section>
+
+<section id="money">
+    <div class="wrap">
+        <h2>Vous venez de Microsoft Money&nbsp;?</h2>
+        <p class="intro">Microsoft ne fait plus évoluer Money depuis 2010. NovaCompte lit directement votre fichier <code>.mny</code>&nbsp;: vous retrouvez vos comptes et vos années d'opérations, sans rien ressaisir.</p>
+        <ol class="steps">
+            <li><strong>Installez NovaCompte</strong><span>Un installateur pour Windows, sans droits d'administrateur.</span></li>
+            <li><strong>Cochez «&nbsp;Je viens de Microsoft Money&nbsp;»</strong><span>Sur le premier écran de l'assistant de démarrage. Il vous demandera votre fichier après la création de votre mot de passe.</span></li>
+            <li><strong>Choisissez votre fichier <code>.mny</code></strong><span>Comptes, catégories, tiers, opérations, ventilations, virements, pointage et titres arrivent dans NovaCompte.</span></li>
+        </ol>
+        <p class="note">NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement à dire d'où viennent vos données.</p>
+    </div>
+</section>
+
+<section id="fonctions" class="tinted">
+    <div class="wrap">
+        <h2>Ce que fait NovaCompte</h2>
+        <p class="intro">Tout ce qu'on attend d'un logiciel de comptes, et quelques choses de plus. Les images ci-dessous sont l'application réelle, sur un foyer inventé.</p>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Vos opérations, pointées avec la banque</h3>
+                <p>Plusieurs comptes, plusieurs personnes. Chaque opération a sa catégorie, son bénéficiaire et son commentaire, et se pointe avec le relevé.</p>
+                <ul>
+                    <li>Virements entre vos comptes reconnus, et doublons signalés.</li>
+                    <li>Rapprochement avec le solde de la banque.</li>
+                    <li>Opérations ventilées sur plusieurs catégories.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/operations.png"><img src="captures/operations.png" width="1440" height="900" loading="lazy"
+                alt="La liste des opérations d'un compte joint, avec date, libellé, catégorie, montant et solde."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Les relevés de la banque, sans ressaisie</h3>
+                <p>Importez vos relevés aux formats QIF et OFX. Avant d'enregistrer quoi que ce soit, NovaCompte vous montre ce qu'il va ajouter, avec les catégories qu'il propose.</p>
+                <ul>
+                    <li>Un import se défait en un clic.</li>
+                    <li>Connexion directe à votre banque, en lecture seule, avec votre propre compte Enable Banking. <span class="tag">beta</span></li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/import-apercu.png"><img src="captures/import-apercu.png" width="926" height="540" loading="lazy"
+                alt="L'aperçu d'un import&nbsp;: les opérations reçues de la banque, avec la catégorie proposée pour chacune."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Les catégories se proposent d'elles-mêmes</h3>
+                <p>NovaCompte apprend de vos habitudes. Une règle comme «&nbsp;libellé contient SUPERMARCHE&nbsp;» range les opérations à venir, et vous gardez toujours le dernier mot.</p>
+                <ul>
+                    <li>Règles proposées d'après les opérations déjà classées.</li>
+                    <li>Libellés fusionnés quand la banque écrit le même tiers de plusieurs façons.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/regles.png"><img src="captures/regles.png" width="1440" height="450" loading="lazy"
+                alt="La liste des règles de catégorisation, avec leurs conditions, la catégorie donnée et le nombre d'opérations rangées."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Des états clairs, et votre patrimoine dans le temps</h3>
+                <p>Le tableau croisé répond aux questions du quotidien&nbsp;: combien pour les courses cette année, mois par mois&nbsp;? La vue Patrimoine montre l'évolution de tout ce que vous possédez.</p>
+                <ul>
+                    <li>Par catégorie, par compte, par personne ou par type de compte.</li>
+                    <li>Comparaison avec une autre période, export CSV.</li>
+                    <li>Vos états favoris sur le tableau de bord.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/patrimoine.png"><img src="captures/patrimoine.png" width="1440" height="900" loading="lazy"
+                alt="La courbe d'évolution du patrimoine sur deux ans, et le tableau des valeurs en fin de mois."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Placements&nbsp;: PEA, compte-titres, assurance vie</h3>
+                <p>Suivez vos titres, leurs cours et vos plus-values. Les cours viennent de Yahoo Finance, demandés depuis votre ordinateur, sans jamais envoyer vos quantités ni vos montants.</p>
+                <ul>
+                    <li>Rendement total et rendement annuel par compte.</li>
+                    <li>Titres cotés en dollars convertis en euros.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/placements.png"><img src="captures/placements.png" width="1440" height="440" loading="lazy"
+                alt="Les comptes de placement avec leurs titres, espèces, valeur totale, plus-value et rendements."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Vos crédits, échéance par échéance <span class="tag">beta</span></h3>
+                <p>Le tableau d'amortissement se calcule, ou se reprend de la banque. NovaCompte retrouve chaque prélèvement et vérifie que le capital restant dû suit le tableau.</p>
+                <ul>
+                    <li>Intérêts payés et restants, coût total du crédit.</li>
+                    <li>Capital remboursé visible dans les états.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/credit.png"><img src="captures/credit.png" width="1440" height="900" loading="lazy"
+                alt="Le détail d'un prêt immobilier&nbsp;: reste dû, intérêts payés et restants, contrôle sans écart et tableau d'amortissement."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Un assistant IA, si vous le voulez</h3>
+                <p>Désactivé au départ. Si vous l'autorisez, Claude ou un autre assistant peut lire vos comptes et répondre à vos questions&nbsp;: «&nbsp;combien ai-je dépensé en vacances l'an dernier ?&nbsp;».</p>
+                <ul>
+                    <li>Une autorisation par assistant, retirable à tout moment.</li>
+                    <li>Un assistant en ligne envoie à son éditeur ce qu'il lit&nbsp;: le choix vous appartient.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/etats.png"><img src="captures/etats.png" width="1440" height="900" loading="lazy"
+                alt="Le tableau croisé des états&nbsp;: revenus et dépenses par catégorie, mois par mois."></a></figure>
+        </article>
+    </div>
+</section>
+
+<section id="donnees">
+    <div class="wrap">
+        <h2>Vos données restent chez vous</h2>
+        <p class="intro">Pas de compte à créer, pas de serveur qui garde vos comptes, pas de mesure d'audience. L'auteur du logiciel ne reçoit rien.</p>
+        <div class="data-grid">
+            <div>
+                <h3>Sur votre ordinateur</h3>
+                <p>Vos comptes sont dans un dossier de votre choix. Rien ne part ailleurs, sauf si vous le demandez.</p>
+            </div>
+            <div>
+                <h3>Chiffrées</h3>
+                <p>La base est chiffrée par votre mot de passe. Une clé de secours vous est remise une seule fois, à garder à part.</p>
+            </div>
+            <div>
+                <h3>Sauvegardées</h3>
+                <p>Sauvegardes automatiques, export complet en un fichier, restauration sur une autre machine.</p>
+            </div>
+        </div>
+        <table>
+            <caption>Les seules connexions à internet, et seulement si vous utilisez la fonction</caption>
+            <thead><tr><th>Fonction</th><th>Ce qui part</th><th>Vers</th></tr></thead>
+            <tbody>
+                <tr><td>Cours des placements</td><td>Les symboles ou codes ISIN de vos titres. Jamais vos quantités ni vos montants.</td><td>Yahoo Finance</td></tr>
+                <tr><td>Connexion bancaire</td><td>Vos demandes de lecture, avec votre propre compte Enable Banking.</td><td>Enable Banking, puis votre banque</td></tr>
+                <tr><td>Mises à jour</td><td>Rien d'autre que la demande, quand vous cliquez sur «&nbsp;Vérifier&nbsp;».</td><td>GitHub</td></tr>
+            </tbody>
+        </table>
+        <div class="guardian">
+            <p><strong>Vous êtes seul gardien de vos données.</strong> Personne ne peut retrouver votre mot de passe ni votre clé de secours, et personne d'autre que vous n'a de copie de vos comptes. Faites des sauvegardes sur un autre disque.</p>
+        </div>
+    </div>
+</section>
+
+<section id="fabrication" class="tinted">
+    <div class="wrap made">
+        <div class="story">
+            <h2>Comment ce logiciel est fait</h2>
+            <p>NovaCompte est conçu, dirigé et utilisé chaque jour par un ancien utilisateur de Microsoft Money, sur ses propres comptes. Cette personne ne programme pas&nbsp;: le code est écrit par Claude, un assistant IA d'Anthropic.</p>
+            <p>Ce n'est pas un secret, et ce n'est pas un argument non plus. Ce qui compte, ce sont les vérifications&nbsp;: des milliers de tests automatiques repassent sur chaque calcul et chaque import avant une version.</p>
+            <p>Aucun professionnel n'a fait d'audit de sécurité. Le code est public pour que chacun puisse le relire&nbsp;; une faille se signale comme l'explique la <a href="https://github.com/novacompte/novacompte/blob/main/SECURITY.md">politique de sécurité</a>.</p>
+        </div>
+        <ul class="facts">
+            <li><b>Plus de 3 700 tests automatiques</b><span>Calculs, imports, chiffrement, et parcours complets dans un vrai navigateur.</span></li>
+            <li><b>Licence libre AGPL-3.0</b><span>Chacun peut installer, lire et modifier le code.</span></li>
+            <li><b>Toutes les licences vérifiées</b><span>Chaque bibliothèque embarquée est listée, avec sa licence lue à la source.</span></li>
+            <li><b>Aucune télémétrie</b><span>Le logiciel ne mesure rien et n'envoie rien sur vous.</span></li>
+        </ul>
+    </div>
+</section>
+
+<section id="telecharger">
+    <div class="wrap">
+        <h2>Télécharger</h2>
+        <p class="intro">Gratuit, pour Windows. Les fichiers sont publiés sur GitHub avec leur empreinte, pour vérifier qu'ils n'ont pas été modifiés.</p>
+        <div class="downloads">
+            <div class="download main">
+                <h3>Installateur Windows</h3>
+                <p>Un double-clic, sans droits d'administrateur. Un raccourci dans le menu Démarrer. Pour mettre à jour, lancez le nouvel installateur par-dessus&nbsp;: vos données restent.</p>
+                <a class="button" href="https://github.com/novacompte/novacompte/releases/latest">Télécharger l'installateur</a>
+            </div>
+            <div class="download">
+                <h3>Version à décompresser</h3>
+                <p>Le même logiciel en <code>.zip</code>, à décompresser dans le dossier de votre choix, sans installation.</p>
+                <a class="button secondary" href="https://github.com/novacompte/novacompte/releases/latest">Télécharger le zip</a>
+            </div>
+            <div class="download">
+                <h3>Sur un serveur</h3>
+                <p>Le même code en service permanent chez vous, avec Docker, pour retrouver vos comptes depuis vos autres appareils.</p>
+                <a class="button secondary" href="https://github.com/novacompte/novacompte/blob/main/docs/installation-web.md">Lire l'installation</a>
+            </div>
+        </div>
+        <p class="warning">Le logiciel n'est pas encore signé. À la première ouverture, Windows peut afficher «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;: cliquez sur «&nbsp;Informations complémentaires&nbsp;», puis sur «&nbsp;Exécuter quand même&nbsp;».</p>
+    </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="wrap">
+        <p>NovaCompte, logiciel libre sous licence AGPL-3.0, fourni sans garantie. Copyright (C) 2026 NovaCompte.</p>
+        <nav aria-label="Liens du projet">
+            <a href="https://github.com/novacompte/novacompte">Code source</a>
+            <a href="https://github.com/novacompte/novacompte/blob/main/docs/guide-utilisateur.md">Guide</a>
+            <a href="https://github.com/novacompte/novacompte/blob/main/SECURITY.md">Signaler une faille</a>
+            <a href="https://github.com/novacompte/novacompte/issues">Signaler un problème</a>
+            <a href="https://buymeacoffee.com/malotru2830">Soutenir le projet</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

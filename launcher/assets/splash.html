@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaCompte</title>
+<!--
+  Waiting page of NovaCompte: the launcher opens the window on this file as soon as it starts,
+  before the server answers (a cold start takes about ten seconds). The page asks the server on
+  the port given in the address (?port=8000) whether it is up and, when it is, goes to it.
+  The probe is a "no-cors" request: its answer cannot be read from a file page, but it only
+  succeeds when something answers, which is all that is needed.
+-->
+<style>
+    :root {
+        color-scheme: light dark;
+        --bg: #fcfcfd;
+        --text: #1b1d23;
+        --muted: #676d7a;
+        --accent: #4753d9;
+        --track: #e4e6ec;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root { --bg: #15161a; --text: #eceef2; --muted: #9a9fac; --accent: #8a93ff; --track: #2a2c34; }
+    }
+    html, body { height: 100%; margin: 0; }
+    body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    main { text-align: center; padding: 0 16px; }
+    img { width: 72px; height: 72px; }
+    h1 { margin: 16px 0 4px; font-size: 22px; font-weight: 600; }
+    p { margin: 0; color: var(--muted); font-size: 14px; }
+    .bar { width: 160px; height: 3px; margin: 24px auto 0; overflow: hidden; border-radius: 2px; background: var(--track); }
+    .bar::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        background: var(--accent);
+        animation: slide 1.2s ease-in-out infinite;
+    }
+    @keyframes slide { from { margin-left: -40%; } to { margin-left: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .bar::after { animation: none; width: 100%; opacity: 0.5; } }
+    .failed .bar { display: none; }
+</style>
+</head>
+<body>
+<main id="box">
+    <img src="newmoney.ico" alt="">
+    <h1>NovaCompte</h1>
+    <p id="message" role="status">Démarrage en cours…</p>
+    <div class="bar" aria-hidden="true"></div>
+</main>
+<script>
+    "use strict";
+    const POLL_MS = 300;
+    /** Longer than the launcher's own startup timeout, so its error box comes first. */
+    const GIVE_UP_MS = 75000;
+
+    const port = Number(new URLSearchParams(location.search).get("port"));
+    const base = `http://127.0.0.1:${port}/`;
+    const started = Date.now();
+
+    /**
+     * Ask the server for /health until something answers, then open the application in this window.
+     * After GIVE_UP_MS the wait ends with a message (the details are in the NovaCompte log).
+     */
+    async function wait() {
+        if (!Number.isInteger(port) || port < 1) {
+            fail();
+            return;
+        }
+        while (Date.now() - started < GIVE_UP_MS) {
+            try {
+                await fetch(`${base}health`, { mode: "no-cors", cache: "no-store" });
+                location.replace(base);
+                return;
+            } catch {
+                await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+            }
+        }
+        fail();
+    }
+
+    /** Replace the waiting message by the failure one. */
+    function fail() {
+        document.getElementById("box").classList.add("failed");
+        document.getElementById("message").textContent =
+            "NovaCompte n'a pas démarré. Fermez cette fenêtre et relancez NovaCompte ; le détail est dans le journal (dossier logs de vos données).";
+    }
+
+    wait();
+</script>
+</body>
+</html>

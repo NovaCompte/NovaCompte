@@ -1,0 +1,166 @@
+!Type:Bank
+D01/01'2024
+T0.00
+CX
+PSolde initial
+L[Compte courant exemple]
+^
+D05/01'2024
+T1,850.00
+CX
+PVIR SALAIRE ENTREPRISE EXEMPLE
+LTraitements et salaires:Salaire net
+^
+D06/01'2024
+T-45.60
+CX
+PCARTE 05/01/24 SUPERMARCHE EXEMPLE
+LAlimentation
+^
+D08/01'2024
+MPlein complet
+T-52.30
+CX
+PCARTE 07/01/24 STATION EXEMPLE
+LAutomobile:Carburant
+^
+D10/01'2024
+T300.00
+CX
+PVIR DEPUIS LIVRET EXEMPLE
+L[Livret exemple]
+^
+D12/01'2024
+T-18.90
+CX
+PCARTE 11/01/24 RESTAURANT LE TEST
+LAlimentation:Restaurant
+^
+D15/01'2024
+T-12.00
+CX
+PCARTE 14/01/24 KIOSQUE EXEMPLE
+^
+D16/01'2024
+T-25.00
+CX
+PCARTE 15/01/24 ATELIER EXEMPLE
+LCategorie inconnue exemple
+^
+D18/01'2024
+T-100.00
+CX
+PCARTE 17/01/24 HYPERMARCHE EXEMPLE
+LAlimentation
+SAlimentation
+$-60.00
+SLoisirs/culture:Livres
+$-40.00
+^
+D20/01'2024
+T-75.00
+C*
+PCARTE 19/01/24 GARAGE EXEMPLE          
+MVidange
+LAutomobile:Réparations/entretien
+^
+D22/01'2024
+T-120.00
+CX
+PVIR VERS LIVRET EXEMPLE
+L[Livret exemple]
+^
+D25/01'2024
+T-61.20
+CX
+PPRLV SEPA ASSURANCE HABITATION ÉTÉ
+LAssurance:Habitation Assurance
+^
+D27/01'2024
+T-9.99
+C*
+PPRLV SEPA STREAMING EXEMPLE
+LLoisirs/culture:Netflix
+^
+D30/01'2024
+T-200.00
+CR
+PCARTE 29/01/24 MAGASIN BRICO EXEMPLE
+MAchats maison
+LLogement
+SLogement:Ménage
+$-120.00
+SLogement:Jardin
+$-50.00
+SDivers
+$-30.00
+^
+D03/02/2024
+T-22.50
+PCARTE 02/02/24 PHARMACIE EXEMPLE
+LSanté:Pharmacie
+^
+D05/02/24
+T1,850.00
+PVIR SALAIRE ENTREPRISE EXEMPLE
+LTraitements et salaires:Salaire net
+^
+D06/02'2024
+T-5.00
+PCARTE 05/02/24 PEAGE EXEMPLE
+LAutomobile:Péage
+^
+D06/02'2024
+T-5.00
+PCARTE 05/02/24 PEAGE EXEMPLE
+LAutomobile:Péage
+^
+D10/02'2024
+T-300.00
+PVIR VERS LIVRET EXEMPLE
+L[Livret exemple]
+^
+D14/02'2024
+T-48.75
+PCARTE 13/02/24 SUPERMARCHE EXEMPLE
+LAlimentation
+^
+D15/02'2024
+T-3.20
+PCARTE 14/02/24 BOULANGERIE DU COIN
+^
+D20/02'2024
+T-4.50
+PFRAIS TENUE DE COMPTE
+LFrais bancaires
+^
+D26/02'2024
+T-30.00
+PRETRAIT DAB 25/02/24 AGENCE EXEMPLE
+LRetrait d'espèces
+^
+D01/03'2024
+T2.35
+PINTERETS CREDITEURS
+LRevenus de placement:Intérêts
+^
+D05/03'2024
+T1,850.00
+PVIR SALAIRE ENTREPRISE EXEMPLE
+LTraitements et salaires:Salaire net
+^
+D09/03'2024
+T-67.40
+PCARTE 08/03/24 SUPERMARCHE EXEMPLE
+LAlimentation
+^
+D12/03'2024
+T-250.00
+PVIR VERS COMPTE INCONNU
+L[Compte fermé exemple]
+^
+D18/03'2024
+T-14.00
+PCARTE 17/03/24 CINEMA EXEMPLE
+LLoisirs/culture:Cinéma/spectacle
+^

@@ -1,0 +1,24 @@
+# Only the whitelisted files are copied by the Dockerfile; this keeps private data out of the context.
+# tools/ is excluded except the Java source of the Money import (the downloaded JDK of tools/mny/.runtime stays out).
+.git
+.claude
+.superpowers
+.venv
+venv
+data
+backups
+imports
+dist
+packaging/build
+docs/demo
+tests
+tools/*
+!tools/mny
+tools/mny/*
+!tools/mny/MnyExtract.java
+scripts
+__pycache__
+*.pyc
+.pytest_cache
+node_modules
+Exemple file

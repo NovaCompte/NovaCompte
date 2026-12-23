@@ -1,0 +1,31 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+/data/
+/prof.out
+/backups/
+/imports/
+.pytest_cache/
+node_modules/
+.worktrees/
+.playwright-mcp/
+/tools/mny/.runtime/
+.superpowers/
+/dist/
+/packaging/build/
+/Exemple file/
+# Impeccable hooks for other AI tools, recreated at session start
+.codex/
+.cursor/
+.gemini/
+
+# Clés privées : jamais dans le dépôt
+*.pem
+
+# Atelier de l'auteur, hors du dépôt : suivi, consignes à l'assistant, plans de travail
+/prive/
+/CLAUDE.md
+/.claude/
+/skills-lock.json
+/docs/superpowers/

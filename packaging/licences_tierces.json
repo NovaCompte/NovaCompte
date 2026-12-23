@@ -1,0 +1,649 @@
+[
+  {
+    "name": "annotated-doc",
+    "version": "0.0.7",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "annotated-types",
+    "version": "0.7.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA classifier + licenses/LICENSE"
+  },
+  {
+    "name": "anyio",
+    "version": "4.16.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "argon2-cffi",
+    "version": "25.1.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "argon2-cffi-bindings",
+    "version": "26.2.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "attrs",
+    "version": "26.1.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "certifi",
+    "version": "2026.11.20",
+    "kind": "python",
+    "spdx": "MPL-2.0",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "cffi",
+    "version": "2.1.1",
+    "kind": "python",
+    "spdx": "MIT-0",
+    "source": "METADATA License-Expression + licenses/LICENSE (text: MIT No Attribution)"
+  },
+  {
+    "name": "click",
+    "version": "8.4.2",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.txt"
+  },
+  {
+    "name": "colorama",
+    "version": "0.4.6",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA classifier + licenses/LICENSE.txt (3-clause text)"
+  },
+  {
+    "name": "cryptography",
+    "version": "50.0.2",
+    "kind": "python",
+    "spdx": "Apache-2.0",
+    "source": "METADATA License-Expression + licenses/LICENSE.APACHE, LICENSE.BSD (expression read: Apache-2.0 OR BSD-3-Clause)"
+  },
+  {
+    "name": "fastapi",
+    "version": "0.168.4",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "greenlet",
+    "version": "3.5.3",
+    "kind": "python",
+    "spdx": "MIT AND PSF-2.0",
+    "source": "METADATA License-Expression + licenses/LICENSE, LICENSE.PSF (expression read: MIT AND PSF-2.0; PSF part for Stackless-derived platform files)"
+  },
+  {
+    "name": "h11",
+    "version": "0.16.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE.txt"
+  },
+  {
+    "name": "httpcore",
+    "version": "1.0.9",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "httpcore2",
+    "version": "2.16.0",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "httptools",
+    "version": "0.8.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE, vendor/llhttp/LICENSE, vendor/http-parser/LICENSE-MIT"
+  },
+  {
+    "name": "httpx",
+    "version": "0.27.2",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "httpx2",
+    "version": "2.16.0",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "idna",
+    "version": "3.18",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "jsonschema",
+    "version": "4.26.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/COPYING"
+  },
+  {
+    "name": "jsonschema-specifications",
+    "version": "2025.9.1",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/COPYING"
+  },
+  {
+    "name": "mcp",
+    "version": "2.3.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "mcp-types",
+    "version": "2.3.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "opentelemetry-api",
+    "version": "1.45.2",
+    "kind": "python",
+    "spdx": "Apache-2.0",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "pillow",
+    "version": "13.0.0",
+    "kind": "python",
+    "spdx": "MIT-CMU",
+    "source": "METADATA License-Expression + licenses/LICENSE (bundled native libraries are listed as embedded components)"
+  },
+  {
+    "name": "pycparser",
+    "version": "3.12",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "pydantic",
+    "version": "2.13.4",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "pydantic-core",
+    "version": "2.46.4",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "pyjwt",
+    "version": "2.15.1",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "pystray",
+    "version": "0.19.5",
+    "kind": "python",
+    "spdx": "LGPL-3.0-or-later",
+    "source": "METADATA License LGPLv3 + COPYING.LGPL + header of pystray/__init__.py (version 3 or any later version)"
+  },
+  {
+    "name": "python-dotenv",
+    "version": "1.2.2",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "python-multipart",
+    "version": "0.0.32",
+    "kind": "python",
+    "spdx": "Apache-2.0",
+    "source": "METADATA License-Expression + licenses/LICENSE.txt"
+  },
+  {
+    "name": "python-xlib",
+    "version": "",
+    "kind": "python",
+    "spdx": "LGPL-2.1-or-later",
+    "source": "Linux only, absent from the Windows venv: package page of the project (license LGPLv2+, classifier LGPL v2 or later)"
+  },
+  {
+    "name": "pywin32",
+    "version": "312",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License PSF (classifier PSF) but the texts read in licenses/win32, com, pythonwin are 3-clause BSD (Mark Hammond): discrepancy, text retained; adodbapi is listed as an embedded component"
+  },
+  {
+    "name": "pyyaml",
+    "version": "6.0.3",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "referencing",
+    "version": "0.37.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/COPYING"
+  },
+  {
+    "name": "rpds-py",
+    "version": "2026.9.1",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "six",
+    "version": "1.17.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "sniffio",
+    "version": "1.3.1",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE.MIT, LICENSE.APACHE2 (expression read: MIT OR Apache-2.0)"
+  },
+  {
+    "name": "sqlalchemy",
+    "version": "2.0.51",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "sqlcipher3",
+    "version": "0.6.5",
+    "kind": "python",
+    "spdx": "Zlib",
+    "source": "licenses/LICENSE (zlib licence text, wrapper by Gerhard Haering; SQLCipher and OpenSSL linked in the wheel are listed as embedded components)"
+  },
+  {
+    "name": "sqlmodel",
+    "version": "0.0.22",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA classifier + licenses/LICENSE"
+  },
+  {
+    "name": "sse-starlette",
+    "version": "3.0.3",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "starlette",
+    "version": "1.11.2",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "truststore",
+    "version": "0.10.5",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "typing-extensions",
+    "version": "4.16.0",
+    "kind": "python",
+    "spdx": "PSF-2.0",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "typing-inspection",
+    "version": "0.4.2",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "uvicorn",
+    "version": "0.32.0",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE.md"
+  },
+  {
+    "name": "uvloop",
+    "version": "",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "Linux only, absent from the Windows venv: package page of the project (version 0.24.0 read, license MIT, classifiers MIT and Apache)"
+  },
+  {
+    "name": "watchfiles",
+    "version": "1.2.0",
+    "kind": "python",
+    "spdx": "MIT",
+    "source": "METADATA License + licenses/LICENSE"
+  },
+  {
+    "name": "websockets",
+    "version": "16.1",
+    "kind": "python",
+    "spdx": "BSD-3-Clause",
+    "source": "METADATA License-Expression + licenses/LICENSE"
+  },
+  {
+    "name": "Chart.js",
+    "version": "4.5.1",
+    "kind": "frontend",
+    "spdx": "MIT",
+    "source": "header of chart.js (Released under the MIT License)",
+    "files": [
+      "frontend/assets/chart.js"
+    ]
+  },
+  {
+    "name": "chartjs-chart-sankey",
+    "version": "0.19.1",
+    "kind": "frontend",
+    "spdx": "MIT",
+    "source": "header of chartjs-chart-sankey.min.js (Released under the MIT license)",
+    "files": [
+      "frontend/assets/chartjs-chart-sankey.min.js"
+    ]
+  },
+  {
+    "name": "marked",
+    "version": "18.1.2",
+    "kind": "frontend",
+    "spdx": "MIT",
+    "source": "header of marked.umd.js (MIT License)",
+    "files": [
+      "frontend/assets/marked.umd.js"
+    ]
+  },
+  {
+    "name": "Mermaid",
+    "version": "11.17.2",
+    "kind": "frontend",
+    "spdx": "MIT",
+    "source": "npm registry entry of mermaid 11.17.2 (license MIT); the libraries of the bundle are listed in licences_embarquees.json",
+    "files": [
+      "frontend/assets/mermaid.min.js"
+    ]
+  },
+  {
+    "name": "DOMPurify",
+    "version": "3.4.17",
+    "kind": "frontend",
+    "spdx": "Apache-2.0",
+    "source": "header of purify.min.js (Released under the Apache license 2.0 and Mozilla Public License 2.0, a dual licence: Apache-2.0 retained)",
+    "files": [
+      "frontend/assets/purify.min.js"
+    ]
+  },
+  {
+    "name": "Lucide icons",
+    "version": "1.73.0",
+    "kind": "frontend",
+    "spdx": "ISC",
+    "source": "header comment of icons.svg (lucide-static v1.73.0, ISC License)",
+    "files": [
+      "frontend/assets/icons.svg"
+    ]
+  },
+  {
+    "name": "Inter Variable",
+    "version": "non relevée",
+    "kind": "font",
+    "spdx": "OFL-1.1",
+    "source": "frontend/assets/fonts/LICENSE.txt (SIL Open Font License 1.1, Copyright The Inter Project Authors)",
+    "files": [
+      "frontend/assets/fonts/InterVariable.woff2",
+      "frontend/assets/fonts/InterVariable-Italic.woff2"
+    ]
+  },
+  {
+    "name": "jackcess",
+    "version": "5.0.4",
+    "kind": "java",
+    "spdx": "Apache-2.0",
+    "source": "META-INF/maven/.../pom.xml of the jar (Apache License, Version 2.0); no compile-scope dependency"
+  },
+  {
+    "name": "jackcess-encrypt",
+    "version": "5.0.2",
+    "kind": "java",
+    "spdx": "Apache-2.0",
+    "source": "META-INF/maven/.../pom.xml of the jar (Apache License, Version 2.0); depends on jackcess and bcprov only"
+  },
+  {
+    "name": "bcprov-jdk18on (Bouncy Castle)",
+    "version": "1.86",
+    "kind": "java",
+    "spdx": "MIT",
+    "source": "META-INF/LICENSE.md of the jar (MIT License)"
+  },
+  {
+    "name": "Eclipse Temurin JRE (jlink image of JDK 21)",
+    "version": "21.0.13+9",
+    "kind": "runtime",
+    "spdx": "GPL-2.0-only WITH Classpath-exception-2.0",
+    "source": "release file and legal/java.base/LICENSE of the JDK (GPL version 2 with Classpath exception), ASSEMBLY_EXCEPTION; separate program started as a child process"
+  },
+  {
+    "name": "Python embeddable package",
+    "version": "3.13.2",
+    "kind": "runtime",
+    "spdx": "PSF-2.0",
+    "source": "PythonVersion in packaging/build.ps1; LICENSE file of the CPython repository at tag v3.13.2 (read: 'PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2', applies to Python 3.13)"
+  },
+  {
+    "name": "Inno Setup",
+    "version": "7.1.1",
+    "kind": "build",
+    "spdx": "LicenseRef-Inno-Setup",
+    "source": "license.txt of the installed Inno Setup 7 (custom permissive licence of Jordan Russell and Martijn Laan; its setup stub is copied into NewMoney-Setup.exe); clause read: 'All redistributions in binary form must retain all occurrences of the above copyright notice and web site addresses that are currently in place'; version read in whatsnew.htm"
+  },
+  {
+    "name": "brotli",
+    "version": "1.2.0",
+    "kind": "embedded",
+    "spdx": "MIT",
+    "source": "Pillow's LICENSE in dist-info, section brotli-1.2.0 (MIT permission text)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "FreeType",
+    "version": "2.14.3",
+    "kind": "embedded",
+    "spdx": "FTL",
+    "source": "Pillow's LICENSE in dist-info, section freetype-2.14.3: 'you must choose one of the two licenses': the FreeType License (FTL, BSD-like with an advertising clause, compatible with GPLv3 but not GPLv2) or GPL version 2 (any later version can be used also); FTL chosen",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "HarfBuzz",
+    "version": "14.5.0",
+    "kind": "embedded",
+    "spdx": "MIT",
+    "source": "Pillow's LICENSE in dist-info, section harfbuzz-14.5.0 ('licensed under the so-called Old MIT license', permission text read)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "Little CMS (lcms2)",
+    "version": "2.19.1",
+    "kind": "embedded",
+    "spdx": "MIT",
+    "source": "Pillow's LICENSE in dist-info, section lcms2-2.19.1 (MIT License)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "libavif",
+    "version": "1.4.2",
+    "kind": "embedded",
+    "spdx": "BSD-2-Clause",
+    "source": "Pillow's LICENSE in dist-info, section libavif-1.4.2 (2-clause BSD; the same section also holds dav1d BSD-2-Clause, libyuv BSD-style, and Apache-2.0 for android_jni/gradlew only, a build file)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "libjpeg-turbo",
+    "version": "3.2.0",
+    "kind": "embedded",
+    "spdx": "IJG",
+    "source": "Pillow's LICENSE in dist-info, section libjpeg-turbo-3.2.0 ('covered by two compatible BSD-style open source licenses': IJG License for the libjpeg API library, Modified 3-clause BSD for the TurboJPEG API); IJG retained",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "libpng",
+    "version": "1.6.58",
+    "kind": "embedded",
+    "spdx": "libpng-2.0",
+    "source": "Pillow's LICENSE in dist-info, section libpng-1.6.58 (PNG Reference Library License version 2)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "libwebp",
+    "version": "1.6.0",
+    "kind": "embedded",
+    "spdx": "BSD-3-Clause",
+    "source": "Pillow's LICENSE in dist-info, section libwebp-1.6.0 (3-clause BSD, Google)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "OpenJPEG",
+    "version": "2.5.4",
+    "kind": "embedded",
+    "spdx": "BSD-2-Clause",
+    "source": "Pillow's LICENSE in dist-info, section openjpeg-2.5.4 ('2-clauses BSD License')",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "LibTIFF",
+    "version": "4.7.2",
+    "kind": "embedded",
+    "spdx": "libtiff",
+    "source": "Pillow's LICENSE in dist-info, section tiff-4.7.2 (LibTIFF license)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "XZ Utils (liblzma)",
+    "version": "5.8.4",
+    "kind": "embedded",
+    "spdx": "0BSD",
+    "source": "Pillow's LICENSE in dist-info, section xz-5.8.4 ('liblzma is under the BSD Zero Clause License (0BSD)'; the command-line tools and scripts under GPL/LGPL are not part of the library)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "zlib-ng",
+    "version": "2.3.3",
+    "kind": "embedded",
+    "spdx": "Zlib",
+    "source": "Pillow's LICENSE in dist-info, section zlib-ng-2.3.3 (zlib licence text)",
+    "files": [
+      "pillow"
+    ]
+  },
+  {
+    "name": "SQLCipher",
+    "version": "4.20.0",
+    "kind": "embedded",
+    "spdx": "BSD-3-Clause",
+    "source": "version read with PRAGMA cipher_version of the installed sqlcipher3 (4.20.0 community); licence read in LICENSE.md of the SQLCipher repository (Zetetic, 3-clause BSD)",
+    "files": [
+      "sqlcipher3"
+    ]
+  },
+  {
+    "name": "OpenSSL (in sqlcipher3)",
+    "version": "3.6.0",
+    "kind": "embedded",
+    "spdx": "Apache-2.0",
+    "source": "version read in the strings of the sqlcipher3 .pyd (OpenSSL 3.6.0 1 Oct 2025); licence from the OpenSSL licence page: Apache License v2 for 3.0 and later",
+    "files": [
+      "sqlcipher3"
+    ]
+  },
+  {
+    "name": "OpenSSL (in cryptography)",
+    "version": "4.0.3",
+    "kind": "embedded",
+    "spdx": "Apache-2.0",
+    "source": "version read from the installed cryptography (OpenSSL 4.0.3 29 Sep 2026); licence read in LICENSE.txt of the OpenSSL repository at tag openssl-4.0.3 (Apache License Version 2.0, January 2004)",
+    "files": [
+      "cryptography"
+    ]
+  },
+  {
+    "name": "Argon2 reference implementation (phc-winner-argon2)",
+    "version": "commit f57e61e",
+    "kind": "embedded",
+    "spdx": "Apache-2.0",
+    "source": "argon2-cffi-bindings METADATA ('currently vendored Argon2 commit ID is f57e61e'); LICENSE of the Argon2 repository: use under CC0 1.0 or Apache License 2.0, a choice; Apache-2.0 retained",
+    "files": [
+      "argon2-cffi-bindings"
+    ]
+  },
+  {
+    "name": "adodbapi",
+    "version": "non relevée",
+    "kind": "embedded",
+    "spdx": "LGPL-2.1-or-later",
+    "source": "header of adodbapi/adodbapi.py inside pywin32: 'version 2.1 of the License, or (at your option) any later version'; licenses/adodbapi/license.txt is the LGPL 2.1 text",
+    "files": [
+      "pywin32"
+    ]
+  }
+]
