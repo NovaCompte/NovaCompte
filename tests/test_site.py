@@ -125,6 +125,12 @@ def test_search_engines_find_one_address():
     assert [url.text for url in urls] == [ADDRESS]
 
 
+def test_google_ownership_file_stays():
+    """Google reads this file again from time to time: without it, access to Search Console is lost."""
+    name = "google79275e27f74eb671.html"
+    assert (SITE / name).read_text(encoding="utf-8").strip() == f"google-site-verification: {name}"
+
+
 def test_shared_card_shows_an_existing_image():
     metas = _parse().metas
     assert metas["og:title"] and metas["og:description"]
