@@ -585,8 +585,8 @@ def choose_data_dir(payload: DataDirRequest, request: Request, background_tasks:
         if security_state.status() != "choose_folder" or app_settings.read_data_dir() is not None:
             raise HTTPException(status_code=409, detail=FOLDER_ALREADY_CHOSEN_MESSAGE)
         path = _chosen_folder(payload.path)
-        if not payload.confirm_network and app_settings.is_network_path(path):
-            return JSONResponse({"detail": data_folder.NETWORK_MESSAGE, "network": True}, status_code=409)
+        if not payload.confirm_network and (warning := app_settings.folder_warning(path)):
+            return JSONResponse({"detail": warning, "network": True}, status_code=409)
         move = payload.migrate_legacy and data_folder.has_legacy_data()
         notice = None
         if data_folder.has_database(path):
@@ -644,8 +644,8 @@ def move_data_dir(payload: DataDirMoveRequest, request: Request, background_task
         source = database.DATA_ROOT
         if data_folder.is_inside(path, source) or data_folder.is_inside(source, path):
             raise HTTPException(status_code=409, detail=NESTED_FOLDERS_MESSAGE)
-        if not payload.confirm_network and app_settings.is_network_path(path):
-            return JSONResponse({"detail": data_folder.NETWORK_MESSAGE, "network": True}, status_code=409)
+        if not payload.confirm_network and (warning := app_settings.folder_warning(path)):
+            return JSONResponse({"detail": warning, "network": True}, status_code=409)
         if (path / "data" / data_folder.DB_FILENAME).exists():
             raise HTTPException(status_code=409, detail=DATABASE_IN_THE_WAY_MESSAGE)
         _prepare(path)

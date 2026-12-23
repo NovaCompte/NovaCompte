@@ -1,6 +1,6 @@
-"""Single instance and port selection for the NovaCompte launcher (Windows).
+"""Single instance and port selection for the NovaCompte launcher.
 
-One named mutex tells whether another NovaCompte already runs; the first free port among
+One named mutex (on a Mac, a lock on a file) tells whether another NovaCompte already runs; the first free port among
 8000 to 8010 on 127.0.0.1 is chosen for a new server; a /health probe finds a running one.
 `python -m launcher.instance` is the check start.bat and start.ps1 run first (see main).
 """
@@ -8,12 +8,15 @@ One named mutex tells whether another NovaCompte already runs; the first free po
 import ctypes
 import http.client
 import json
+import os
 import socket
 import sys
 import urllib.request
 from collections.abc import Iterable
 from contextlib import closing
 from ctypes import wintypes
+
+from backend import platforms
 
 MUTEX_NAME = r"Local\NewMoneySingleInstance"
 """Named mutex shared by every launcher (and start.bat) of the same Windows session."""
@@ -42,16 +45,44 @@ if _kernel32 is not None:
     _kernel32.CloseHandle.restype = wintypes.BOOL
 
 _held_handles: dict[str, int] = {}
-"""Mutex handles kept for the whole process lifetime, by name: closing one would free the lock."""
+"""Mutex handles (on a Mac, descriptors of the locked file) kept for the whole process lifetime, by name:
+closing one would free the lock."""
+LOCK_FILE_NAME = "instance.lock"
+"""File locked on a Mac, next to the settings. Never deleted: another NovaCompte could then lock a new file of that name."""
 
 _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 """Opener that ignores the Windows system proxy: the probes only ever target 127.0.0.1."""
 
 
+def _acquire_on_mac(name: str) -> bool:
+    """Lock the file of the settings folder; the system frees it when this process ends, even killed."""
+    import fcntl  # POSIX only
+
+    from backend import app_settings  # not needed on Windows, where start.bat runs this module first
+
+    if name in _held_handles:
+        return True
+    folder = app_settings.settings_path().parent
+    platforms.create_folder(folder)
+    descriptor = os.open(folder / LOCK_FILE_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(descriptor)
+        return False
+    except OSError:
+        os.close(descriptor)
+        raise
+    _held_handles[name] = descriptor
+    return True
+
+
 def acquire(name: str = MUTEX_NAME) -> bool:
     """Take the single-instance mutex; True if this process holds it, False if another process does."""
+    if platforms.is_mac():
+        return _acquire_on_mac(name)
     if _kernel32 is None:
-        raise RuntimeError("NovaCompte launcher: the single-instance mutex needs Windows.")
+        raise RuntimeError("NovaCompte launcher: the single-instance mutex needs Windows or a Mac.")
     if name in _held_handles:
         return True
     handle = _kernel32.CreateMutexW(None, False, name)
@@ -67,7 +98,11 @@ def acquire(name: str = MUTEX_NAME) -> bool:
 def release(name: str = MUTEX_NAME) -> None:
     """Free the single-instance mutex held by this process (a launcher about to restart); no-op when not held."""
     handle = _held_handles.pop(name, None)
-    if handle is not None:
+    if handle is None:
+        return
+    if platforms.is_mac():
+        os.close(handle)
+    else:
         _kernel32.CloseHandle(handle)
 
 

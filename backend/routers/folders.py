@@ -206,8 +206,8 @@ def create_folder(payload: FolderCreateRequest, request: Request, background_tas
                 return _switch_to(listed, background_tasks)
             # A blank name counts as absent: the page may send its empty field.
             name = _clean_name(payload.name) if payload.name and payload.name.strip() else app_settings.suggest_folder_name(path)
-        if not payload.confirm_network and app_settings.is_network_path(path):
-            return JSONResponse({"detail": data_folder.NETWORK_MESSAGE, "network": True}, status_code=409)
+        if not payload.confirm_network and (warning := app_settings.folder_warning(path)):
+            return JSONResponse({"detail": warning, "network": True}, status_code=409)
         if new:
             _prepare(path)
         try:

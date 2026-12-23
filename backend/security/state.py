@@ -22,6 +22,7 @@ from backend import database
 from backend.database import DatabaseLocked
 from backend.models import Setting
 from backend.security import keys
+from backend.security.clock import elapsed
 from backend.security.sqlcipher import is_plaintext_sqlite
 from backend.services.backup import create_backup
 from backend.services.errors import UpdateBackupError
@@ -71,7 +72,7 @@ def _file_present(path: Path | None) -> bool:
 class SecurityState:
     """Lock status machine and the secrets that exist only while the application is unlocked."""
 
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, clock: Callable[[], float] = elapsed) -> None:
         """Start locked; clock is injectable so tests can simulate the passing of time."""
         self.clock = clock
         self.startup_backup_done = False
