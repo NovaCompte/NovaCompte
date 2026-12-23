@@ -26,8 +26,10 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 if sys.path and Path(sys.path[0] or ".").resolve() == Path(__file__).resolve().parent:
-    # Started as a script: the packages are one folder up.
-    sys.path[0] = str(ROOT)
+    del sys.path[0]  # started as a script: the packages are one folder up
+if str(ROOT) not in sys.path:
+    # The starter of the application runs an isolated Python, which adds no folder of its own.
+    sys.path.insert(0, str(ROOT))
 
 INCOMPLETE_INSTALL_MESSAGE = (
     "NovaCompte n'a pas pu démarrer : installation incomplète. "
@@ -184,7 +186,7 @@ class _Run:
             self._tell(common.NO_PORT_MESSAGE)
             return 1
         self.server = common.start_server(self.port)
-        self.window.show_waiting_page(common.splash_url(self.port))
+        self.window.show_waiting_page(common.splash_url(self.port), common.app_url(self.port))
         self.window.show()
         threading.Thread(target=self._follow, name="launcher", daemon=True).start()
         self.window.run()

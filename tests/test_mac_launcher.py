@@ -1,5 +1,8 @@
 """The launcher of the Mac application, with a fake window and a fake server: runs on every system."""
 
+import os
+import subprocess
+import sys
 import threading
 from types import SimpleNamespace
 
@@ -95,7 +98,7 @@ def test_the_order_of_a_start_and_of_a_stop(box):
     box.on_ready = runtime.request_stop
     assert mac_launcher.main([]) == 0
     assert box.events == [
-        ("lock file", 0.0), ("port", None), ("server", 8000), ("show_waiting_page", common.splash_url(8000)), "show",
+        ("lock file", 0.0), ("port", None), ("server", 8000), ("show_waiting_page", common.splash_url(8000), "http://127.0.0.1:8000/"), "show",
         ("load", "http://127.0.0.1:8000/"), "hide", "server stops", "locked", "finish"]
     assert box.alerts == []
 
@@ -326,3 +329,12 @@ def test_the_log_of_a_broken_installation_goes_beside_the_settings(monkeypatch, 
     monkeypatch.setattr(platforms, "is_mac", lambda: True)
     monkeypatch.setattr(mac_launcher.Path, "home", lambda: tmp_path)
     assert mac_launcher.broken_install_log() == app_settings.settings_path().parent / "logs" / common.LOG_FILE_NAME
+
+
+def test_the_launcher_finds_the_code_when_python_does_not_add_its_folder(tmp_path):
+    """The starter of the application runs an isolated Python: the folder of the script is not in its search path."""
+    home = {"HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}  # where a broken install would write
+    answer = subprocess.run([sys.executable, "-I", str(mac_launcher.ROOT / "launcher" / "mac_launcher.py"), "--help"],
+                            cwd=tmp_path, env=os.environ | home, capture_output=True, text=True, timeout=60)
+    assert answer.returncode == 0, answer.stderr
+    assert "--restarted" in answer.stdout

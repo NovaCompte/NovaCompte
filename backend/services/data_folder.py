@@ -123,13 +123,15 @@ def is_empty_folder(folder: Path) -> bool:
 def prepare_folder(path: Path) -> None:
     """Create the data, backups, imports and logs folders of path and check that it is writable.
 
-    On a Mac what is created here is for its owner only; a folder that existed keeps its rights.
+    On a Mac these four are for their owner only, even when they existed (a folder copied from a PC); path
+    itself keeps the rights it had.
     The check writes a witness file at the top of path, then deletes it. Raises ValueError
     with a French message when a folder cannot be created or the witness cannot be written.
     """
     try:
         for name in FOLDER_LAYOUT:
             platforms.create_folder(path / name)
+            platforms.make_private(path / name)
         witness = path / f".newmoney-write-test-{uuid.uuid4().hex}"
         witness.write_bytes(b"")
         witness.unlink()

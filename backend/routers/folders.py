@@ -600,9 +600,9 @@ def _delete_other_folder(folder: Folder, payload: FolderDeleteForeverRequest, re
     that vanished since. Then its log handlers are released and it is deleted. Unlike the open
     folder, nothing is locked, no request is waited for and nothing restarts: the base in use
     is not touched, and session, engine and data_dir stay as they are. A base held open by
-    another program (another NovaCompte process started on that folder) is not detected here:
-    the deletion relies on Windows refusing to unlink an open file, which delete_folder_forever
-    turns into FolderNotDeletable (409, nothing deleted) since it deletes the base first. A partial deletion is
+    another program (another NovaCompte process started on that folder) is not detected here but in
+    delete_folder_forever, which deletes the base first: Windows refuses to unlink an open file, and
+    on a Mac the function asks before (409 in both cases, nothing deleted). A partial deletion is
     500 naming what is left, the folder staying listed; a list that cannot be written after the
     deletion is 500 OTHER_DELETED_BUT_LIST_NOT_UPDATED_MESSAGE. Success answers restart false.
     """

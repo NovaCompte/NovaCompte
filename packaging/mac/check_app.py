@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 import httpx
-from AppKit import NSRunningApplication
+from AppKit import NSBundle, NSRunningApplication, NSURL, NSWorkspace
 from Quartz import CGWindowListCopyWindowInfo, kCGNullWindowID, kCGWindowListOptionOnScreenOnly
 
 BUNDLE_ID = "io.github.novacompte.NovaCompte"
@@ -59,6 +59,14 @@ def windows(pid: int) -> list[dict]:
     """The windows of pid on the screen, the menu bar left out."""
     everything = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID)
     return [w for w in everything if w["kCGWindowOwnerPID"] == pid and w["kCGWindowBounds"]["Height"] > 60]
+
+
+def refuse_browser() -> None:
+    """Fail when the browser of the user is open: NovaCompte shows itself in its own window only."""
+    browser = NSWorkspace.sharedWorkspace().URLForApplicationToOpenURL_(NSURL.URLWithString_("http://127.0.0.1/"))
+    name = NSBundle.bundleWithURL_(browser).bundleIdentifier() if browser else None
+    if name and NSRunningApplication.runningApplicationsWithBundleIdentifier_(name):
+        raise SystemExit(f"ÉCHEC : NovaCompte a ouvert le navigateur ({name})")
 
 
 def server() -> httpx.Client | None:
@@ -118,6 +126,7 @@ def check_installed(app: Path, pictures: Path, data: Path) -> None:
         raise SystemExit("ÉCHEC : le serveur ne se croit pas sur un Mac")
     time.sleep(3)
     picture(pictures, "2-choix-du-dossier")
+    refuse_browser()
 
     step("Choix du dossier des données, puis redémarrage")
     expect(client.post("/security/data-dir", json={"path": str(data)}))
@@ -155,6 +164,7 @@ def check_installed(app: Path, pictures: Path, data: Path) -> None:
         raise SystemExit("ÉCHEC : la catégorie a disparu")
     time.sleep(3)
     picture(pictures, "4-second-jour")
+    refuse_browser()
     quit_application()
 
     step("Java de la reprise Money")

@@ -137,6 +137,22 @@ def test_a_chosen_folder_that_existed_keeps_its_rights(pretend_mac, tmp_path):
     assert rights(root / "data") == 0o700
 
 
+@pytest.mark.parametrize("start", [False, True], ids=["chosen", "opened again"])
+def test_the_own_folders_of_a_copied_account_folder_become_private(pretend_mac, tmp_path, monkeypatch, start):
+    """A folder copied from a PC is readable by every account of the Mac; the folder the user chose stays as it is."""
+    root = account_folder(tmp_path / "Comptes")
+    changed = []
+    monkeypatch.setattr(platforms.os, "chmod", lambda path, mode: changed.append((Path(path), mode)))
+    if start:
+        for name in ("DATA", "BACKUPS", "IMPORTS", "LOGS"):
+            monkeypatch.setattr(db_module, f"{name}_DIR", root / name.lower())
+        monkeypatch.setattr(db_module, "DATA_ROOT", root)
+        db_module.ensure_runtime_dirs()
+    else:
+        data_folder.prepare_folder(root)
+    assert sorted(changed) == sorted((root / name, 0o700) for name in data_folder.FOLDER_LAYOUT)
+
+
 @posix_only
 def test_a_folder_put_back_at_the_start_is_for_its_owner_only(pretend_mac, tmp_path, monkeypatch):
     for name in ("DATA", "BACKUPS", "IMPORTS", "LOGS"):

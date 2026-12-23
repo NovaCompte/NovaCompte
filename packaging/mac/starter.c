@@ -4,7 +4,8 @@
  * With a script that calls the Python program, macOS would name the application "Python" in the
  * Dock, the menus and its questions. Python is therefore loaded as a library.
  *
- * Isolated configuration: the PYTHON* variables and the libraries of the user are ignored. Nothing
+ * Isolated configuration: the PYTHON* variables and the libraries of the user are ignored, and no
+ * folder is added to the search path: mac_launcher.py adds the one of the application itself. Nothing
  * is written next to the code (write_bytecode): any new file would break the signature of the application.
  */
 #include <Python.h>
@@ -46,7 +47,6 @@ int main(int argc, char **argv) {
     PyConfig config;
     PyConfig_InitIsolatedConfig(&config);
     config.write_bytecode = 0;
-    config.safe_path = 0; /* the folder of the script comes first: mac_launcher.py relies on it */
     check(PyConfig_SetBytesArgv(&config, argc, argv));
     set_path(&config, &config.home, resources, "python");
     set_path(&config, &config.executable, resources, "python/bin/python3");

@@ -45,10 +45,14 @@ class DatabaseHeld(ConflictError):
 
 
 def _held_on_mac(path: Path) -> bool:
-    """Ask lsof whether a process of this user holds path. Any doubt (no lsof, no answer, an error) counts as held."""
+    """Ask lsof whether a process of this user holds path. Any doubt (no lsof, no answer, an error) counts as held.
+
+    -w: without it lsof also warns about disks that have nothing to do with path (a backup disk, a share
+    that no longer answers), and every restore would be refused.
+    """
     try:
         answer = subprocess.run(
-            [LSOF, "-t", "--", str(path)],
+            [LSOF, "-w", "-t", "--", str(path)],
             stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=LSOF_TIMEOUT_SECONDS,
         )
     except (OSError, subprocess.TimeoutExpired):

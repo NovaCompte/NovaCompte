@@ -196,7 +196,7 @@ class _Host(NSObject):
 
     def webViewWebContentProcessDidTerminate_(self, view):
         logger.error("The page stopped by itself: it is loaded again")
-        _protected(view.reload)
+        _protected(self.owner.reload_now)
 
     def webView_didFailProvisionalNavigation_withError_(self, view, navigation, error):
         logger.warning("An address could not be shown: %s", error.localizedDescription())
@@ -228,11 +228,13 @@ class MacWindow:
         """
         self.on_lock, self.on_quit = on_lock, on_quit
         self.home = ""
-        """Address of NovaCompte once its server answers; the only one the window shows."""
+        """Address of NovaCompte, known before its server answers; the only one the window shows."""
         self._waiting_page = ""
         self._leaving = False
         """macOS waits for our answer to applicationShouldTerminate."""
         self._finished = False
+        self._reload_agreed = False
+        """The next reload was asked about, or has nothing to ask (see decide_address)."""
         self._hide_after_full_screen = False
         self._downloads: dict[int, tuple[object, Path, Path]] = {}
         """Downloads in progress, by identity: the download (kept alive), the temporary file, where the user wants it."""
@@ -330,9 +332,13 @@ class MacWindow:
 
     # --- Page ---------------------------------------------------------------------------------
 
-    def show_waiting_page(self, url: str) -> None:
-        """Show the file page url while the server starts."""
-        self._waiting_page = url
+    def show_waiting_page(self, url: str, home: str) -> None:
+        """Show the file page url while the server starts.
+
+        home is where NovaCompte will answer: the waiting page goes there by itself, often before load
+        is called, and without home that address would open in the browser of the user.
+        """
+        self._waiting_page, self.home = url, home
         address = NSURL.URLWithString_(url)
         self.web.loadFileURL_allowingReadAccessToURL_(address, address.URLByDeletingLastPathComponent())
 
@@ -345,7 +351,12 @@ class MacWindow:
 
     def reload(self) -> None:
         """Load the page again, once the user has agreed to lose what is not saved."""
-        self.ask_unsaved(lambda agreed: self.web.reload() if agreed else None)
+        self.ask_unsaved(lambda agreed: self.reload_now() if agreed else None)
+
+    def reload_now(self) -> None:
+        """Load the page again without a question."""
+        self._reload_agreed = True
+        self.web.reload()
 
     def page_locked(self) -> None:
         """NovaCompte has just been locked from the menu: the page shows its lock screen at once."""
@@ -372,7 +383,17 @@ class MacWindow:
         return self.question(UNSAVED_QUESTION, "Continuer", "Annuler")
 
     def decide_address(self, action, decide: Callable[[int], None]) -> None:
-        """The page wants to go somewhere: show, save, hand over or refuse."""
+        """The page wants to go somewhere: show, save, hand over or refuse.
+
+        A reload nobody was asked about (the menu of the right click) is stopped and asked about:
+        WebKit gives this window none of the questions a browser asks before leaving a page.
+        """
+        if action.navigationType() == WebKit.WKNavigationTypeReload:
+            agreed, self._reload_agreed = self._reload_agreed, False
+            if not agreed:
+                decide(WebKit.WKNavigationActionPolicyCancel)
+                self.reload()
+                return
         url = str(action.request().URL().absoluteString())
         what = mac_navigation.verdict(url, self.home, self._waiting_page)
         if what == mac_navigation.SHOW:

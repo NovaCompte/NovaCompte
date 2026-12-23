@@ -16,7 +16,7 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("the window of the Mac application", allow_module_level=True)
 
-from AppKit import NSApplication, NSEventMaskAny, NSPrintJobSavingURL, NSPrintSaveJob, NSWindow  # noqa: E402
+from AppKit import NSApplication, NSEventMaskAny, NSModalPanelRunLoopMode, NSPrintJobSavingURL, NSPrintSaveJob, NSWindow  # noqa: E402
 from Foundation import NSURL, NSDate, NSDefaultRunLoopMode, NSMakeRect  # noqa: E402
 
 from launcher import mac_menus, mac_window  # noqa: E402
@@ -58,15 +58,15 @@ def start_site() -> tuple[HTTPServer, str]:
     return server, f"http://127.0.0.1:{server.server_address[1]}/"
 
 
-def wait_for(condition, seconds: float = 15) -> bool:
-    """Let the application live until condition() is true; False when it never was."""
+def wait_for(condition, seconds: float = 15, mode=NSDefaultRunLoopMode) -> bool:
+    """Let the application live until condition() is true; False when it never was. mode: see NSRunLoop."""
     app = NSApplication.sharedApplication()
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if condition():
             return True
         event = app.nextEventMatchingMask_untilDate_inMode_dequeue_(
-            NSEventMaskAny, NSDate.dateWithTimeIntervalSinceNow_(0.05), NSDefaultRunLoopMode, True)
+            NSEventMaskAny, NSDate.dateWithTimeIntervalSinceNow_(0.05), mode, True)
         if event is not None:
             app.sendEvent_(event)
     return bool(condition())
@@ -129,7 +129,7 @@ def driver(shared, monkeypatch):
     shared.window.load(shared.home)
     assert wait_for(lambda: not shared.window.web.isLoading())
     shared.js("(window.old = true, 1)")  # tells the page about to go away from the fresh one
-    shared.window.web.reload()
+    shared.window.reload_now()
 
     def fresh() -> bool:
         """The new page is there; between two pages, macOS answers a script with an error."""
@@ -293,12 +293,23 @@ def test_loading_the_same_address_twice_keeps_the_page(driver):
 def test_the_waiting_page_shows_from_its_file(driver):
     from launcher.newmoney_launcher import splash_url
 
-    driver.window.show_waiting_page(splash_url(1))
+    driver.window.show_waiting_page(splash_url(1), "http://127.0.0.1:1/")
     assert wait_for(lambda: str(driver.window.web.URL().absoluteString()).startswith("file:") and not driver.window.web.isLoading())
     assert driver.js("document.querySelector('h1').textContent") == "NovaCompte"
     assert driver.js("document.querySelector('img').naturalWidth") > 0
     driver.window.load(driver.home)
     assert wait_for(lambda: str(driver.window.web.URL().absoluteString()) == driver.home)
+
+
+def test_the_waiting_page_opens_novacompte_in_the_window(driver):
+    """It sees the server before the launcher does: its own jump must not end in the browser of the user."""
+    from launcher.newmoney_launcher import splash_url
+
+    port = int(driver.home.rstrip("/").rsplit(":", 1)[1])
+    driver.window.show_waiting_page(splash_url(port), driver.home)
+    assert wait_for(lambda: str(driver.window.web.URL().absoluteString()) == driver.home and not driver.window.web.isLoading())
+    assert driver.js("document.title") == "Essai"
+    assert driver.browser == []
 
 
 def test_macos_remembers_the_place_of_the_window(driver):
@@ -353,6 +364,29 @@ def test_unsaved_input_is_asked_about(driver, monkeypatch, dirty, agrees, expect
     wait_for(lambda: False, mac_window.UNSAVED_CHECK_SECONDS + 0.5)
     assert answers == [expected]  # once, even when the delay ends later
     assert len(questions) == asked
+
+
+def test_unsaved_input_is_seen_while_macos_waits_to_quit(driver, monkeypatch):
+    """After Cmd+Q macOS only serves the mode of its modal windows: the answer of the page must still arrive."""
+    questions, answers = [], []
+    monkeypatch.setattr(driver.window, "question", lambda *texts: questions.append(texts) or False)
+    driver.js("(window.dirty = true, 1)")
+    driver.window.ask_unsaved(answers.append)
+    assert wait_for(lambda: answers, mode=NSModalPanelRunLoopMode)
+    assert answers == [False] and len(questions) == 1
+
+
+@pytest.mark.parametrize("agrees", [False, True])
+def test_a_reload_from_the_page_menu_asks_too(driver, monkeypatch, agrees):
+    """Right click, Reload: WebKit reloads by itself, without the question of a browser."""
+    questions = []
+    monkeypatch.setattr(driver.window, "question", lambda *texts: questions.append(texts) or agrees)
+    driver.js("(window.dirty = true, 1)")
+    driver.window.web.reload()
+    assert wait_for(lambda: questions)
+    wait_for(lambda: False, 1)
+    assert driver.js("Boolean(window.dirty)") is not agrees
+    assert len(questions) == 1
 
 
 def test_a_stuck_page_does_not_prevent_quitting(driver, monkeypatch):
