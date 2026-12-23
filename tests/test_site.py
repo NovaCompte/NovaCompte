@@ -98,6 +98,17 @@ def test_video_waits_for_a_click_and_has_captions():
     assert any(url.endswith(".vtt") for url in page.resources), "the video needs a captions track"
 
 
+def test_captions_are_complete():
+    """The captions run to the end of the text: a truncated file still loads, but shows nothing."""
+    tracks = [url for url in _parse().resources if url.endswith(".vtt")]
+    for url in tracks:
+        text = (SITE / url).read_text(encoding="utf-8")
+        assert text.startswith("WEBVTT")
+        assert text.count("-->") >= 10, f"captions cut short: site/{url}"
+        assert "\0" not in text
+        assert text.rstrip().endswith("."), f"last caption cut: site/{url}"
+
+
 def test_font_ships_with_its_licence():
     assert (SITE / "assets" / "fonts" / "InterVariable.woff2").is_file()
     assert "SIL Open Font License" in (SITE / "assets" / "fonts" / "LICENSE.txt").read_text(encoding="utf-8")
