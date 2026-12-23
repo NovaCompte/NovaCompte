@@ -76,7 +76,7 @@ def _report_broken_install() -> None:
 
 
 try:
-    from backend import app_settings, runtime  # neither reads the data folder
+    from backend import app_settings, platforms, runtime  # neither reads the data folder
     from launcher import edge, instance
 except Exception:
     _report_broken_install()
@@ -168,7 +168,7 @@ def setup_logging() -> logging.Handler | None:
     global _log_file
     for folder in log_folders():
         try:
-            folder.mkdir(parents=True, exist_ok=True)
+            platforms.create_folder(folder)
             handler = logging.handlers.RotatingFileHandler(
                 folder / LOG_FILE_NAME, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUP_COUNT, encoding="utf-8"
             )

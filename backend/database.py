@@ -11,7 +11,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
 import backend.models  # noqa: F401  (registers table metadata on SQLModel.metadata)
-from backend import app_settings
+from backend import app_settings, platforms
 from backend.security import sqlcipher
 from backend.services.errors import NewerDatabaseError
 
@@ -1104,7 +1104,7 @@ def ensure_runtime_dirs() -> None:
     if DATA_ROOT is None or data_folder_missing():
         return
     for directory in (DATA_DIR, BACKUPS_DIR, IMPORTS_DIR, LOGS_DIR):
-        directory.mkdir(parents=True, exist_ok=True)
+        platforms.create_folder(directory)
 
 
 engine: Engine | None = None

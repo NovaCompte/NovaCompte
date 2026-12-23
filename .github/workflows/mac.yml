@@ -22,4 +22,4 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: "3.13.2" }
       - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
-      - run: python -m pytest tests/test_database_file.py tests/test_data_folder.py tests/test_data_folder_move.py -q -rfEs --tb=short -p no:cacheprovider
+      - run: python -m pytest tests/test_database_file.py tests/test_data_folder.py tests/test_data_folder_move.py tests/test_mac_folders.py -q -rfEs --tb=short -p no:cacheprovider

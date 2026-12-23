@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from backend import server_mode
+from backend import platforms, server_mode
 from backend.app_name import APP_NAME, FORMER_NAME
 from backend.services import data_folder
 
@@ -96,7 +96,7 @@ def _write_settings(content: dict) -> None:
     holds the settings file when needed.
     """
     target = settings_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
+    platforms.create_folder(target.parent)
     payload = json.dumps(content, ensure_ascii=False, indent=2)
     temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
     try:

@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-from backend import app_settings, database
+from backend import app_settings, database, platforms
 from backend.app_settings import Folder, FolderNameError
 from backend.routers.security import (
     BUSY_MESSAGE,
@@ -157,7 +157,7 @@ def _check_new_folder(path: Path) -> None:
         if data_folder.is_inside(path, listed.path) or data_folder.is_inside(listed.path, path):
             raise HTTPException(status_code=409, detail=_nested_message(listed))
     try:
-        if path.exists() and (not path.is_dir() or any(path.iterdir())):
+        if path.exists() and (not path.is_dir() or not data_folder.is_empty_folder(path)):
             raise HTTPException(status_code=409, detail=FOLDER_NOT_EMPTY_MESSAGE)
     except OSError:
         raise HTTPException(status_code=422, detail=UNUSABLE_FOLDER_MESSAGE)
@@ -528,7 +528,7 @@ def _log_beside_settings() -> None:
     if any(getattr(h, "baseFilename", None) == target for h in logging.getLogger().handlers):
         return
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        platforms.create_folder(folder)
         handler = logging.FileHandler(folder / FALLBACK_LOG_NAME, encoding="utf-8")
     except OSError:
         logger.warning("The log beside the settings file could not be opened", exc_info=True)

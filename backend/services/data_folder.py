@@ -15,10 +15,12 @@ import hashlib
 import logging
 import os
 import shutil
+import unicodedata
 import uuid
 from pathlib import Path
 from typing import Callable
 
+from backend import platforms
 from backend.security.convert import list_plaintext_backups
 from backend.security.keys import KEYFILE_NAME
 from backend.services import database_file as database_files
@@ -91,27 +93,43 @@ def has_legacy_data() -> bool:
     return has_database(legacy_root())
 
 
+def _comparable(path: Path) -> Path:
+    """Write path the one way under which two names of the same folder are equal.
+
+    Windows ignores the case of the letters. So does a Mac, where an accented letter can also be
+    written in two ways (one character, or a letter and its accent) that name the same file.
+    """
+    text = os.path.normcase(os.path.abspath(path))
+    return Path(unicodedata.normalize("NFC", text).casefold() if platforms.is_mac() else text)
+
+
 def is_inside(path: Path, folder: Path) -> bool:
-    """Tell whether path is folder or lies under it (case-insensitive on Windows, no disk access)."""
-    candidate = Path(os.path.normcase(os.path.abspath(path)))
-    container = Path(os.path.normcase(os.path.abspath(folder)))
+    """Tell whether path is folder or lies under it (case-insensitive on Windows and on a Mac, no disk access)."""
+    candidate = _comparable(path)
+    container = _comparable(folder)
     return candidate == container or container in candidate.parents
 
 
 def same_folder(first: Path, second: Path) -> bool:
-    """Tell whether first and second name the same folder (case-insensitive on Windows, no disk access)."""
+    """Tell whether first and second name the same folder (case-insensitive on Windows and on a Mac, no disk access)."""
     return is_inside(first, second) and is_inside(second, first)
+
+
+def is_empty_folder(folder: Path) -> bool:
+    """Tell whether folder holds nothing, the file the Finder of a Mac adds aside; OSError when it cannot be listed."""
+    return all(platforms.is_finder_file(entry.name) and entry.is_file() for entry in folder.iterdir())
 
 
 def prepare_folder(path: Path) -> None:
     """Create the data, backups, imports and logs folders of path and check that it is writable.
 
+    On a Mac what is created here is for its owner only; a folder that existed keeps its rights.
     The check writes a witness file at the top of path, then deletes it. Raises ValueError
     with a French message when a folder cannot be created or the witness cannot be written.
     """
     try:
         for name in FOLDER_LAYOUT:
-            (path / name).mkdir(parents=True, exist_ok=True)
+            platforms.create_folder(path / name)
         witness = path / f".newmoney-write-test-{uuid.uuid4().hex}"
         witness.write_bytes(b"")
         witness.unlink()
@@ -123,12 +141,16 @@ def prepare_folder(path: Path) -> None:
 
 
 def _legacy_files(source: Path) -> list[Path]:
-    """Return every file under the data, backups and imports folders of source, relative to source, sorted."""
+    """Return every file under the data, backups and imports folders of source, relative to source, sorted.
+
+    The files the Finder of a Mac adds are left out: each folder has its own.
+    """
     files = []
     for name in LEGACY_TREES:
         tree = source / name
         if tree.is_dir():
-            files.extend(path.relative_to(source) for path in tree.rglob("*") if path.is_file())
+            files.extend(path.relative_to(source) for path in tree.rglob("*")
+                         if path.is_file() and not platforms.is_finder_file(path.name))
     return sorted(files, key=lambda path: path.as_posix())
 
 
@@ -437,7 +459,7 @@ def old_folder_problems(old: Path, new: Path) -> list[str]:
     old may hold only what move_root copied into new: every file of its data, backups and
     imports folders must exist in new with the same size and SHA-256, except the database
     and the key file (LIVE_FILES), which the application keeps writing and only have to exist
-    in new. The logs folder is not data and may go. Any other file, and any link or junction,
+    in new. The logs folder is not data and may go, like the files the Finder of a Mac adds. Any other file, and any link or junction,
     is listed, as is a file that is missing or different in new, and a file that is the very
     file of old reached through new (a junction in new): it is no copy at all.
     """
@@ -454,7 +476,7 @@ def old_folder_problems(old: Path, new: Path) -> list[str]:
             relative = here / name
             if _is_link(os.path.join(folder, name)):
                 problems.append(f"{relative.as_posix()} (lien ou jonction)")
-            elif relative.parts[0] == LOGS_FOLDER:
+            elif relative.parts[0] == LOGS_FOLDER or platforms.is_finder_file(name):
                 continue
             elif relative.parts[0] not in LEGACY_TREES:
                 problems.append(relative.as_posix())
@@ -551,9 +573,12 @@ def _is_foreign_root_entry(name: str, is_folder: bool) -> bool:
     """Tell whether an entry of an account folder's root is not NovaCompte's own.
 
     Only the folders of FOLDER_LAYOUT and the staging folder of a move belong there: a file,
-    even one named like a layout folder, is foreign. Shared by the listing and the deletion walk.
+    even one named like a layout folder, is foreign, except the one the Finder of a Mac adds to
+    every folder. Shared by the listing and the deletion walk.
     """
-    return not is_folder or name not in (*FOLDER_LAYOUT, STAGING_NAME)
+    if not is_folder:
+        return not platforms.is_finder_file(name)
+    return name not in (*FOLDER_LAYOUT, STAGING_NAME)
 
 
 def _listing_failed(error: OSError) -> None:
