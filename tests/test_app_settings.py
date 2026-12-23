@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import app_settings
+from backend import app_settings, platforms
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,6 +20,7 @@ def test_settings_path_follows_the_environment_variable(tmp_path, monkeypatch):
     assert app_settings.settings_path() == target
 
 
+@pytest.mark.skipif(platforms.is_mac(), reason="a Mac has its own settings folder: tests/test_mac_settings.py")
 def test_settings_path_defaults_to_appdata(monkeypatch, tmp_path):
     monkeypatch.delenv(app_settings.SETTINGS_ENV, raising=False)
     monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
@@ -96,6 +97,7 @@ def test_default_data_dir_is_new_money_under_documents_outside_the_code_folder()
     assert default.parent.name  # a real folder name, not the root
 
 
+@pytest.mark.skipif(platforms.is_mac(), reason="network paths of Windows; those of a Mac: tests/test_mac_settings.py")
 def test_unc_path_is_a_network_path():
     assert app_settings.is_network_path(Path(r"\\nas\partage"))
     assert app_settings.is_network_path(Path(r"\\?\UNC\nas\partage"))

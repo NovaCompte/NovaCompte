@@ -8,7 +8,8 @@ import json
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import unicodedata
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -51,9 +52,12 @@ class Site(BaseHTTPRequestHandler):
         pass
 
 
-def start_site() -> tuple[HTTPServer, str]:
-    """Serve the page on a free port; return the server and its address."""
-    server = HTTPServer(("127.0.0.1", 0), Site)
+def start_site() -> tuple[ThreadingHTTPServer, str]:
+    """Serve the page on a free port; return the server and its address.
+
+    One thread per connection: WebKit opens some in advance, and one of those would block all the others.
+    """
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}/"
 
@@ -163,6 +167,11 @@ def test_the_callbacks_of_macos_are_described():
 # --- Files -------------------------------------------------------------------------------------------
 
 
+def names(folder: Path) -> list[str]:
+    """The files of folder; macOS writes an accent as a separate sign."""
+    return [unicodedata.normalize("NFC", path.name) for path in folder.iterdir()]
+
+
 def test_a_file_made_by_the_page_is_saved(driver, downloads):
     driver.js("""(() => { const a = document.createElement('a'); a.download = 'clé.txt';
         a.href = URL.createObjectURL(new Blob(['ABCD-EFGH'])); document.body.append(a); a.click(); return 1; })()""")
@@ -186,14 +195,14 @@ def test_a_cancelled_save_writes_nothing_and_a_second_one_works(driver, download
     assert list(downloads.iterdir()) == []
     driver.js("(document.getElementById('file').click(), 1)")
     driver.answer(True)
-    assert wait_for(lambda: [path.name for path in downloads.iterdir()] == ["comptes.zip"])
+    assert wait_for(lambda: names(downloads) == ["clôture.zip"]), names(downloads)  # the name given by the server wins
 
 
 def test_a_saved_file_replaces_the_older_one(driver, downloads):
-    (downloads / "comptes.zip").write_bytes(b"un ancien fichier plus long que le nouveau")
+    (downloads / "clôture.zip").write_bytes(b"un ancien fichier plus long que le nouveau")
     driver.js("(document.getElementById('file').click(), 1)")
     driver.answer(True)
-    assert wait_for(lambda: (downloads / "comptes.zip").read_bytes() == b"PK le contenu")
+    assert wait_for(lambda: (downloads / "clôture.zip").read_bytes() == b"PK le contenu")
 
 
 def test_a_file_that_cannot_be_written_is_told(driver, downloads, monkeypatch):

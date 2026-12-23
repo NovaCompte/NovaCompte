@@ -199,7 +199,10 @@ def page(browser, server, allow_console_errors):
     context.close()
     # Resource errors of expected 4xx answers are logged by the browser as console errors too.
     real = [problem for problem in problems
-            if not (problem.startswith("console: Failed to load resource") and "status of 4" in problem)]
+            if not (problem.startswith("console: Failed to load resource") and "status of 4" in problem)
+            # The engine of Safari calls a request cut by a reload an access control error.
+            and not (os.environ.get("NEWMONEY_E2E_BROWSER") == "webkit"
+                     and server["url"].split("//")[1] in problem and problem.endswith("due to access control checks."))]
     assert not real, "\n".join(real)
 
 

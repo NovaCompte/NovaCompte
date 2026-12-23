@@ -4,7 +4,9 @@ import re
 import subprocess
 from pathlib import Path
 
-from backend import app_settings
+import pytest
+
+from backend import app_settings, platforms
 from backend.app_name import APP_NAME, FORMER_NAME
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,6 +39,7 @@ def test_the_former_name_is_not_shown_any_more():
     assert found == []
 
 
+@pytest.mark.skipif(platforms.is_mac(), reason="no Mac ever had a folder under the former name")
 def test_the_settings_folder_keeps_its_name(monkeypatch, tmp_path):
     """Renaming it would make an installed application forget its data folder and its assistants."""
     monkeypatch.delenv(app_settings.SETTINGS_ENV, raising=False)
@@ -44,6 +47,7 @@ def test_the_settings_folder_keeps_its_name(monkeypatch, tmp_path):
     assert app_settings.settings_path() == tmp_path / "New Money" / "settings.json"
 
 
+@pytest.mark.skipif(platforms.is_mac(), reason="no Mac ever had a folder under the former name")
 def test_a_base_left_under_the_former_name_is_suggested_again(monkeypatch, tmp_path):
     monkeypatch.setattr(app_settings, "_documents_folder", lambda: tmp_path)
     assert app_settings.default_data_dir() == tmp_path / APP_NAME

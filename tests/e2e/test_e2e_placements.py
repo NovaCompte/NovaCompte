@@ -378,7 +378,11 @@ def test_security_added_then_deleted_leaves_the_statement(page, fresh_account):
     page.get_by_role("button", name="Ajouter un titre").click()
     new_security(page)
     dialog(page).get_by_role("textbox", name="Nom du titre").fill("Titre à supprimer")
-    dialog(page).get_by_role("combobox", name="Nature").click()
+    # The answer of the search moves the buttons: let it come and go before the click.
+    found = dialog(page).locator(".placements-lookup-list")
+    expect(found).to_be_visible()
+    dialog(page).get_by_role("combobox", name="Nature").focus()
+    expect(found).to_be_hidden()
     dialog(page).get_by_role("button", name="Ajouter", exact=True).click()
     page.get_by_role("button", name="Titre à supprimer", exact=True).click()
     dialog(page).get_by_role("button", name="Supprimer ce titre").click()
