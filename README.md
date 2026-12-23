@@ -40,7 +40,7 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 | **États** | Tableaux croisés, graphiques et évolution de votre patrimoine, sur la période de votre choix. |
 | **Placements** | Titres de vos PEA, assurances vie et comptes titres, avec leurs cours, leurs plus-values et leurs rendements. |
 | **Crédits** (beta) | Emprunts avec leur tableau d'amortissement, contrôlé contre les prélèvements de la banque. |
-| **Assistant IA, si vous le voulez** | Un serveur MCP est intégré, désactivé au départ. Une fois activé, Claude ou un autre assistant peut lire vos comptes et proposer des corrections, appliquées seulement avec votre accord. |
+| **Assistant IA, si vous le voulez** | Un serveur MCP est intégré, désactivé au départ. Une fois activé, Claude ou un autre assistant répond à vos questions, analyse vos dépenses et repère les problèmes (opérations sans catégorie, doublons, virements à confirmer). À votre demande, il corrige et range vos opérations et vos catégories, prépare et met à jour les règles de classement automatique, et construit vos états. |
 
 ![La liste des opérations d'un compte joint, avec date, libellé, catégorie, montant et solde.](site/captures/operations.png)
 
