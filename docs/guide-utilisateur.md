@@ -6,6 +6,8 @@ Pour installer et lancer le logiciel, voir [Installer et lancer NovaCompte](#ins
 
 ## Installer et lancer NovaCompte
 
+Les sections suivantes décrivent NovaCompte sous Windows. Sur un Mac, lisez [Sur un Mac (bêta)](#sur-un-mac-beta) : l'installation, la fenêtre et l'arrêt y sont différents. Le reste du guide vaut pour les deux.
+
 ### Installer
 
 Vous recevez deux fichiers au choix, sans rien d'autre à installer (ni Python, ni Java) :
@@ -68,6 +70,57 @@ Paramètres Windows > Applications > NovaCompte > Désinstaller. Le programme es
 ### Si NovaCompte ne démarre pas
 
 Un message en français indique le problème (un autre programme occupe les ports 8000 à 8010, installation incomplète, démarrage impossible). Le détail est dans le journal `newmoney.log`, dans le dossier `logs` de votre dossier de données (ou dans `%APPDATA%\New Money\logs` tant qu'aucun dossier n'est choisi ou atteignable). Il ne contient aucun mot de passe.
+
+### Sur un Mac (bêta)
+
+NovaCompte existe aussi pour Mac, en **bêta** : les fonctions sont les mêmes que sous Windows, mais cette version est récente. Gardez une sauvegarde sur un autre disque (voir [Sauvegarde et restauration](#sauvegarde-et-restauration)). Il faut un Mac à puce Apple (M1 ou plus récent) et macOS 14 ou plus récent. Un Mac à processeur Intel ne convient pas.
+
+#### Installer sur un Mac
+
+1. Ouvrez le fichier `NovaCompte-<version>-mac.dmg`, puis glissez **NovaCompte** dans le dossier **Applications**.
+2. Éjectez l'image disque "NovaCompte" dans le Finder.
+3. Ouvrez NovaCompte depuis le dossier Applications. macOS refuse la première fois : NovaCompte n'est pas signé auprès d'Apple. Fermez le message sans mettre l'application à la corbeille.
+4. Ouvrez **Réglages Système > Confidentialité et sécurité**, descendez jusqu'au message qui nomme NovaCompte et cliquez sur **"Ouvrir quand même"**. macOS demande une confirmation, et parfois votre mot de passe de session.
+
+Ne le faites que pour un fichier dont vous connaissez la provenance. La question ne revient qu'après une mise à jour.
+
+NovaCompte ne s'utilise pas depuis l'image disque : si vous l'ouvrez là, il demande d'abord d'être glissé dans Applications, puis s'arrête.
+
+Pour mettre à jour : quittez NovaCompte (Cmd+Q), puis glissez la nouvelle version dans Applications et acceptez de remplacer l'ancienne. Vos données sont dans un autre dossier et ne bougent pas.
+
+#### Où ranger ses données sur un Mac
+
+Le dossier proposé est `NovaCompte` dans votre dossier personnel (celui qui porte votre nom, avec la petite maison dans le Finder). Ce n'est pas Documents : beaucoup de Mac envoient Documents et Bureau dans iCloud, qui peut retirer un fichier du disque pour gagner de la place. NovaCompte prévient si vous choisissez Documents, Bureau, iCloud Drive, OneDrive, Dropbox ou un disque du réseau. Vous pouvez quand même confirmer.
+
+Un dossier de comptes passe d'un PC à un Mac et inversement : quittez NovaCompte, copiez le dossier entier, puis indiquez-le au premier lancement ou dans Options, "Ouvrir un dossier existant". L'export complet convient aussi (voir [Sauvegarde et restauration](#sauvegarde-et-restauration)).
+
+#### Fermer ou quitter sur un Mac
+
+| Geste | Effet |
+| --- | --- |
+| Bouton rouge ou Cmd+W | La fenêtre se cache. NovaCompte continue, et un assistant IA connecté aussi. |
+| Clic sur l'icône du Dock | La fenêtre revient comme vous l'aviez laissée. |
+| Cmd+Q, ou "Quitter" dans le Dock | NovaCompte s'arrête et verrouille vos données. |
+
+NovaCompte ne pose donc pas la question "quitter ou réduire" et ne s'arrête jamais de lui-même. Le verrouillage après inactivité s'applique fenêtre cachée ou non, et le temps de veille du Mac compte. Si une saisie n'est pas enregistrée, Cmd+Q demande d'abord confirmation.
+
+La barre de menus propose aussi "Verrouiller NovaCompte" (Cmd+L), "Actualiser" (Cmd+R) et la taille du texte (Cmd+plus, Cmd+moins, Cmd+0).
+
+Chaque téléchargement (sauvegarde, export, fichier CSV, clé de secours) ouvre la fenêtre "Enregistrer" du Mac. Les liens vers un autre site, dont celui de votre banque, s'ouvrent dans votre navigateur habituel.
+
+#### Désinstaller sur un Mac
+
+Quittez NovaCompte, puis mettez-le à la corbeille depuis le dossier Applications. **Vos données restent** : votre dossier de comptes, et le réglage `~/Library/Application Support/NovaCompte`. Supprimez-les vous-même si vous voulez tout effacer.
+
+#### Ce qui reste à vérifier sur un Mac
+
+La version Mac est essayée automatiquement sur les Mac de GitHub (macOS 15 et 26). Une personne sur son propre Mac n'a pas encore confirmé :
+
+- la première ouverture avec "Ouvrir quand même" ;
+- macOS 14 ;
+- l'installation de l'extension dans Claude Desktop pour Mac ;
+- l'impression de la clé de secours sur une vraie imprimante ;
+- la mise en veille d'un portable pendant une longue durée.
 
 ## Installer NovaCompte sur un serveur
 
@@ -1615,6 +1668,8 @@ Si NovaCompte tourne sur un autre port que 8000, ou s'il est lancé depuis le co
 
 L'extension ne contient pas le jeton : Claude Desktop le garde de son côté. Après une régénération du jeton Claude Desktop, ouvrez les réglages de l'extension NovaCompte dans Claude Desktop et collez le nouveau jeton. Si NovaCompte a été arrêté puis relancé, l'extension reprend la connexion toute seule ; s'il n'est pas lancé, verrouillé ou si le jeton est refusé, Claude reçoit un message en français qui le dit. N'installez pas à la fois l'extension et l'entrée `newmoney` décrite ci-dessous.
 
+**Sur un Mac**, "Ouvrir le dossier de l'extension" montre le fichier `newmoney.mcpb` dans le Finder ; il n'y a pas de commande PowerShell. Remettez ce fichier à Claude Desktop, puis collez le jeton. Ce parcours n'a pas encore été vérifié sur un vrai Mac.
+
 Les autres méthodes sont rangées sous "Autres méthodes (sans extension)", en bas de la carte.
 
 Avec le script, sous Windows, sans extension (il faut alors Node.js : vérifiez avec `npx -v` dans un terminal) :
@@ -1923,9 +1978,13 @@ Utilisez "Mot de passe oublié ?" sur l'écran de verrouillage avec votre clé d
 
 ### Je ne vois pas l'icône de NovaCompte près de l'horloge
 
+Sur un Mac, il n'y en a pas : l'icône est dans le Dock.
+
 Windows 11 range les nouvelles icônes dans la zone cachée. Cliquez sur la petite flèche **^** à gauche de l'horloge : l'icône y est. Faites-la glisser vers la barre des tâches pour la garder visible. Voir [La fenêtre et l'icône](#la-fenetre-et-l-icone).
 
 ### J'ai fermé la fenêtre, NovaCompte tourne-t-il encore ?
+
+Sur un Mac, oui : la fenêtre est seulement cachée. Un clic sur l'icône du Dock la rouvre, Cmd+Q arrête NovaCompte. Sous Windows :
 
 Pas forcément : à la fermeture de la dernière fenêtre, il demande s'il faut le quitter ou le réduire près de l'horloge. Une fois quitté, relancez-le avec son raccourci ; réduit, un clic sur son icône rouvre la fenêtre. Voir [Fermer la fenêtre : quitter ou réduire](#fermer-la-fenetre-quitter-ou-reduire).
 

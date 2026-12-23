@@ -24,6 +24,7 @@ Vue d'ensemble technique de NovaCompte. Pour le fonctionnement détaillé des al
 | Aide | marked, DOMPurify et Mermaid, copiés dans `frontend/assets/` |
 | Accès Claude | SDK Python `mcp`, transport HTTP sur `/mcp` |
 | Distribution Windows | Python embarqué, lanceur (`pystray`, Pillow), fenêtre Edge `--app`, installateur Inno Setup |
+| Distribution Mac (bêta) | Python portable (python-build-standalone), démarreur en C, fenêtre WKWebView par `pyobjc`, image disque ; Apple silicon |
 | Distribution serveur | Image Docker (`python:3.13-slim-bookworm`, plus une étape Java `eclipse-temurin:21.0.13_9-jdk-noble` pour la reprise Money), utilisateur non root, `compose.yaml` d'exemple |
 | Tests | pytest, `TestClient` de FastAPI |
 
@@ -46,8 +47,9 @@ backend/
   runtime.py         demandes d'arrêt et de redémarrage du processus
   serve.py           lancement du serveur pour start.bat (python -m backend.serve)
   app_lifecycle.py   présence des pages ouvertes : quand arrêter le serveur (lanceur seulement)
-launcher/            lanceur Windows : instance unique, fenêtre Edge, icône près de l'horloge
-packaging/           build.ps1, installateur Inno Setup, contrôle du dossier livré
+  platforms.py       le système sur lequel tourne NovaCompte (is_mac, nom donné à la page)
+launcher/            lanceur Windows (instance unique, fenêtre Edge, icône près de l'horloge) et lanceur Mac (mac_*.py : fenêtre, menus, Dock)
+packaging/           build.ps1, installateur Inno Setup, contrôle du dossier livré ; mac/ : application et image disque du Mac
 tools/mny/           lecteur de fichiers Money (Java, MnyExtract), lancé par le serveur pour l'import ; embarqué dans money\ de l'application installée
 frontend/
   index.html         page unique : menu latéral, un panneau par onglet
@@ -107,6 +109,28 @@ Chaque page envoie `POST /app/heartbeat` toutes les 20 secondes et `POST /app/cl
 
 L'interface est servie sur `/` (`index.html`) et `/static/` (le dossier `frontend/`).
 Ces réponses portent `Cache-Control: no-cache` : le navigateur garde les fichiers mais vérifie auprès du serveur avant de les réutiliser (réponse 304 s'ils n'ont pas changé). Sans cela, il pouvait garder d'anciens scripts après une mise à jour.
+
+### Lanceur Mac
+
+```mermaid
+flowchart LR
+    A["NovaCompte.app (démarreur C)"] --> P["Python dans le même processus"]
+    P -->|"thread principal"| W["mac_window : fenêtre WKWebView, menus, Dock"]
+    P -->|"thread"| L["mac_launcher : verrou, port, redémarrage"]
+    L -->|"thread"| U["uvicorn 127.0.0.1:8000-8010"]
+    W -->|"charge"| U
+    L -->|"affiche, ferme"| W
+```
+
+`launcher/mac_launcher.py` suit les mêmes étapes que le lanceur Windows, dans un seul processus. La fenêtre est la nôtre, pas celle d'un navigateur :
+
+- la fermer la cache ; le serveur continue (`app_lifecycle.stay_open`) et seul Cmd+Q, le Dock ou l'arrêt du Mac l'arrête, après confirmation si la page protège une saisie ;
+- elle n'affiche que l'adresse de NovaCompte (`mac_navigation.verdict`) ; tout autre lien part dans le navigateur habituel ;
+- l'instance unique est un verrou `flock`, libéré par le système même après un plantage.
+
+`GET /health` renvoie `platform` (`windows`, `mac` ou `linux`). `frontend/js/platform.js` pose la classe `mac` sur `body` : les éléments `mac-only` et `windows-only` donnent les mots justes (Finder ou Explorateur, Dock ou horloge).
+
+Protections propres au Mac, où le système laisse remplacer un fichier ouvert : avant tout remplacement ou toute suppression d'une base, `backend/services/database_file.py` demande à `lsof` si un autre programme la tient, et répond « occupée » en cas de doute. Les dossiers créés sont réservés à leur propriétaire. Le délai de verrouillage lit une horloge qui compte la veille (`backend/security/clock.py`).
 
 ### Migrations
 
