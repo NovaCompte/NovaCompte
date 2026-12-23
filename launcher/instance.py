@@ -125,8 +125,15 @@ def find_running(ports: Iterable[int] = DEFAULT_PORTS) -> int | None:
 
 
 def _can_bind(address: str, port: int) -> bool:
-    """True if a TCP socket can be bound to address:port right now (bound only, never listening)."""
+    """True if a TCP socket can be bound to address:port right now (bound only, never listening).
+
+    Outside Windows the port of a server that has just stopped stays reserved for some thirty seconds,
+    unless the newcomer asks to reuse it, as uvicorn does: without that a restart would change port. On
+    Windows the same option would let NovaCompte take the port of a running program.
+    """
     with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as probe:
+        if os.name != "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind((address, port))
         except OSError:
@@ -134,15 +141,23 @@ def _can_bind(address: str, port: int) -> bool:
         return True
 
 
+def _answers(port: int) -> bool:
+    """True if a program accepts connections on 127.0.0.1:port, whatever the kind of address it listens on."""
+    with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as probe:
+        probe.settimeout(PROBE_TIMEOUT)
+        return probe.connect_ex((HOST, port)) == 0
+
+
 def free_port(ports: Iterable[int] = DEFAULT_PORTS) -> int:
     """Return the first port no program uses, on 127.0.0.1 nor on all addresses; raise OSError if none.
 
     Windows lets 127.0.0.1:<port> be bound while another program listens on 0.0.0.0:<port>, and
     the 127.0.0.1 connections would then reach NovaCompte instead of that program: a port counts
-    as free only when both a 127.0.0.1 and a 0.0.0.0 bind succeed.
+    as free only when both a 127.0.0.1 and a 0.0.0.0 bind succeed. Outside Windows it must also
+    answer no connection: a program listening on every IPv6 address may let both binds succeed.
     """
     for port in ports:
-        if _can_bind(HOST, port) and _can_bind("0.0.0.0", port):
+        if _can_bind(HOST, port) and _can_bind("0.0.0.0", port) and (os.name == "nt" or not _answers(port)):
             return port
     raise OSError("Aucun port libre trouvé pour NovaCompte.")
 
