@@ -14,6 +14,8 @@ import pytest
 
 from backend.services.mny_rebuild import TABLE_NAMES
 
+JAVA = "java.exe" if os.name == "nt" else "java"
+
 ROOT = Path(__file__).resolve().parent.parent
 EXTRACT = ROOT / "tools" / "mny" / "MnyExtract.java"
 MAKER = ROOT / "tests" / "java" / "MakeAccessFixture.java"
@@ -23,15 +25,15 @@ MAKER = ROOT / "tests" / "java" / "MakeAccessFixture.java"
 def runtime() -> Path:
     """The Java runtime folder from NEWMONEY_MNY_RUNTIME, or skip."""
     value = os.environ.get("NEWMONEY_MNY_RUNTIME")
-    if not value or not (Path(value) / "jdk" / "bin" / "java.exe").exists():
-        pytest.skip("NEWMONEY_MNY_RUNTIME is not set to a runtime with jdk/bin/java.exe")
+    if not value or not (Path(value) / "jdk" / "bin" / JAVA).exists():
+        pytest.skip(f"NEWMONEY_MNY_RUNTIME is not set to a runtime with jdk/bin/{JAVA}")
     return Path(value)
 
 
 def _java(runtime: Path, source: Path, *args: str, stdin: bytes = b"", env: dict | None = None):
     """Run a single-file Java program with the runtime JDK and the Jackcess jars on the class path."""
     return subprocess.run(
-        [str(runtime / "jdk" / "bin" / "java.exe"), "-cp", str(runtime / "lib" / "*"), str(source), *map(str, args)],
+        [str(runtime / "jdk" / "bin" / JAVA), "-cp", str(runtime / "lib" / "*"), str(source), *map(str, args)],
         input=stdin, capture_output=True, timeout=180, env=env,
     )
 

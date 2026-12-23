@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,8 @@ BUILD_SCRIPT = PACKAGING_DIR / "build.ps1"
 INNO_SCRIPT = PACKAGING_DIR / "newmoney.iss"
 
 POWERSHELL = shutil.which("powershell")
-needs_powershell = pytest.mark.skipif(POWERSHELL is None, reason="Windows PowerShell is not available")
+# PowerShell also exists on a Mac or on Linux, but build.ps1 builds the Windows application only.
+needs_powershell = pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="build.ps1 needs Windows")
 
 
 def _load_check_clean():

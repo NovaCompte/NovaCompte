@@ -163,9 +163,9 @@ KIND_TITLES = {
 _TEST_TOOLS = re.compile(r"^(pytest|playwright)", re.IGNORECASE)
 # The platforms the application is shipped for (installer on Windows, Docker image on Linux, application on a Mac).
 _PLATFORMS = (
-    {"sys_platform": "win32", "platform_system": "Windows", "os_name": "nt"},
-    {"sys_platform": "linux", "platform_system": "Linux", "os_name": "posix"},
-    {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix"},
+    {"sys_platform": "win32", "platform_system": "Windows", "os_name": "nt", "platform_machine": "AMD64"},
+    {"sys_platform": "linux", "platform_system": "Linux", "os_name": "posix", "platform_machine": "x86_64"},
+    {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix", "platform_machine": "arm64"},
 )
 
 
@@ -282,8 +282,8 @@ def shipped_python_packages(requirements: Path) -> dict[str, str]:
 
     Starts from the requirements file minus the test tools (same rule as `Get-AppRequirements` in
     build.ps1), then follows `importlib.metadata.requires` to a fixed point. Markers are evaluated
-    for Windows and for Linux and the extras that were asked for are followed (`uvicorn[standard]`).
-    A package that exists only on Linux is absent from a Windows environment: it is returned with
+    for each shipped platform and the extras that were asked for are followed (`uvicorn[standard]`).
+    A package of another platform is absent from this environment: it is returned with
     the version "" and its own dependencies are not followed.
     """
     base_env = default_environment()

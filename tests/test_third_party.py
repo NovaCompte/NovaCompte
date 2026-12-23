@@ -44,6 +44,7 @@ def test_every_licence_is_allowed():
     assert refused == KNOWN_BLOCKERS
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="the bundled libraries are read in the wheels of Windows")
 def test_check_reports_only_the_known_blockers():
     """Versions, bundled Rust crates and page all match what is installed."""
     problems = third_party.check(third_party.load_inventory(INVENTORY), third_party.load_bundled(third_party.BUNDLED))

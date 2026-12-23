@@ -1,4 +1,6 @@
-# NovaCompte on a real Mac (Apple silicon). For now, only the tests that ask macOS something.
+# NovaCompte on a real Mac (Apple silicon): the tests, the screens with the engine of Safari, and the application.
+# Started by hand (Actions, Mac, Run workflow). Publishes nothing: the disk image stays here 7 days.
+# GitHub drops a job that waited 15 minutes for a Mac: run the dropped ones again from the page of the run.
 name: Mac
 
 on:
@@ -10,13 +12,19 @@ permissions:
   contents: read
 
 jobs:
-  specific:
-    # GitHub no longer lends macOS 14, the oldest system supported. GitHub drops a job that waited 15 minutes.
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [macos-15, macos-26]
-    runs-on: ${{ matrix.image }}
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13.2" }
+      - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
+      - run: python -m pytest --ignore=tests/e2e -q --durations=10 -o faulthandler_timeout=120 -rfEs --tb=short -p no:cacheprovider
+
+  newest:
+    # What asks macOS something, on its newest version. GitHub no longer lends macOS 14, the oldest supported.
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -25,8 +33,20 @@ jobs:
       - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
       - run: python -m pytest tests/test_database_file.py tests/test_data_folder.py tests/test_data_folder_move.py tests/test_mac_folders.py tests/test_mac_settings.py tests/test_mac_page.py tests/test_mac_navigation.py tests/test_mac_window.py tests/test_mac_launcher.py -q --durations=8 -o faulthandler_timeout=90 -rfEs --tb=short -p no:cacheprovider
 
+  screens:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env: { NEWMONEY_E2E_BROWSER: webkit }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13.2" }
+      - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
+      - run: python -m playwright install webkit
+      - run: python -m pytest tests/e2e -q --durations=10 -rfEs --tb=short -p no:cacheprovider
+
   application:
-    # Build the application and its disk image, then use it as a person would. Published nowhere: kept 7 days here.
+    # Build the application and its disk image, then use it as a person would.
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -39,6 +59,12 @@ jobs:
       - run: packaging/mac/build_mac.sh HEAD "$RUNNER_TEMP/construction"
       - uses: actions/upload-artifact@v7
         with: { name: NovaCompte-mac, path: "${{ runner.temp }}/construction/NovaCompte-*", retention-days: 7 }
+      - name: Lire un fichier Access avec le Java
+        run: |
+          mkdir "$RUNNER_TEMP/java"
+          ln -s "$JAVA_HOME" "$RUNNER_TEMP/java/jdk"
+          ln -s "$RUNNER_TEMP/construction/stage/NovaCompte.app/Contents/Resources/money/lib" "$RUNNER_TEMP/java/lib"
+          NEWMONEY_MNY_RUNTIME="$RUNNER_TEMP/java" python -m pytest tests/test_mny_stream_java.py -q -rs -p no:cacheprovider
       - name: Utiliser l'application construite
         timeout-minutes: 10
         run: |
