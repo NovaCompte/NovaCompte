@@ -6,11 +6,13 @@ who visits. Links (<a href>) may point to GitHub; resources (src, <link href>) s
 """
 
 import re
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 PAGE = SITE / "index.html"
+ADDRESS = "https://novacompte.github.io/NovaCompte/"
 MAX_IMAGE_BYTES = 400 * 1024
 
 
@@ -23,6 +25,8 @@ class _Page(HTMLParser):
         self.links: list[str] = []      # URLs of <a>, followed only on a click
         self.images: list[dict] = []
         self.scripts = 0
+        self.canonical: list[str] = []  # read by search engines, never loaded
+        self.metas: dict[str, str] = {}  # name or property -> content
         self.videos: list[dict] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -32,7 +36,9 @@ class _Page(HTMLParser):
         if tag == "a" and values.get("href"):
             self.links.append(values["href"])
         if tag == "link" and values.get("href"):
-            self.resources.append(values["href"])
+            (self.canonical if values.get("rel") == "canonical" else self.resources).append(values["href"])
+        if tag == "meta" and (values.get("name") or values.get("property")):
+            self.metas[values.get("name") or values["property"]] = values.get("content") or ""
         if values.get("src"):
             self.resources.append(values["src"])
         if values.get("poster"):
@@ -107,6 +113,24 @@ def test_captions_are_complete():
         assert text.count("-->") >= 10, f"captions cut short: site/{url}"
         assert "\0" not in text
         assert text.rstrip().endswith("."), f"last caption cut: site/{url}"
+
+
+def test_search_engines_find_one_address():
+    """The page, its shared card and the sitemap all give the published address, and nothing hides the page."""
+    page = _parse()
+    assert page.canonical == [ADDRESS]
+    assert page.metas["og:url"] == ADDRESS
+    assert "noindex" not in page.metas.get("robots", "")
+    urls = ET.parse(SITE / "sitemap.xml").getroot().findall("{*}url/{*}loc")
+    assert [url.text for url in urls] == [ADDRESS]
+
+
+def test_shared_card_shows_an_existing_image():
+    metas = _parse().metas
+    assert metas["og:title"] and metas["og:description"]
+    image = metas["og:image"]
+    assert image.startswith(ADDRESS), "the card needs a full address"
+    assert (SITE / image.removeprefix(ADDRESS)).is_file(), f"missing: {image}"
 
 
 def test_font_ships_with_its_licence():
