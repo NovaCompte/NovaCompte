@@ -130,7 +130,15 @@ def driver(shared, monkeypatch):
     assert wait_for(lambda: not shared.window.web.isLoading())
     shared.js("(window.old = true, 1)")  # tells the page about to go away from the fresh one
     shared.window.web.reload()
-    assert wait_for(lambda: shared.js("!window.old && document.readyState === 'complete'"))
+
+    def fresh() -> bool:
+        """The new page is there; between two pages, macOS answers a script with an error."""
+        try:
+            return shared.js("!window.old && document.readyState === 'complete'")
+        except AssertionError:
+            return False
+
+    assert wait_for(fresh)
     assert shared.js("document.title") == "Essai"
     return shared
 
