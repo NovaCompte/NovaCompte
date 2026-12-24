@@ -294,6 +294,13 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(grab("waitForMoneyImport") + grab("handleMoneyImportError") + grab("showPendingMoneyResult") + grab("initMoneyImport"), sandbox);
+// The page has nothing left to do: no new event for 50 ms. A fixed delay was too short on a slow Mac.
+const quiet = async () => {
+    for (let before = -1; before !== log.length + polls;) {
+        before = log.length + polls;
+        await new Promise((r) => setTimeout(r, 50));
+    }
+};
 (async () => {
     element("money-import-button");
     element("money-import-open-options");
@@ -301,10 +308,10 @@ vm.runInContext(grab("waitForMoneyImport") + grab("handleMoneyImportError") + gr
     element("money-import-file").value = "a.mny";
     element("money-import-password").value = "secret";
     sandbox.initMoneyImport(async () => log.push(["reload"]));
-    await new Promise((r) => setTimeout(r, 10));
+    await quiet();
     log.length = 0;
     await elements["money-import-button"].handlers.click();
-    await new Promise((r) => setTimeout(r, 10));
+    await quiet();
     console.log(JSON.stringify({ log, polls, bound: globalThis.MONEY_WAIT_MS / globalThis.MONEY_POLL_MS,
         file: element("money-import-file").value, password: element("money-import-password").value }));
 })();

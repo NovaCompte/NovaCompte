@@ -6,7 +6,7 @@ would really edit the user's Claude Code configuration.
 
 from playwright.sync_api import expect
 
-from tests.e2e.conftest import _unlock_if_locked, open_tab, toast
+from tests.e2e.conftest import _unlock_if_locked, open_tab, settled, toast
 
 
 def confirm_if_asked(page):
@@ -63,6 +63,7 @@ def test_connect_success_clears_a_token_created_before(page):
     token_a = page.inner_text("#mcp-cc-token-value").strip()
     assert token_a in page.inner_text("#mcp-cc-command")
 
+    settled(page)  # the state read again after the token moves the button: a click during it misses
     page.click("#mcp-cc-connect")
     page.click("#app-dialog-confirm")
     page.wait_for_selector("#mcp-cc-hint.ok")

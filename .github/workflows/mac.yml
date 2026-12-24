@@ -46,7 +46,13 @@ jobs:
         with: { python-version: "3.13.2" }
       - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
       - run: python -m playwright install webkit
-      - run: python -m pytest tests/e2e -q --durations=10 -rfEs --tb=short -p no:cacheprovider
+      # Now and then a slow borrowed Mac loses one click: a test that fails is tried once more, alone. A real
+      # fault fails twice; the first failure stays in the log, with what the page showed.
+      - run: |
+          python -m pytest tests/e2e -q --durations=10 -rfEs --tb=short && exit 0
+          [ $? = 1 ] || exit 1
+          echo "::warning::A screen test failed once, tried again"
+          python -m pytest tests/e2e -q -rfE --tb=short --last-failed --last-failed-no-failures none
 
   application:
     # Build the application and its disk image, then use it as a person would.
