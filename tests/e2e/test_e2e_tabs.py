@@ -10,7 +10,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from tests.e2e.conftest import open_tab, toast
+from tests.e2e.conftest import open_tab, settled, toast
 from tests.e2e.seed import PEA
 
 _numbers = itertools.count(1)
@@ -118,6 +118,7 @@ def test_accounts_sort_options_all_work(page):
 def test_account_with_securities_opens_its_statement(page):
     open_tab(page, "comptes")
     page.fill("#accounts-filter", PEA)
+    settled(page)  # the saved sort of an earlier test redraws the list: a click during it is lost
     page.locator("#tab-comptes .account-portfolio-link").filter(visible=True).first.click()
     page.wait_for_selector("#tab-placements.active table[aria-label='Titres du compte']")
     expect(page.locator("#tab-placements")).to_contain_text(PEA)

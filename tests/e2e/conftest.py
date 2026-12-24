@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PASSWORD = "e2e-mot-de-passe-de-test"
 FAST_KDF = {"time_cost": 1, "memory_cost": 8, "parallelism": 1}
 DESKTOP = {"width": 1440, "height": 900}
+FAILED = pytest.StashKey[bool]()
 
 
 def _wait_for_function(page, expression: str, *, arg=None, timeout: float | None = None, polling=None) -> None:
@@ -178,8 +179,34 @@ def allow_console_errors():
     return []
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Keep the outcome of the test on its item, for the page fixture (see _describe)."""
+    report = yield
+    if report.when == "call":
+        item.stash[FAILED] = report.failed
+    return report
+
+
+def _describe(page, problems: list[str]) -> None:
+    """Print what the page shows, after a failed test: pytest adds it to the failure.
+
+    A test that fails once in a hundred on a computer of GitHub cannot be watched: without this, a
+    click that was lost, a refused call and a slow server all read "Timeout exceeded".
+    """
+    try:
+        print("Page :", page.evaluate("""() => {
+            const panel = document.querySelector(".tab-panel.active");
+            return { hash: location.hash, tab: panel?.id, pending: window.activity?.pending(),
+                privacy: document.documentElement.dataset.privacy, text: (panel ?? document.body).innerText.slice(0, 600) };
+        }"""))
+    except playwright_api.Error as error:
+        print("Page : illisible,", error)
+    print("Problemes :", problems)
+
+
 @pytest.fixture
-def page(browser, server, allow_console_errors):
+def page(request, browser, server, allow_console_errors):
     """A fresh page, already unlocked, on the Summary; fails the test on any JS or server error."""
     context = browser.new_context(base_url=server["url"], viewport=DESKTOP, locale="fr-FR")
     context.add_cookies([{"name": name, "value": value, "url": server["url"]} for name, value in server["cookies"].items()])
@@ -196,6 +223,8 @@ def page(browser, server, allow_console_errors):
     current.wait_for_selector("#app-main")
     _unlock_if_locked(current, server)
     yield current
+    if request.node.stash.get(FAILED, False):
+        _describe(current, problems)
     context.close()
     # Resource errors of expected 4xx answers are logged by the browser as console errors too.
     real = [problem for problem in problems
