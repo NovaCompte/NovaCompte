@@ -192,7 +192,9 @@ def test_discreet_mode_blurs_amounts_and_quantities(page):
     blurred = page.evaluate("""() => [...document.querySelectorAll("table[aria-label='Évaluation des titres'] td.amount")]
         .filter((cell) => cell.textContent.trim()).every((cell) => getComputedStyle(cell).filter.includes('blur'))""")
     assert blurred
-    page.click("#privacy-toggle-button")
+    # Saved before the page closes: the base would keep the amounts hidden for the next tests.
+    with page.expect_response(lambda r: r.url.endswith("/settings/privacy") and '"off"' in (r.request.post_data or "")):
+        page.click("#privacy-toggle-button")
     assert page.evaluate("document.documentElement.dataset.privacy") == "off"
 
 

@@ -292,7 +292,9 @@ def test_summary_privacy_button_hides_amounts_everywhere(page):
     open_tab(page, "placements")
     page.wait_for_selector("table[aria-label='Comptes qui contiennent des titres'] td.amount")
     assert page.evaluate("getComputedStyle(document.querySelector(\"table[aria-label='Comptes qui contiennent des titres'] td.amount\")).filter").startswith("blur")
-    page.click("#privacy-toggle-button")
+    # Saved before the page closes: the base would keep the amounts hidden for the next tests.
+    with page.expect_response(lambda r: r.url.endswith("/settings/privacy") and '"off"' in (r.request.post_data or "")):
+        page.click("#privacy-toggle-button")
     assert page.evaluate("document.documentElement.dataset.privacy") == "off"
 
 
@@ -371,13 +373,15 @@ def test_summary_long_table_block_can_be_shown_in_full(page, server):
 
 
 def test_privacy_choice_survives_a_reload(page):
-    # Reloading before the choice is saved would read the former one from the base (C-205, C-265).
+    assert page.evaluate("document.documentElement.dataset.privacy") == "off", "left hidden by an earlier test"
+    # Each choice is saved before the page reloads or closes: the base would keep the former one (C-205, C-265).
     with page.expect_response(lambda r: r.url.endswith("/settings/privacy") and r.request.method == "PUT"):
         page.click("#privacy-toggle-button")
     page.reload()
     page.wait_for_selector("#app-main")
     assert page.evaluate("document.documentElement.dataset.privacy") == "on"
-    page.click("#privacy-toggle-button")
+    with page.expect_response(lambda r: r.url.endswith("/settings/privacy") and r.request.method == "PUT"):
+        page.click("#privacy-toggle-button")
 
 
 def test_theme_button_switches_and_back(page):

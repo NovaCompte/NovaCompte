@@ -878,8 +878,29 @@ async function searchHelp(query, limit = 20) {
     return request(`/help/search?${params}`);
 }
 
-async function setSetting(key, value) {
-    return request(`/settings/${key}`, { method: "PUT", body: JSON.stringify({ value }) });
+/** Last save still running for each setting (key -> promise), read by setSetting. */
+const settingSaves = new Map();
+
+/**
+ * Save a setting. The saves of one setting go one after the other: sent together, the first
+ * could be written last and bring the former choice back at the next start (two quick clicks on
+ * the eye button showed or hid the amounts again).
+ * @param {string} key
+ * @param {string} value
+ * @returns {Promise<object>} the saved setting
+ */
+function setSetting(key, value) {
+    const send = () => request(`/settings/${key}`, { method: "PUT", body: JSON.stringify({ value }) });
+    const running = settingSaves.get(key);
+    const save = running ? running.then(send, send) : send();
+    const forget = () => {
+        if (settingSaves.get(key) === save) {
+            settingSaves.delete(key);
+        }
+    };
+    settingSaves.set(key, save);
+    save.then(forget, forget);
+    return save;
 }
 
 async function listRules(withCounts = false) {

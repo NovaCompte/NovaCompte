@@ -33,3 +33,37 @@ def test_a_saved_setting_that_arrives_late_does_not_undo_the_click():
     return ["data-privacy", "data-theme", "data-density"].map((name) => root.getAttribute(name));
     """)
     assert out == ["on", "dark", "comfortable"]
+
+
+def test_quick_saves_of_one_setting_reach_the_server_in_order():
+    """Two quick clicks on the eye: sent together, the first could be written last and the amounts change alone."""
+    out = run_scenario(r"""
+    const sent = [];
+    const page = makePage({
+        fetch: (path, options) => {
+            const answer = deferred();
+            sent.push({ name: `${path.split("/").pop()}=${JSON.parse(options.body).value}`, answer });
+            return answer.promise;
+        },
+    });
+    page.load(`${JS}/api.js`);
+    const save = page.window.api.setSetting;
+    const names = () => sent.map((one) => one.name);
+    const ok = { ok: true, status: 200, json: async () => ({}) };
+
+    const refused = save("privacy", "on").catch((error) => error.message);
+    save("privacy", "off");
+    save("theme", "dark");
+    const atOnce = names();
+    sent[0].answer.reject(new Error("offline"));
+    await flush();
+    const afterFailure = names();
+    sent.forEach((one) => one.answer.resolve(ok));
+    await flush();
+    save("privacy", "on");
+    return { atOnce, afterFailure, refused: await refused, last: names().at(-1), count: sent.length };
+    """)
+    assert out["atOnce"] == ["privacy=on", "theme=dark"], "another setting does not wait, nor does a first save"
+    assert out["afterFailure"] == ["privacy=on", "theme=dark", "privacy=off"], "a failed save does not block the next one"
+    assert "ne répond pas" in out["refused"]
+    assert (out["last"], out["count"]) == ("privacy=on", 4), "nothing pending: sent at once"
