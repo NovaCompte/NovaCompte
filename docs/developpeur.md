@@ -723,7 +723,7 @@ Il faut un Mac, `JAVA_HOME` sur un Temurin 21 et un Python avec les bibliothèqu
 packaging/mac/build_mac.sh HEAD /chemin/d/un/dossier/vide
 ```
 
-Sans Mac : GitHub, Actions, « Mac », Run workflow (`.github/workflows/mac.yml`). L'image disque est dans les fichiers du passage, 7 jours. Rien n'est publié. GitHub abandonne une tâche qui attend un Mac depuis 15 minutes : relancez celle-là seule.
+Sans Mac : GitHub, Actions, « Mac », Run workflow (`.github/workflows/mac.yml`), avec le numéro de version pour une bêta (vide : celui de `VERSION`). L'image disque est dans les fichiers du passage, 7 jours. Rien n'est publié. GitHub abandonne une tâche qui attend un Mac depuis 15 minutes : relancez celle-là seule.
 
 ### Pièges du Mac
 

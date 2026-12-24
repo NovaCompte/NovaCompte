@@ -5,8 +5,10 @@ name: Mac
 
 on:
   workflow_dispatch:
-  push:
-    branches: [version-mac]
+    inputs:
+      version:
+        description: "Version number of the application, such as 3.3.0-beta.1 (empty: the one of VERSION)"
+        default: ""
 
 permissions:
   contents: read
@@ -57,7 +59,8 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
-      - run: packaging/mac/build_mac.sh HEAD "$RUNNER_TEMP/construction"
+      - run: packaging/mac/build_mac.sh HEAD "$RUNNER_TEMP/construction" "$BUILD_VERSION"
+        env: { BUILD_VERSION: "${{ inputs.version }}" }
       - uses: actions/upload-artifact@v7
         with: { name: NovaCompte-mac, path: "${{ runner.temp }}/construction/NovaCompte-*", retention-days: 7 }
       - name: Lire un fichier Access avec le Java
