@@ -32,10 +32,6 @@ jobs:
         with: { python-version: "3.13.2" }
       - run: "pip install --only-binary=:all: -r requirements.txt -c constraints.txt"
       - run: /usr/sbin/lsof -h 2>&1 | grep -i warn || true
-      - name: Essai provisoire des fenêtres d'enregistrement
-        continue-on-error: true
-        timeout-minutes: 6
-        run: python tests/mac_probe.py
       - run: python -m pytest tests/test_database_file.py tests/test_data_folder.py tests/test_data_folder_move.py tests/test_mac_folders.py tests/test_mac_settings.py tests/test_mac_page.py tests/test_mac_navigation.py tests/test_mac_window.py tests/test_mac_launcher.py -q --durations=8 -o faulthandler_timeout=90 -rfEs --tb=short -p no:cacheprovider
 
   screens:
