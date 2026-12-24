@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -302,13 +303,47 @@ def test_the_application_that_holds_the_launcher(path, expected):
     assert (bundle.as_posix() if bundle else None) == expected
 
 
-def test_the_new_process_goes_through_macos(monkeypatch):
-    calls = []
-    monkeypatch.setattr(mac_launcher.subprocess, "run", lambda command, **options: calls.append((command, options)))
-    monkeypatch.setattr(mac_launcher, "bundle_path", lambda: mac_launcher.Path("NovaCompte.app"))
+def _relaunch_after(monkeypatch, tmp_path, opener, seconds):
+    """Relaunch from a process that ends after seconds, with opener as the open command; return when it ended and the helper."""
+    helpers = []
+    real_popen = subprocess.Popen
+    old = real_popen([sys.executable, "-c", f"import time; time.sleep({seconds})"])
+    monkeypatch.setattr(mac_launcher, "OPEN", str(opener))
+    monkeypatch.setattr(mac_launcher, "bundle_path", lambda: tmp_path / "Nova Compte.app")
+    monkeypatch.setattr(mac_launcher.os, "getpid", lambda: old.pid)
+    monkeypatch.setattr(mac_launcher.subprocess, "Popen", lambda *args, **options: helpers.append(real_popen(*args, **options)))
     mac_launcher.relaunch(8003)
-    assert calls[0][0] == ["/usr/bin/open", "-n", "NovaCompte.app", "--args", "--restarted", "--port", "8003"]
-    assert calls[0][1]["check"] is True
+    old.wait(20)  # as macOS does, take note of the end: the process is really gone
+    return time.time(), helpers[0]
+
+
+def _script(path, text):
+    """Write an executable shell script."""
+    path.write_text(f"#!/bin/sh\n{text}\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs /bin/sh")
+def test_the_new_process_starts_once_the_old_one_is_gone(monkeypatch, tmp_path):
+    """With both alive, the Dock counts two applications and keeps two icons."""
+    opened = tmp_path / "opened"
+    opener = _script(tmp_path / "open", f'printf "%s\\n" "$@" > "{opened}"')
+    ended, helper = _relaunch_after(monkeypatch, tmp_path, opener, 1.5)
+    assert helper.wait(20) == 0
+    assert opened.read_text(encoding="utf-8").splitlines() == [
+        "-n", str(tmp_path / "Nova Compte.app"), "--args", "--restarted", "--port", "8003"]
+    assert opened.stat().st_mtime > ended - 0.2
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs /bin/sh")
+def test_a_new_process_that_macos_refuses_is_told(monkeypatch, tmp_path):
+    """The old NovaCompte is gone by then: the helper gives the message itself."""
+    told = tmp_path / "told"
+    monkeypatch.setattr(mac_launcher, "OSASCRIPT", str(_script(tmp_path / "osascript", f'printf "%s\\n" "$@" > "{told}"')))
+    _, helper = _relaunch_after(monkeypatch, tmp_path, _script(tmp_path / "open", "exit 1"), 0)
+    helper.wait(20)
+    assert "redémarrer" in told.read_text(encoding="utf-8").splitlines()[-1]
 
 
 def test_a_broken_installation_is_told_without_the_modules(monkeypatch, tmp_path):

@@ -103,6 +103,20 @@ def quit_application() -> None:
     step(f"  arrêté en {time.monotonic() - began:.1f} s")
 
 
+def check_dock() -> None:
+    """Fail when the Dock shows several NovaCompte: a restart must not leave the icon of the old one behind."""
+    asked = subprocess.run(
+        ["osascript", "-e", 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1'],
+        capture_output=True, text=True, timeout=60)
+    if asked.returncode != 0:
+        step(f"  ATTENTION : le Dock n'a pas pu être lu, voir l'image ({asked.stderr.strip()})")
+        return
+    icons = asked.stdout.strip().split(", ").count("NovaCompte")
+    step(f"  {icons} icône dans le Dock")
+    if icons != 1:
+        raise SystemExit(f"ÉCHEC : {icons} icônes NovaCompte dans le Dock : {asked.stdout.strip()}")
+
+
 def verify_signature(app: Path) -> None:
     """The signature covers every file: one byte written inside breaks it."""
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
@@ -145,6 +159,7 @@ def check_installed(app: Path, pictures: Path, data: Path) -> None:
         raise SystemExit("ÉCHEC : la base n'est pas dans le dossier choisi")
     time.sleep(3)
     picture(pictures, "3-application")
+    check_dock()
 
     step("Second lancement : une seule application")
     subprocess.run(["open", "-n", str(app)], check=True)

@@ -44,6 +44,20 @@ READY_CHECK_SECONDS = 1.0
 """How often the wait for the server looks whether the user wants to quit."""
 NOTICE_SECONDS = 3.0
 """How long the page may take to give its notice before a restart."""
+OPEN = "/usr/bin/open"
+OSASCRIPT = "/usr/bin/osascript"
+RELAUNCH_SCRIPT = """
+old=$1 osascript=$2 failed=$3
+shift 3
+tries=0
+while kill -0 "$old" 2>/dev/null && [ "$tries" -lt 300 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+done
+"$@" || exec "$osascript" -e 'on run argv' -e 'display alert "NovaCompte" message (item 1 of argv) as critical' -e 'end run' "$failed"
+"""
+"""Wait for the end of a process (30 s at most), then run a command; tell the user when it fails.
+Arguments: the process, osascript, the message of a failure, then the command."""
 
 
 def broken_install_log() -> Path:
@@ -140,17 +154,23 @@ def must_be_installed_first(path: str = __file__) -> bool:
 
 
 def relaunch(port: int) -> None:
-    """Start a new NovaCompte that takes over on port; raise OSError or SubprocessError when it cannot start.
+    """Have a new NovaCompte take over on port as soon as this process ends; raise OSError when nothing can start.
 
-    macOS opens the application (-n: although this one still runs), so the new process depends on
-    nothing of this one. From the source code, the same Python runs this file.
+    macOS opens the application, so the new process depends on nothing of this one. A small helper
+    waits for the end of this process first: with both alive, the Dock counts two applications and
+    keeps two icons. It also tells the user when macOS refuses to open the new one, as this process
+    is gone by then. -n: an old process that takes too long to end must not be brought forward
+    instead. From the source code, which has no icon of its own, the same Python runs this file.
     """
     arguments = ["--restarted", "--port", str(port)]
     bundle = bundle_path()
     if bundle is None:
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), *arguments], cwd=ROOT, start_new_session=True)
         return
-    subprocess.run(["/usr/bin/open", "-n", str(bundle), "--args", *arguments], check=True, capture_output=True, timeout=60)
+    subprocess.Popen(
+        ["/bin/sh", "-c", RELAUNCH_SCRIPT, "sh", str(os.getpid()), OSASCRIPT, common._with_log(common.RESTART_FAILED_MESSAGE),
+         OPEN, "-n", str(bundle), "--args", *arguments],
+        cwd="/", start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 # --- The life of NovaCompte -------------------------------------------------------------------
@@ -280,7 +300,7 @@ class _Run:
         instance.release()
         try:
             relaunch(self.port)
-        except (OSError, subprocess.SubprocessError):
+        except OSError:
             logger.exception("The new NovaCompte could not start")
             self._tell(common._with_log(common.RESTART_FAILED_MESSAGE))
             return 1
