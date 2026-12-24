@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from tests.e2e import js_coverage
-from tests.e2e.conftest import DESKTOP, PASSWORD, open_tab
+from tests.e2e.conftest import DESKTOP, PASSWORD, open_tab, settled
 from tests.e2e.test_e2e_first_launch import (
     NEW_PASSWORD,
     SCREEN,
@@ -431,6 +431,7 @@ def test_data_folder_is_moved_then_the_old_one_deleted(own):
 
     own.options()
     page.locator("#security-datadir-old-path", has_text=str(own.data)).wait_for()
+    settled(page)  # the page came back on this tab: the card is filled twice, and the second time clears the box
     delete = page.locator("#security-datadir-old-delete")
     assert delete.is_disabled()
     page.check("#security-datadir-old-check")

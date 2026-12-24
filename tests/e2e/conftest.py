@@ -146,11 +146,20 @@ def _wait_until_up(url: str, process: subprocess.Popen, log: Path) -> None:
 def browser():
     """Installed Edge when present (nothing to download), else the Chromium of Playwright.
 
+    NEWMONEY_E2E_BROWSER=webkit runs the screens with the engine of Safari, close to the window of the
+    Mac application (after: playwright install webkit). No other browser is then tried.
+
     Package scope, not session: sync Playwright keeps an asyncio loop running in the main thread
     while it is open, and the tests after this folder call asyncio.run(), which refuses to start
     inside a running loop. Closing it at the end of tests/e2e lets them run in the same pytest.
     """
     with playwright_api.sync_playwright() as playwright:
+        chosen = os.environ.get("NEWMONEY_E2E_BROWSER")
+        if chosen:
+            launched = getattr(playwright, chosen).launch()
+            yield launched
+            launched.close()
+            return
         for options in ({"channel": "msedge"}, {}):
             try:
                 launched = playwright.chromium.launch(**options)
@@ -190,7 +199,10 @@ def page(browser, server, allow_console_errors):
     context.close()
     # Resource errors of expected 4xx answers are logged by the browser as console errors too.
     real = [problem for problem in problems
-            if not (problem.startswith("console: Failed to load resource") and "status of 4" in problem)]
+            if not (problem.startswith("console: Failed to load resource") and "status of 4" in problem)
+            # The engine of Safari calls a request cut by a reload an access control error.
+            and not (os.environ.get("NEWMONEY_E2E_BROWSER") == "webkit"
+                     and server["url"].split("//")[1] in problem and problem.endswith("due to access control checks."))]
     assert not real, "\n".join(real)
 
 

@@ -36,6 +36,10 @@ Liste des composants de tiers livrés avec NovaCompte, avec la licence de chacun
 | pydantic | 2.13.4 | MIT | METADATA License-Expression + licenses/LICENSE |
 | pydantic-core | 2.46.4 | MIT | METADATA License-Expression + licenses/LICENSE |
 | pyjwt | 2.15.1 | MIT | METADATA License-Expression + licenses/LICENSE |
+| pyobjc-core | 13.1 | MIT | macOS only, absent from the Windows venv: METADATA License MIT of the 13.1 wheel |
+| pyobjc-framework-cocoa | 13.1 | MIT | macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt of the 13.1 wheel |
+| pyobjc-framework-quartz | 13.1 | MIT | macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt of the 13.1 wheel |
+| pyobjc-framework-webkit | 13.1 | MIT | macOS only, absent from the Windows venv: METADATA License MIT + licenses/LICENSE.txt of the 13.1 wheel |
 | pystray | 0.19.5 | LGPL-3.0-or-later | METADATA License LGPLv3 + COPYING.LGPL + header of pystray/__init__.py (version 3 or any later version) |
 | python-dotenv | 1.2.2 | BSD-3-Clause | METADATA License + licenses/LICENSE |
 | python-multipart | 0.0.32 | Apache-2.0 | METADATA License-Expression + licenses/LICENSE.txt |
@@ -55,7 +59,7 @@ Liste des composants de tiers livrés avec NovaCompte, avec la licence de chacun
 | typing-extensions | 4.16.0 | PSF-2.0 | METADATA License-Expression + licenses/LICENSE |
 | typing-inspection | 0.4.2 | MIT | METADATA License-Expression + licenses/LICENSE |
 | uvicorn | 0.32.0 | BSD-3-Clause | METADATA License-Expression + licenses/LICENSE.md |
-| uvloop |  | MIT | Linux only, absent from the Windows venv: package page of the project (version 0.24.0 read, license MIT, classifiers MIT and Apache) |
+| uvloop | 0.24.0 | MIT | Linux and macOS, absent from the Windows venv: package page of the project (license MIT, classifiers MIT and Apache) |
 | watchfiles | 1.2.0 | MIT | METADATA License + licenses/LICENSE |
 | websockets | 16.1 | BSD-3-Clause | METADATA License-Expression + licenses/LICENSE |
 
@@ -112,6 +116,7 @@ Liste des composants de tiers livrés avec NovaCompte, avec la licence de chacun
 | --- | --- | --- | --- |
 | Eclipse Temurin JRE (jlink image of JDK 21) | 21.0.13+9 | GPL-2.0-only WITH Classpath-exception-2.0 | release file and legal/java.base/LICENSE of the JDK (GPL version 2 with Classpath exception), ASSEMBLY_EXCEPTION; separate program started as a child process |
 | Python embeddable package | 3.13.2 | PSF-2.0 | PythonVersion in packaging/build.ps1; LICENSE file of the CPython repository at tag v3.13.2 (read: 'PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2', applies to Python 3.13) |
+| Python for Mac (python-build-standalone) | 3.13.18+20261215 | PSF-2.0 AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND bzip2-1.0.6 | PY_NAME in packaging/mac/build_mac.sh; LICENSE.*.txt and pythonbuild/downloads.json of the project at tag 20261215 (OpenSSL, Expat, libffi, mpdecimal, XZ, bzip2, Zstandard, libuuid; SQLite is in the public domain); texts in packaging/mac/Python-portable-LICENCES.txt |
 
 ## Outils de construction de l'installateur
 

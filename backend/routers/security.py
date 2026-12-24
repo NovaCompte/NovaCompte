@@ -22,7 +22,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
-from backend import app_settings, database, runtime, server_mode
+from backend import app_settings, database, platforms, runtime, server_mode
 from backend.database import get_db_session, require_data_folder
 from backend.models import Setting
 from backend.routers.system import _is_safe_backup_filename
@@ -65,6 +65,7 @@ from backend.security.sqlcipher import WrongKeyError, is_plaintext_sqlite
 from backend.security.state import IDLE_MINUTES_SETTING, security_state
 from backend.services import data_folder, folder_picker, full_export, import_archive
 from backend.services.backup import create_backup, validate_backup_schema
+from backend.services.database_file import refuse_if_held
 from backend.services.errors import NewerDatabaseError, UpdateBackupError
 from backend.services.mny_rebuild import exclusive_database_operation
 
@@ -109,7 +110,6 @@ FOLDER_SAVED_MESSAGE = "Dossier enregistré : relancez NovaCompte"
 """Answer of a folder change outside the launcher (start.bat): the server stops after it."""
 FOLDER_FORGOTTEN_MESSAGE = "Réglage effacé : relancez NovaCompte pour choisir un autre dossier"
 FOLDER_NOT_MISSING_MESSAGE = "Le dossier de données n'est pas introuvable : rien à effacer"
-RELATIVE_FOLDER_MESSAGE = "Indiquez le chemin complet du dossier, par exemple C:\\Users\\vous\\Documents\\NovaCompte"
 SETTINGS_WRITE_FAILED_MESSAGE = "L'enregistrement du dossier choisi a échoué : réessayez"
 NESTED_FOLDERS_MESSAGE = (
     "Le nouveau dossier et le dossier actuel ne doivent pas être l'un dans l'autre : "
@@ -340,6 +340,7 @@ def _convert_plain_database(password: str) -> tuple[bytes, str | None]:
     encrypted_copy = database.DB_PATH.with_name(ENCRYPTED_COPY_NAME)
     security_state.lock()  # make sure no engine holds the plaintext file open (Windows cannot replace it then)
     key = keys.generate_db_key()
+    refuse_if_held(database.DB_PATH)  # a Mac would replace it without a word
     validate_backup_schema(database.DB_PATH, key)  # called for its refusal of a newer database only
     previous_keyfile = None
     keyfile_is_new = False  # until then, a file at keyfile is the old one and must not be removed
@@ -477,19 +478,26 @@ def get_status(request: Request) -> SecurityStatusRead:
     )
 
 
+def _relative_folder_message() -> str:
+    """Ask for a full path, with an example of this system."""
+    example = "/Users/vous/NovaCompte" if platforms.is_mac() else "C:\\Users\\vous\\Documents\\NovaCompte"
+    return f"Indiquez le chemin complet du dossier, par exemple {example}"
+
+
 def _chosen_folder(text: str) -> Path:
     """Return the folder typed by the user; HTTPException(422) unless it is a full path outside the code folder.
 
     One pair of surrounding double quotes is removed (a path pasted from the Explorer). A
     folder inside the code folder is refused: a reinstall would replace it, and the move of
-    the code folder's data would copy a folder into itself.
+    the code folder's data would copy a folder into itself. On a Mac, where it is the usual way
+    of writing it, a leading ~ stands for the user folder.
     """
     text = text.strip()
     if len(text) >= 2 and text.startswith('"') and text.endswith('"'):
         text = text[1:-1].strip()  # "Copier en tant que chemin d'accès" in the Windows Explorer adds quotes
-    path = Path(text)
+    path = Path(text).expanduser() if platforms.is_mac() and text.startswith("~/") else Path(text)
     if not text or not path.is_absolute():
-        raise HTTPException(status_code=422, detail=RELATIVE_FOLDER_MESSAGE)
+        raise HTTPException(status_code=422, detail=_relative_folder_message())
     code_folder = data_folder.legacy_root()
     if data_folder.is_inside(path, code_folder):
         raise HTTPException(
@@ -583,8 +591,8 @@ def choose_data_dir(payload: DataDirRequest, request: Request, background_tasks:
         if security_state.status() != "choose_folder" or app_settings.read_data_dir() is not None:
             raise HTTPException(status_code=409, detail=FOLDER_ALREADY_CHOSEN_MESSAGE)
         path = _chosen_folder(payload.path)
-        if not payload.confirm_network and app_settings.is_network_path(path):
-            return JSONResponse({"detail": data_folder.NETWORK_MESSAGE, "network": True}, status_code=409)
+        if not payload.confirm_network and (warning := app_settings.folder_warning(path)):
+            return JSONResponse({"detail": warning, "network": True}, status_code=409)
         move = payload.migrate_legacy and data_folder.has_legacy_data()
         notice = None
         if data_folder.has_database(path):
@@ -642,8 +650,8 @@ def move_data_dir(payload: DataDirMoveRequest, request: Request, background_task
         source = database.DATA_ROOT
         if data_folder.is_inside(path, source) or data_folder.is_inside(source, path):
             raise HTTPException(status_code=409, detail=NESTED_FOLDERS_MESSAGE)
-        if not payload.confirm_network and app_settings.is_network_path(path):
-            return JSONResponse({"detail": data_folder.NETWORK_MESSAGE, "network": True}, status_code=409)
+        if not payload.confirm_network and (warning := app_settings.folder_warning(path)):
+            return JSONResponse({"detail": warning, "network": True}, status_code=409)
         if (path / "data" / data_folder.DB_FILENAME).exists():
             raise HTTPException(status_code=409, detail=DATABASE_IN_THE_WAY_MESSAGE)
         _prepare(path)
@@ -700,14 +708,14 @@ def delete_old_data_dir(payload: DataDirDeleteRequest, request: Request) -> Data
 
 @router.post("/pick-folder", response_model=FolderPickRead, dependencies=[Depends(refuse_in_server_mode)])
 def pick_folder(payload: FolderPickRequest, request: Request) -> FolderPickRead:
-    """Open the Windows folder dialog on this computer and return the folder picked (None when cancelled).
+    """Open the folder dialog of the system on this computer and return the folder picked (None when cancelled).
 
     The page cannot read a full path from the browser, so the server, which runs on the
     user's computer, shows the dialog itself (backend.services.folder_picker). It only fills
     the field of the page: nothing is saved here, the usual folder routes still check the
     choice. Free (the first-run screen has no session) but refused with 403 from another
     device: the dialog would open on a screen its user cannot see. 409 while a dialog is
-    already open, 501 outside Windows, 500 when the dialog cannot be shown.
+    already open, 501 outside Windows and the Mac application, 500 when the dialog cannot be shown.
     """
     _require_local_client(request, LOCAL_FOLDER_ONLY_MESSAGE)
     try:

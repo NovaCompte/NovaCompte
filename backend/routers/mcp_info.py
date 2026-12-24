@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from sqlmodel import Session
 from starlette.concurrency import run_in_threadpool
 
-from backend import database, server_mode
+from backend import database, platforms, server_mode
 from backend.mcp.desktop_extension import (
     BUNDLED_FOLDER,
     EXTENSION_FILENAME,
@@ -56,12 +56,15 @@ def _page_mcp_url(request: Request) -> str:
 
 
 def show_in_file_explorer(path: Path) -> bool:
-    """Open the Windows file explorer on the folder of path with the file selected.
+    """Open the file explorer (on a Mac, the Finder) on the folder of path with the file selected.
 
-    Returns False on another system (nothing is opened). The command line is a single string:
+    Returns False on another system (nothing is opened). On Windows the command line is a single string:
     explorer.exe parses "/select," itself and needs the path quoted after the comma, which the
     list form of subprocess would not produce. Its exit code means nothing, so it is not awaited.
     """
+    if platforms.is_mac():
+        subprocess.Popen(["/usr/bin/open", "-R", str(path)])
+        return True
     if sys.platform != "win32":
         return False
     subprocess.Popen(f'explorer /select,"{path}"')

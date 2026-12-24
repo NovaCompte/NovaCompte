@@ -102,11 +102,13 @@ def test_an_encrypted_copy_is_given_back_as_the_original_file(page, server, tmp_
     account = new_account(server)
     source = qif(tmp_path, ("02/06/26", "-12.00", "E2E COPIE CHIFFREE"))
     original = source.read_bytes()
+    imports = server["log"].parent / "data" / "imports"
+    before = set(imports.glob("*_releve.qif.enc"))
     analyze(page, account, source)
     page.click("#import-commit-button")
     page.wait_for_selector("#import-show-imported")
-    (copy,) = [path for path in (server["log"].parent / "data" / "imports").glob("*_releve.qif.enc")
-               if path.read_bytes().startswith(b"NovaCompte-import-v1")][-1:]
+    (copy,) = set(imports.glob("*_releve.qif.enc")) - before
+    assert copy.read_bytes().startswith(b"NovaCompte-import-v1")
 
     with page.expect_download() as download:
         with page.expect_file_chooser() as chooser:

@@ -16,12 +16,16 @@ import sys
 import time
 from pathlib import Path
 
+from backend import platforms
+
 SERVER_NAME = "newmoney"
 TIMEOUT_SECONDS = 30
 """Longest wait for one connection (remove then add) or one removal."""
 REMOVE_TIMEOUT_SECONDS = 10
 MIN_ADD_TIMEOUT_SECONDS = 1
 MAX_DETAIL_LENGTH = 300
+MAC_TOOL_FOLDERS = (Path("/opt/homebrew/bin"), Path("/usr/local/bin"))
+"""Where Homebrew and npm put their commands on a Mac: outside the PATH of an application started from the Dock."""
 CLI_MISSING_MESSAGE = (
     "Claude Code est introuvable sur cet ordinateur : lancez vous-même la commande ci-dessous "
     "dans un terminal."
@@ -33,16 +37,31 @@ def find_claude() -> Path | None:
 
     Looked for on the PATH first, then where the native installer puts it (~/.local/bin) and
     where npm puts it (%APPDATA%\\npm): NovaCompte is often started from a shortcut whose PATH
-    does not hold the user's additions.
+    does not hold the user's additions. The same goes for an application started from the Dock of
+    a Mac, where Homebrew and npm have their own folders (MAC_TOOL_FOLDERS).
     """
     found = shutil.which("claude")
     if found:
         return Path(found)
+    if platforms.is_mac():
+        candidates = [folder / "claude" for folder in (Path.home() / ".local" / "bin", *MAC_TOOL_FOLDERS)]
+        return next((path for path in candidates if path.is_file()), None)
     candidates = [Path.home() / ".local" / "bin" / "claude.exe"]
     appdata = os.environ.get("APPDATA")
     if appdata:
         candidates.append(Path(appdata) / "npm" / "claude.cmd")
     return next((path for path in candidates if path.is_file()), None)
+
+
+def _environment() -> dict[str, str] | None:
+    """Return the environment of the CLI: on a Mac, the PATH gains MAC_TOOL_FOLDERS; None elsewhere (inherited).
+
+    The npm version of Claude Code is a script that starts "node", in one of those folders too.
+    """
+    if not platforms.is_mac():
+        return None
+    folders = [os.environ.get("PATH", ""), *map(str, MAC_TOOL_FOLDERS)]
+    return {**os.environ, "PATH": os.pathsep.join(folder for folder in folders if folder)}
 
 
 def _kill_tree(process: subprocess.Popen) -> None:
@@ -90,6 +109,7 @@ def _run(cli: Path, *args: str, timeout: float = TIMEOUT_SECONDS) -> tuple[bool,
             encoding="utf-8",
             errors="replace",
             creationflags=flags,
+            env=_environment(),
         )
     except OSError as error:
         return False, f"Claude Code n'a pas pu être lancé : {error}"

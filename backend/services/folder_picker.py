@@ -1,10 +1,11 @@
-"""Native Windows "Rechercher un dossier" dialog, opened by the server for the page.
+"""Native folder dialog, opened by the server for the page.
 
 A web page never learns the full path of a folder the user picks (the browser hides it), and
 the data folder setting needs that full path. NovaCompte's server runs on the user's own
 computer, so it opens the dialog itself and hands the chosen path back to the page.
 
-SHBrowseForFolderW (shell32) is called through ctypes: the embeddable Python of the
+On a Mac the dialog belongs to the window of NovaCompte: the launcher hands it over with
+set_native_picker. On Windows SHBrowseForFolderW (shell32) is called through ctypes: the embeddable Python of the
 installation has no tkinter, and this dialog needs nothing beyond the standard library.
 BIF_NEWDIALOGSTYLE gives the resizable dialog with a "Nouveau dossier" button and needs OLE
 initialised in single-threaded mode, hence a thread of its own for every dialog. The dialog
@@ -20,6 +21,7 @@ import sys
 import threading
 from ctypes import wintypes
 from pathlib import Path
+from typing import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +45,20 @@ class PickerBusyError(RuntimeError):
 
 
 class PickerUnavailableError(RuntimeError):
-    """The dialog cannot be shown on this system (not Windows)."""
+    """The dialog cannot be shown on this system (neither Windows nor the Mac application)."""
+
+
+_native_picker: Callable[[str | None], str | None] | None = None
+
+
+def set_native_picker(pick: Callable[[str | None], str | None] | None) -> None:
+    """Give the function that shows the dialog of the Mac application (None: no more dialog).
+
+    It takes the starting folder, or None, and blocks until the user answers; it returns the full
+    path, or None when cancelled. It is called on a thread of its own, never on the main one.
+    """
+    global _native_picker
+    _native_picker = pick
 
 
 def _browse(initial: str | None) -> str | None:
@@ -136,10 +151,13 @@ def pick_folder(initial: str | None = None) -> str | None:
     """Show the dialog, starting at initial (or its closest existing parent); return the full path or None.
 
     Blocks until the user closes the dialog. Raises PickerBusyError when a dialog is already
-    open and PickerUnavailableError outside Windows.
+    open and PickerUnavailableError outside Windows and the Mac application.
     """
-    if sys.platform != "win32":
-        raise PickerUnavailableError("folder dialog only on Windows")
+    show = _native_picker
+    if show is None:
+        if sys.platform != "win32":
+            raise PickerUnavailableError("folder dialog only on Windows and in the Mac application")
+        show = _browse
     if not _busy.acquire(blocking=False):
         raise PickerBusyError("a folder dialog is already open")
     try:
@@ -147,7 +165,7 @@ def pick_folder(initial: str | None = None) -> str | None:
 
         def run() -> None:
             try:
-                outcome["path"] = _browse(_starting_folder(initial))
+                outcome["path"] = show(_starting_folder(initial))
             except Exception as exc:  # reported on the caller's thread
                 outcome["error"] = exc
 

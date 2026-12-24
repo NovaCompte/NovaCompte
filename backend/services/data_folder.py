@@ -11,18 +11,19 @@ originals; the old folder is deleted only on request (delete_old_folder), and on
 holds nothing but what was copied.
 """
 
-import gc
 import hashlib
 import logging
 import os
 import shutil
-import time
+import unicodedata
 import uuid
 from pathlib import Path
 from typing import Callable
 
+from backend import platforms
 from backend.security.convert import list_plaintext_backups
 from backend.security.keys import KEYFILE_NAME
+from backend.services import database_file as database_files
 from backend.services import import_archive
 
 logger = logging.getLogger(__name__)
@@ -50,8 +51,6 @@ IMPORT_CACHE_FOLDER = "data/import_cache"
 MONEY_WORK_PREFIX = "money-"
 """Folders of imports/ where a Money import unpacks its .nmx (normally removed once the import ends)."""
 IN_USE_MESSAGE = "Fermez l'ancien NovaCompte avant de déplacer vos données."
-_IN_USE_ATTEMPTS = 3
-_IN_USE_DELAY_SECONDS = 0.2
 _DIGEST_CHUNK = 1024 * 1024
 
 
@@ -94,27 +93,45 @@ def has_legacy_data() -> bool:
     return has_database(legacy_root())
 
 
+def _comparable(path: Path) -> Path:
+    """Write path the one way under which two names of the same folder are equal.
+
+    Windows ignores the case of the letters. So does a Mac, where an accented letter can also be
+    written in two ways (one character, or a letter and its accent) that name the same file.
+    """
+    text = os.path.normcase(os.path.abspath(path))
+    return Path(unicodedata.normalize("NFC", text).casefold() if platforms.is_mac() else text)
+
+
 def is_inside(path: Path, folder: Path) -> bool:
-    """Tell whether path is folder or lies under it (case-insensitive on Windows, no disk access)."""
-    candidate = Path(os.path.normcase(os.path.abspath(path)))
-    container = Path(os.path.normcase(os.path.abspath(folder)))
+    """Tell whether path is folder or lies under it (case-insensitive on Windows and on a Mac, no disk access)."""
+    candidate = _comparable(path)
+    container = _comparable(folder)
     return candidate == container or container in candidate.parents
 
 
 def same_folder(first: Path, second: Path) -> bool:
-    """Tell whether first and second name the same folder (case-insensitive on Windows, no disk access)."""
+    """Tell whether first and second name the same folder (case-insensitive on Windows and on a Mac, no disk access)."""
     return is_inside(first, second) and is_inside(second, first)
+
+
+def is_empty_folder(folder: Path) -> bool:
+    """Tell whether folder holds nothing, the file the Finder of a Mac adds aside; OSError when it cannot be listed."""
+    return all(platforms.is_finder_file(entry.name) and entry.is_file() for entry in folder.iterdir())
 
 
 def prepare_folder(path: Path) -> None:
     """Create the data, backups, imports and logs folders of path and check that it is writable.
 
+    On a Mac these four are for their owner only, even when they existed (a folder copied from a PC); path
+    itself keeps the rights it had.
     The check writes a witness file at the top of path, then deletes it. Raises ValueError
     with a French message when a folder cannot be created or the witness cannot be written.
     """
     try:
         for name in FOLDER_LAYOUT:
-            (path / name).mkdir(parents=True, exist_ok=True)
+            platforms.create_folder(path / name)
+            platforms.make_private(path / name)
         witness = path / f".newmoney-write-test-{uuid.uuid4().hex}"
         witness.write_bytes(b"")
         witness.unlink()
@@ -126,12 +143,16 @@ def prepare_folder(path: Path) -> None:
 
 
 def _legacy_files(source: Path) -> list[Path]:
-    """Return every file under the data, backups and imports folders of source, relative to source, sorted."""
+    """Return every file under the data, backups and imports folders of source, relative to source, sorted.
+
+    The files the Finder of a Mac adds are left out: each folder has its own.
+    """
     files = []
     for name in LEGACY_TREES:
         tree = source / name
         if tree.is_dir():
-            files.extend(path.relative_to(source) for path in tree.rglob("*") if path.is_file())
+            files.extend(path.relative_to(source) for path in tree.rglob("*")
+                         if path.is_file() and not platforms.is_finder_file(path.name))
     return sorted(files, key=lambda path: path.as_posix())
 
 
@@ -259,54 +280,16 @@ def _discard_staging(staging: Path) -> None:
         shutil.rmtree(staging)
 
 
-def _open_exclusively(path: Path) -> bool:
-    """Try to open path for reading with no sharing at all; return whether it worked (the handle is closed at once).
-
-    On Windows a CreateFileW call with a share mode of 0 fails with a sharing violation while
-    any other handle on the file is open, whatever its own share mode. Nothing is renamed or
-    written, so a crash during the check cannot affect the file. Elsewhere (tests on another
-    system) the check falls back to a plain open, which always succeeds.
-    """
-    if os.name != "nt":
-        with open(path, "rb"):
-            return True
-    import ctypes
-    from ctypes import wintypes
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    create_file = kernel32.CreateFileW
-    create_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
-                            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
-    create_file.restype = wintypes.HANDLE
-    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-    generic_read, open_existing, file_attribute_normal = 0x80000000, 3, 0x80
-    handle = create_file(str(path), generic_read, 0, None, open_existing, file_attribute_normal, None)
-    if handle is None or handle == wintypes.HANDLE(-1).value:
-        return False
-    kernel32.CloseHandle(handle)
-    return True
-
-
 def _check_not_in_use(database_file: Path) -> None:
     """Raise MigrationError when another program holds database_file open (an older NovaCompte still running).
 
-    The database is opened with no sharing (see _open_exclusively): that fails while another
-    handle is open. The file is never renamed, so a crash or a power cut during the check leaves
-    it untouched. A few attempts run, with the garbage collector in between: a database
-    connection handed back after its engine was disposed only closes its file once collected. A
-    database that does not exist is no concern.
+    The file is never renamed nor written (see backend.services.database_file), so a crash or a
+    power cut during the check leaves it untouched. A database that does not exist is no concern.
     """
-    if not database_file.is_file():
-        return
-    for attempt in range(_IN_USE_ATTEMPTS):
-        if _open_exclusively(database_file):
-            return
-        if attempt + 1 < _IN_USE_ATTEMPTS:
-            gc.collect()
-            time.sleep(_IN_USE_DELAY_SECONDS)
-    raise MigrationError(
-        f"La base {database_file} est ouverte par un autre programme : rien n'a été déplacé. {IN_USE_MESSAGE}"
-    )
+    if database_files.database_held(database_file):
+        raise MigrationError(
+            f"La base {database_file} est ouverte par un autre programme : rien n'a été déplacé. {IN_USE_MESSAGE}"
+        )
 
 
 def _copy_into(source: Path, target: Path, after_copy: Callable[[], None] | None) -> list[Path]:
@@ -478,7 +461,7 @@ def old_folder_problems(old: Path, new: Path) -> list[str]:
     old may hold only what move_root copied into new: every file of its data, backups and
     imports folders must exist in new with the same size and SHA-256, except the database
     and the key file (LIVE_FILES), which the application keeps writing and only have to exist
-    in new. The logs folder is not data and may go. Any other file, and any link or junction,
+    in new. The logs folder is not data and may go, like the files the Finder of a Mac adds. Any other file, and any link or junction,
     is listed, as is a file that is missing or different in new, and a file that is the very
     file of old reached through new (a junction in new): it is no copy at all.
     """
@@ -495,7 +478,7 @@ def old_folder_problems(old: Path, new: Path) -> list[str]:
             relative = here / name
             if _is_link(os.path.join(folder, name)):
                 problems.append(f"{relative.as_posix()} (lien ou jonction)")
-            elif relative.parts[0] == LOGS_FOLDER:
+            elif relative.parts[0] == LOGS_FOLDER or platforms.is_finder_file(name):
                 continue
             elif relative.parts[0] not in LEGACY_TREES:
                 problems.append(relative.as_posix())
@@ -540,6 +523,10 @@ def delete_old_folder(old: Path, new: Path) -> None:
             raise OldFolderNotDeletable(f"L'ancien dossier {old} contient un lien ou une jonction : rien n'a été supprimé.")
         folders.append(Path(folder))
         files.extend(Path(folder) / name for name in file_names)
+    try:
+        database_files.refuse_if_held(old / DB_RELATIVE)
+    except database_files.DatabaseHeld as exc:
+        raise OldFolderNotDeletable(str(exc)) from exc
     stuck = []
     for path in files:
         try:
@@ -588,9 +575,12 @@ def _is_foreign_root_entry(name: str, is_folder: bool) -> bool:
     """Tell whether an entry of an account folder's root is not NovaCompte's own.
 
     Only the folders of FOLDER_LAYOUT and the staging folder of a move belong there: a file,
-    even one named like a layout folder, is foreign. Shared by the listing and the deletion walk.
+    even one named like a layout folder, is foreign, except the one the Finder of a Mac adds to
+    every folder. Shared by the listing and the deletion walk.
     """
-    return not is_folder or name not in (*FOLDER_LAYOUT, STAGING_NAME)
+    if not is_folder:
+        return not platforms.is_finder_file(name)
+    return name not in (*FOLDER_LAYOUT, STAGING_NAME)
 
 
 def _listing_failed(error: OSError) -> None:
@@ -690,6 +680,10 @@ def delete_folder_forever(folder: Path, others: list[Path]) -> None:
         files.extend(Path(current) / name for name in file_names)
     database_file = folder / DB_RELATIVE
     if database_file in files:
+        try:
+            database_files.refuse_if_held(database_file)
+        except database_files.DatabaseHeld as exc:
+            raise FolderNotDeletable(str(exc)) from exc
         try:
             database_file.unlink()
         except OSError:

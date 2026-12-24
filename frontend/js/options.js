@@ -29,6 +29,8 @@ const MCP_TOKEN_PLACEHOLDER = "<votre-jeton>";
 const MCP_EXTENSION_URL = "/mcp/extension.mcpb";
 /** Where the browser saves the downloaded extension, as PowerShell writes it. */
 const MCP_EXTENSION_DOWNLOADED = "$env:USERPROFILE\\Downloads\\newmoney.mcpb";
+/** The same for the Terminal of a Mac. */
+const MCP_EXTENSION_DOWNLOADED_MAC = "$HOME/Downloads/newmoney.mcpb";
 
 const CLAUDE_CODE = "claude_code";
 const CLAUDE_DESKTOP = "claude_desktop";
@@ -382,10 +384,15 @@ function downloadDesktopExtension() {
  * double-click only opens the Windows "Open with" dialog; its `claude-desktop.exe` alias takes
  * the file as an argument instead.
  * @param {string|null} path the file on this computer, or null for the downloaded copy
+ *   On a Mac the command is one of the Terminal, `open -a Claude`, not tried on a real Mac yet.
  * @returns {string} single quotes around a known path (nothing is expanded inside them, a
  *   quote is doubled); double quotes for the Downloads folder so $env:USERPROFILE expands
  */
 function desktopInstallCommand(path) {
+    if (window.platform.is("mac")) {
+        const file = path ? `'${path.replace(/'/g, "'\\''")}'` : `"${MCP_EXTENSION_DOWNLOADED_MAC}"`;
+        return `open -a Claude ${file}`;
+    }
     const target = path ? `'${path.replace(/'/g, "''")}'` : `"${MCP_EXTENSION_DOWNLOADED}"`;
     return `claude-desktop.exe ${target}`;
 }
@@ -892,6 +899,7 @@ function initOptionsTab() {
     document.getElementById("mcp-extension-open")?.addEventListener("click", showDesktopExtension);
     document.getElementById("mcp-extension-download")?.addEventListener("click", downloadDesktopExtension);
     setDesktopInstallCommand(null);
+    window.platform.ready.then(() => setDesktopInstallCommand(null)); // a Mac has another command
     document.getElementById("mcp-extension-command-copy")?.addEventListener("click", () => {
         copyText(document.getElementById("mcp-extension-command")?.textContent || "");
     });

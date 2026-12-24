@@ -12,6 +12,10 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 
 ## [3.3.0] - en cours
 
+### Nouveautés
+
+- **NovaCompte pour Mac, en bêta** : une vraie application Mac, avec sa fenêtre, son icône dans le Dock et ses menus, pour les Mac à puce Apple sous macOS 14 ou plus récent. Les comptes d'un PC s'ouvrent sur un Mac et inversement. Elle n'est pas signée : la première ouverture demande un passage par les Réglages Système. Elle est essayée automatiquement sur des Mac de GitHub, pas encore par une personne sur son propre Mac. Voir « Sur un Mac (bêta) » dans le guide (I-287).
+
 ## [3.2.1] - 2026-12-23
 
 Petite version : elle dit clairement ce qui part quand un assistant IA est connecté, et simplifie le ménage des copies non chiffrées. La base ne change pas.

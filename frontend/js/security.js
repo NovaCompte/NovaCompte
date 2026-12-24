@@ -1122,6 +1122,10 @@
             offerReload(submit);
             return;
         }
+        if (notice) {
+            // The Mac application shows it before its window goes away.
+            window.restartNotice = `Vos données sont copiées.${kept}${notice}`;
+        }
         setMessage(message, `Vos données sont copiées.${kept}${notice} NovaCompte redémarre, patientez quelques secondes...`, "ok");
         if ((await waitForRestart(message, !notice)) && notice) {
             setMessage(message, `Vos données sont copiées.${kept}${notice} NovaCompte a redémarré : rechargez la page.`, "ok");

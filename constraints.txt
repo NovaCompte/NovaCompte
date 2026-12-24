@@ -38,6 +38,10 @@ pydantic==2.13.4
 pydantic_core==2.46.4
 PyJWT==2.15.1
 Pygments==2.21.0
+pyobjc-core==13.1 ; sys_platform == "darwin"
+pyobjc-framework-Cocoa==13.1 ; sys_platform == "darwin"
+pyobjc-framework-Quartz==13.1 ; sys_platform == "darwin"
+pyobjc-framework-WebKit==13.1 ; sys_platform == "darwin"
 pystray==0.19.5
 pytest==9.2.0
 python-dotenv==1.2.2

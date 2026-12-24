@@ -23,6 +23,7 @@ from pathlib import Path, PurePosixPath
 from backend.security import keys
 from backend.security.sqlcipher import WrongKeyError, is_plaintext_sqlite
 from backend.services.backup import validate_backup_schema
+from backend.services.database_file import refuse_if_held
 from backend.services.errors import NewerDatabaseError
 from backend.version import get_version
 
@@ -193,10 +194,12 @@ def install_unpacked(workdir: Path, data_root: Path) -> list[str]:
     the old one or the new one. When the key file cannot be replaced (held by an antivirus or
     a sync client), the previous database is put back: a new database next to the old key file
     would open with no password at all. An import file whose name already exists in data_root/imports
-    is kept as it is (same statement re-exported) and not listed.
+    is kept as it is (same statement re-exported) and not listed. DatabaseHeld, with nothing touched,
+    when another program holds the database open on a Mac.
     """
     data_dir = data_root / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
+    refuse_if_held(data_dir / "newmoney.db")
     for name in ("newmoney.db-wal", "newmoney.db-shm", "newmoney.db-journal"):
         (data_dir / name).unlink(missing_ok=True)  # stale side files of the old base must not meet the new one
     database_file = data_dir / "newmoney.db"

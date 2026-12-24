@@ -451,4 +451,6 @@ def test_transactions_page_size_comes_back_from_the_base(page, server):
     page.wait_for_selector("#app-main")
     open_tab(page, "transactions")
     page.wait_for_function("document.getElementById('transactions-page-size')?.value === '200'")
-    page.select_option("#transactions-page-size", "100")
+    # The next tests share the base: leaving before the answer would keep 200 lines for them.
+    with page.expect_response(lambda r: r.url.endswith("/settings/ui.transactions_page_size") and r.request.method == "PUT"):
+        page.select_option("#transactions-page-size", "100")

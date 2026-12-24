@@ -5,6 +5,7 @@ server (see test_e2e_security.start_own).
 """
 
 import time
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -118,7 +119,8 @@ def test_backup_is_named_renamed_and_downloaded(own):
 
     with page.expect_download() as download:
         row.get_by_role("button", name="Télécharger").click()
-    assert download.value.suggested_filename.endswith("__clôture.db")
+    # WebKit gives the accent apart from its letter.
+    assert unicodedata.normalize("NFC", download.value.suggested_filename).endswith("__clôture.db")
 
 
 def test_cleanup_deletes_old_automatic_backups_only(own):

@@ -44,6 +44,7 @@ def test_every_licence_is_allowed():
     assert refused == KNOWN_BLOCKERS
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="the bundled libraries are read in the wheels of Windows")
 def test_check_reports_only_the_known_blockers():
     """Versions, bundled Rust crates and page all match what is installed."""
     problems = third_party.check(third_party.load_inventory(INVENTORY), third_party.load_bundled(third_party.BUNDLED))
@@ -145,3 +146,13 @@ def test_the_shipped_folder_is_compared_with_the_inventory(tmp_path):
     _installed(tmp_path, "surprise", "0.1")
     problems = third_party.compare_site_packages(inventory, tmp_path)
     assert [p.split(":")[0] for p in problems] == ["surprise", "pydantic-core"]
+
+
+def test_a_mac_build_compares_its_own_libraries_only(tmp_path, capsys):
+    """On a Mac the libraries of the Windows venv are not installed: only the folder about to ship counts."""
+    _installed(tmp_path, "pyobjc-core", "13.1")
+    _installed(tmp_path, "uvloop", "0.24.0")
+    assert third_party.main(["--compare", str(tmp_path)]) == 0
+    _installed(tmp_path, "pyobjc-framework-AVKit", "13.1")
+    assert third_party.main(["--compare", str(tmp_path)]) == 1
+    assert "pyobjc-framework-avkit: paquet livré sans entrée" in capsys.readouterr().out

@@ -11,7 +11,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
 import backend.models  # noqa: F401  (registers table metadata on SQLModel.metadata)
-from backend import app_settings
+from backend import app_settings, platforms
 from backend.security import sqlcipher
 from backend.services.errors import NewerDatabaseError
 
@@ -1099,12 +1099,14 @@ def ensure_runtime_dirs() -> None:
     """Create the data, backups, imports and logs folders inside the chosen data folder.
 
     Nothing is created when no folder is chosen, nor when the chosen folder is absent: it is
-    never recreated empty (the lock screen then reports it missing).
+    never recreated empty (the lock screen then reports it missing). On a Mac the four are for
+    their owner only, even in a folder copied from elsewhere.
     """
     if DATA_ROOT is None or data_folder_missing():
         return
     for directory in (DATA_DIR, BACKUPS_DIR, IMPORTS_DIR, LOGS_DIR):
-        directory.mkdir(parents=True, exist_ok=True)
+        platforms.create_folder(directory)
+        platforms.make_private(directory)
 
 
 engine: Engine | None = None

@@ -2,7 +2,7 @@
  * "Parcourir..." button of the data folder fields (first-run screen and Options > Sécurité).
  *
  * A browser never gives a page the full path of a folder, so the button asks the server, which
- * runs on this computer, to open the Windows folder dialog (POST /security/pick-folder). The
+ * runs on this computer, to open the folder dialog of the system (POST /security/pick-folder). The
  * folder picked is written into the field, which stays editable: typing or pasting a path still
  * works, and the usual folder route checks the choice when the form is sent.
  *
@@ -52,7 +52,11 @@
         button.type = "button";
         button.className = "folder-browse";
         button.textContent = BROWSE_LABEL;
-        button.title = "Choisir le dossier dans une fenêtre de Windows";
+        const nameWindow = () => {
+            button.title = `Choisir le dossier dans une fenêtre ${window.platform.is("mac") ? "du Mac" : "de Windows"}`;
+        };
+        nameWindow();
+        window.platform.ready.then(nameWindow); // the first screen may be drawn before the server says it
         button.addEventListener("click", async () => {
             button.disabled = true;
             button.setAttribute("aria-busy", "true");

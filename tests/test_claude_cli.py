@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from backend import platforms
 from backend.security import claude_cli
 
 URL = "http://127.0.0.1:8000/mcp"
@@ -149,6 +150,7 @@ def test_find_claude_prefers_the_path(monkeypatch, tmp_path):
     assert claude_cli.find_claude() == tmp_path / "on-path" / "claude.exe"
 
 
+@pytest.mark.skipif(platforms.is_mac(), reason="the program of Windows; that of a Mac: tests/test_mac_page.py")
 def test_find_claude_falls_back_to_local_bin(monkeypatch, tmp_path):
     local = tmp_path / ".local" / "bin"
     local.mkdir(parents=True)

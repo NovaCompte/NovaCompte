@@ -31,6 +31,16 @@ Au premier lancement, NovaCompte vous demande où ranger vos données (`Document
 
 Désinstaller (Paramètres Windows, Applications) supprime le programme, jamais vos données ni le réglage `%APPDATA%\New Money\settings.json`. Mettre à jour : lancez le nouvel installateur par-dessus. Détails et dépannage dans le [guide utilisateur](guide-utilisateur.md#installer-et-lancer-novacompte).
 
+## Installer sur un Mac (bêta)
+
+Il faut un Mac à puce Apple (M1 ou plus récent) et macOS 14 ou plus récent.
+
+1. Ouvrez `NovaCompte-<version>-mac.dmg` et glissez NovaCompte dans Applications.
+2. Ouvrez-le depuis Applications. macOS refuse la première fois, car le logiciel n'est pas signé.
+3. Allez dans Réglages Système > Confidentialité et sécurité, puis cliquez sur "Ouvrir quand même".
+
+Le dossier proposé pour vos données est `NovaCompte` dans votre dossier personnel. Le bouton rouge cache la fenêtre ; Cmd+Q arrête NovaCompte. Détails dans le [guide utilisateur](guide-utilisateur.md#sur-un-mac-beta).
+
 ## Installer sur un serveur (Docker)
 
 Le même code se livre en image Docker, pour un service permanent derrière un reverse proxy HTTPS (`Dockerfile`, exemple dans `packaging/docker/`). Voir la section « Installer NovaCompte sur un serveur » du [guide utilisateur](guide-utilisateur.md) et le chapitre « Mode serveur » de la [documentation développeur](developpeur.md).
@@ -79,7 +89,7 @@ Depuis la version 2.0.0, la base est chiffrée et un mot de passe est demandé �
 
 ## Où sont les données
 
-Le dossier des données est choisi au premier lancement (`Documents\NovaCompte` par défaut) et se change ensuite dans Options > Sécurité > Emplacement des données. Son chemin est enregistré dans `%APPDATA%\New Money\settings.json` (changer ce fichier de place : variable d'environnement `NEWMONEY_SETTINGS`). Il ne peut pas être à l'intérieur du dossier du programme.
+Le dossier des données est choisi au premier lancement (`Documents\NovaCompte` par défaut) et se change ensuite dans Options > Sécurité > Emplacement des données. Son chemin est enregistré dans `%APPDATA%\New Money\settings.json` (sur un Mac : `NovaCompte` dans le dossier personnel, et `~/Library/Application Support/NovaCompte/settings.json` ; changer ce fichier de place : variable d'environnement `NEWMONEY_SETTINGS`). Il ne peut pas être à l'intérieur du dossier du programme.
 
 | Dans le dossier des données | Contenu |
 | --- | --- |

@@ -29,6 +29,8 @@ would put back the stale copy, losing the other change (a replaced token survivi
 import json
 import logging
 import os
+import re
+import subprocess
 import threading
 import uuid
 from contextlib import contextmanager
@@ -36,7 +38,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from backend import server_mode
+from backend import platforms, server_mode
 from backend.app_name import APP_NAME, FORMER_NAME
 from backend.services import data_folder
 
@@ -50,6 +52,14 @@ FOLDER_NAME_MAX = 60
 
 _FOLDERID_DOCUMENTS = "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"
 _DRIVE_REMOTE = 4
+_MAC_NETWORK_VOLUMES = {"smbfs", "nfs", "afpfs", "webdav", "ftp"}
+_MAC_MOUNT = re.compile(r"^.*? on (?P<point>/.*) \((?P<type>\w+)[^()]*\)$", re.MULTILINE)
+"""One line of /sbin/mount: "<source> on <mount point> (<type>, <options>)"."""
+_MAC_SYNCED_PLACES = ("Library/Mobile Documents", "Library/CloudStorage", "Desktop", "Documents", "Dropbox")
+SYNCED_MESSAGE = (
+    "Ce dossier peut être envoyé dans un service en ligne (iCloud, OneDrive, Dropbox...), qui peut abîmer la base "
+    "ou la retirer du disque. Préférez un dossier de ce Mac, par exemple NovaCompte dans votre dossier personnel."
+)
 FROM_V1 = "from_v1"
 """Key of a folder entry created by the version 1 migration (see the module docstring)."""
 
@@ -79,10 +89,15 @@ class Folder:
 
 
 def settings_path() -> Path:
-    """Return the settings file: NEWMONEY_SETTINGS when set, else %APPDATA%\\New Money\\settings.json."""
+    """Return the settings file: NEWMONEY_SETTINGS when set, else %APPDATA%\\New Money\\settings.json.
+
+    On a Mac, where no version ever used the former name: ~/Library/Application Support/NovaCompte.
+    """
     override = os.environ.get(SETTINGS_ENV)
     if override:
         return Path(override)
+    if platforms.is_mac():
+        return Path.home() / "Library" / "Application Support" / APP_NAME / "settings.json"
     appdata = os.environ.get("APPDATA")
     base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
     return base / SETTINGS_FOLDER_NAME / "settings.json"
@@ -96,7 +111,7 @@ def _write_settings(content: dict) -> None:
     holds the settings file when needed.
     """
     target = settings_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
+    platforms.create_folder(target.parent)
     payload = json.dumps(content, ensure_ascii=False, indent=2)
     temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
     try:
@@ -646,7 +661,10 @@ def default_data_dir() -> Path:
     A base left in the folder suggested under the former name is suggested again (new computer,
     settings file lost): proposing an empty folder next to it would look like lost accounts.
     Falls back to ~/Documents only when the Windows call fails.
+    On a Mac: "NovaCompte" in the user folder, because iCloud may take the Documents folder away.
     """
+    if platforms.is_mac():
+        return Path.home() / APP_NAME
     documents = _documents_folder() or Path.home() / "Documents"
     current, former = documents / APP_NAME, documents / FORMER_NAME
     if not current.exists() and (former / "data" / "newmoney.db").is_file():
@@ -654,8 +672,52 @@ def default_data_dir() -> Path:
     return current
 
 
+def _mac_mounts() -> str:
+    """Return what /sbin/mount says of the volumes of this Mac; empty when it cannot answer."""
+    try:
+        return subprocess.run(["/sbin/mount"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              errors="replace", timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        logger.warning("The volumes of this Mac could not be listed", exc_info=True)
+        return ""
+
+
+def _mac_volume_type(path: Path) -> str | None:
+    """Return the type (apfs, smbfs...) of the volume that holds path: the longest mount point around it."""
+    best, kind = 0, None
+    for match in _MAC_MOUNT.finditer(_mac_mounts()):
+        point = Path(match["point"])
+        if len(point.parts) > best and data_folder.is_inside(path, point):
+            best, kind = len(point.parts), match["type"]
+    return kind
+
+
+def is_synced_path(path: Path) -> bool:
+    """Tell whether, on a Mac, path is where iCloud, OneDrive or Dropbox may take the files.
+
+    macOS does not say whether iCloud takes the Desktop and the Documents: they count as taken.
+    The real folder is looked at too: ~/OneDrive is a link to Library/CloudStorage.
+    """
+    if not platforms.is_mac():
+        return False
+    home = Path.home()
+    places = [home / place for place in _MAC_SYNCED_PLACES]
+    return any(data_folder.is_inside(candidate, place) for candidate in (path, path.resolve()) for place in places)
+
+
+def folder_warning(path: Path) -> str | None:
+    """Return the French warning to confirm before putting accounts in path (network share, online service), or None."""
+    if is_network_path(path):
+        return data_folder.NETWORK_MESSAGE
+    if is_synced_path(path):
+        return SYNCED_MESSAGE
+    return None
+
+
 def is_network_path(path: Path) -> bool:
-    """Tell whether path is on a network share: a UNC name, or a drive letter that Windows reports as remote."""
+    """Tell whether path is on a network share: a UNC name, a drive letter that Windows reports as remote, or a network volume of a Mac."""
+    if platforms.is_mac():
+        return _mac_volume_type(path) in _MAC_NETWORK_VOLUMES
     text = str(path)
     if text.startswith(("\\\\?\\UNC\\", "//?/UNC/")):
         return True

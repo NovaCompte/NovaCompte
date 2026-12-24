@@ -156,7 +156,9 @@ def test_merging_moves_operations_and_rules_to_the_chosen_category(page, server,
     merge.click()
     dialog.get_by_role("combobox").click()
     dialog.get_by_role("combobox").fill(target["name"])
-    page.locator("#combo-popup [role=option]", has_text=target["name"]).click()
+    options = page.locator("#combo-popup [role=option]")
+    expect(options).to_have_count(1)  # the list is drawn again at each letter: wait for the last time
+    options.filter(has_text=target["name"]).click()
     dialog.get_by_role("button", name="Fusionner").click()
 
     expect(row_of(page, source["id"])).to_have_count(0)

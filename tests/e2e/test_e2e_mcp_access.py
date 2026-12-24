@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.e2e.conftest import open_tab, toast
+from tests.e2e.conftest import open_tab
 
 CLIENTS = ("claude_desktop", "claude_code", "other_assistant")
 
@@ -68,7 +68,8 @@ def test_connection_test_says_why_it_fails_and_when_it_works(page, mcp, allow_co
 
 def test_other_assistant_token_formats_and_deletion(page, mcp):
     """Every format carries the token just created; deleting it asks first and removes it from the text."""
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    chromium = page.context.browser.browser_type.name == "chromium"  # WebKit has no permission to write
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"] if chromium else ["clipboard-read"])
     open_tab(page, "options")
     delete = page.locator("#mcp-other-token-delete")
     assert not delete.is_visible()
@@ -81,7 +82,7 @@ def test_other_assistant_token_formats_and_deletion(page, mcp):
     page.check("input[name=mcp-other-format][value=vscode]")
     assert '"servers"' in config.inner_text() and token in config.inner_text()
     page.click("#mcp-other-copy")
-    assert "Copié" in toast(page)
+    page.locator("#app-toast.show", has_text="Copié").wait_for()  # the message of the creation may still show
     copied = json.loads(page.evaluate("navigator.clipboard.readText()"))
     assert copied["servers"]["newmoney"]["headers"]["Authorization"] == f"Bearer {token}"
     page.check("input[name=mcp-other-format][value=manual]")

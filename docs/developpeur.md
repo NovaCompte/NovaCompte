@@ -701,6 +701,41 @@ Routes : `GET /imports/money/available` rend `{available, java, running}` (base 
 - Un test qui ouvre le lanceur ou la route de choix du dossier doit passer par les fixtures de `tests/conftest.py` (réglages et dossier du code isolés).
 - Le Python embarqué ne contient pas la bibliothèque `MSVCP140.dll` : `greenlet` (optionnel pour SQLAlchemy, non utilisé) peut ne pas s'importer sur un PC sans le runtime Visual C++ ; SQLAlchemy intercepte l'erreur et l'application n'utilise pas SQLAlchemy asynchrone ; cela n'a pas été essayé sur un tel PC.
 
+## Distribution Mac
+
+NovaCompte pour Mac est une application `.app` dans une image disque, pour Apple silicon et macOS 14 ou plus récent. Le fonctionnement du lanceur est dans [Architecture](architecture.md#lanceur-mac).
+
+| Fichier | Rôle |
+| --- | --- |
+| `launcher/mac_launcher.py` | Verrou, port, serveur, redémarrage, arrêt. |
+| `launcher/mac_window.py` | Fenêtre, page, téléchargements, impression, questions, Dock. |
+| `launcher/mac_menus.py` | Barre de menus. Sans le menu Édition, Cmd+C et Cmd+V ne font rien. |
+| `launcher/mac_navigation.py` | Adresses permises dans la fenêtre ; sans dépendance au Mac, testé partout. |
+| `packaging/mac/starter.c` | Démarreur : Python tourne dans son processus, et le Mac affiche « NovaCompte ». |
+| `packaging/mac/build_mac.sh` | Construction, depuis un commit, mêmes règles que `build.ps1`. |
+| `packaging/mac/check_app.py` | Utilise l'application construite comme une personne : ouverture, base, arrêt. |
+
+### Construire sur un Mac
+
+Il faut un Mac, `JAVA_HOME` sur un Temurin 21 et un Python avec les bibliothèques de `requirements.txt` :
+
+```bash
+packaging/mac/build_mac.sh HEAD /chemin/d/un/dossier/vide
+```
+
+Sans Mac : GitHub, Actions, « Mac », Run workflow (`.github/workflows/mac.yml`), avec le numéro de version pour une bêta (vide : celui de `VERSION`). L'image disque est dans les fichiers du passage, 7 jours. Rien n'est publié. GitHub abandonne une tâche qui attend un Mac depuis 15 minutes : relancez celle-là seule.
+
+### Pièges du Mac
+
+- **Tout ce qui touche la fenêtre se fait sur le thread principal** : `mac_window.run_on_main`. Un appel depuis un autre thread plante le processus.
+- Une exception qui sort d'un appel de macOS arrête l'application : chaque méthode appelée par macOS passe par `_protected`.
+- Une réponse attendue par macOS (`decisionHandler`) se donne une fois et une seule : `_Once`.
+- Ne jamais ouvrir puis fermer le fichier de la base dans le processus qui l'utilise : sur Mac, cela lâche les verrous de SQLite.
+- `time.monotonic` s'arrête pendant la veille : pour un délai de sécurité, prendre `backend/security/clock.py`.
+- Rien ne s'écrit dans `NovaCompte.app` après la construction : sa signature deviendrait fausse et macOS refuserait de l'ouvrir.
+- Un test de système utilise `platforms.is_mac()`, pas `os.name` : le serveur Docker est sous Linux.
+- Un nom de fichier accentué a deux écritures possibles : comparer après `unicodedata.normalize`.
+
 ## Publication du code source
 
 ### Licences
@@ -838,7 +873,7 @@ Enfin, poser le repère local du serveur : `git tag -f -a deploye/serveur -m "<v
 1. construit la base de démonstration (`scripts/make_demo.py` : foyer inventé, deux ans d'opérations, règles, états) et la restaure dans un dossier temporaire par la route du premier lancement ;
 2. y ajoute des titres inventés par l'API (`tests/e2e/seed.py` : PEA et compte-titres, actions, ETF, fonds au coût inconnu, obligation cotée en %, fonds en euros, dividendes, vente partielle, titre vendu en entier) ;
 3. lance `tests/e2e/serve_offline.py`, le serveur coupé d'internet : `market_data` y répond avec les réponses enregistrées de `tests/fixtures/market` (Yahoo, Euronext), donc les mêmes résultats à chaque passage, et `bank_api` avec un Enable Banking simulé (`fake_enable_banking` : application, banques, comptes et opérations inventés) ;
-4. ouvre Edge s'il est installé (rien à télécharger), sinon le Chromium de Playwright (`python -m playwright install chromium`).
+4. ouvre Edge s'il est installé (rien à télécharger), sinon le Chromium de Playwright (`python -m playwright install chromium`). `NEWMONEY_E2E_BROWSER=webkit` prend à la place le moteur de Safari, celui de la fenêtre du Mac (`python -m playwright install webkit`).
 
 Chaque test a son propre contexte de navigateur, déjà déverrouillé. Il échoue sur toute erreur JavaScript, toute erreur écrite dans la console et toute réponse 500 ou plus du serveur ; un test qui attend une erreur du serveur la déclare avec la fixture `allow_console_errors`. Les tests qui saisissent des données travaillent sur un compte neuf (`fresh_account`) et sur des titres qu'aucun autre test ne crée : l'ordre des tests ne change rien. Un test qui verrouille NovaCompte repasse la nouvelle session aux suivants.
 

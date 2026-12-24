@@ -76,6 +76,20 @@ def test_stops_after_three_minutes_without_a_signal(lifecycle, clock):
     assert lifecycle.should_stop() is True
 
 
+def test_nothing_stops_by_itself_once_asked_to_stay_open(lifecycle, clock):
+    """Mac application: its window belongs to the process, only the user ends it."""
+    lifecycle.stay_open()
+    clock.advance(600)
+    assert lifecycle.should_stop() is False
+    lifecycle.note_heartbeat("page")
+    lifecycle.note_closing("page")
+    clock.advance(600)
+    assert lifecycle.should_stop() is False and lifecycle.take_close_prompt() is False
+    lifecycle.reset()
+    clock.advance(600)
+    assert lifecycle.should_stop() is True
+
+
 def test_a_heartbeat_restarts_the_three_minute_wait(lifecycle, clock):
     """Each heartbeat pushes the 3 minute stop back."""
     clock.advance(170)

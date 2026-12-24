@@ -248,6 +248,20 @@ def test_free_port_skips_a_port_another_program_listens_on_for_every_address():
         assert instance.free_port([taken, free]) == free
 
 
+def test_free_port_gives_back_the_port_of_a_server_that_has_just_stopped():
+    """Outside Windows, the connections a server closed keep its port reserved for some thirty seconds.
+
+    A restart must find the same port again, else Claude keeps calling the former one.
+    """
+    with closing(socket.create_server(("127.0.0.1", 0))) as server:  # with the same options as uvicorn
+        port = server.getsockname()[1]
+        with closing(socket.create_connection(("127.0.0.1", port))) as client:
+            accepted, _ = server.accept()
+            accepted.close()  # the server hangs up first, as uvicorn does when it stops
+            assert client.recv(1) == b""
+    assert instance.free_port([port]) == port
+
+
 def test_free_port_raises_when_every_port_is_taken():
     with closing(socket.socket()) as busy:
         busy.bind(("127.0.0.1", 0))

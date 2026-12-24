@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-from backend import app_settings, database
+from backend import app_settings, database, platforms
 from backend.app_settings import Folder, FolderNameError
 from backend.routers.security import (
     BUSY_MESSAGE,
@@ -80,10 +80,6 @@ OTHER_DELETED_BUT_LIST_NOT_UPDATED_MESSAGE = (
     "Le dossier a été supprimé, mais la liste des dossiers n'a pas pu être mise à jour : "
     "retirez-le de la liste."
 )
-PASSWORD_UNCHECKABLE_MESSAGE = (
-    "Le mot de passe de ce dossier ne peut pas être vérifié : son fichier de clés est absent ou illisible. "
-    "Rien n'a été supprimé. Utilisez Retirer de la liste, puis supprimez le dossier vous-même dans l'Explorateur."
-)
 OPEN_FOLDER_LABEL = "dossier ouvert"
 """Name given in an overlap refusal to the folder this process runs on when it is not in the list."""
 FALLBACK_LOG_NAME = "newmoney.log"
@@ -145,6 +141,15 @@ def _clean_name(name: str | None, exclude_id: str | None = None) -> str:
         raise HTTPException(status_code=422, detail=str(exc))
 
 
+def _password_uncheckable_message() -> str:
+    """Say that a folder without its key file must be deleted by hand, with the file manager of this system."""
+    return (
+        "Le mot de passe de ce dossier ne peut pas être vérifié : son fichier de clés est absent ou illisible. "
+        "Rien n'a été supprimé. Utilisez Retirer de la liste, puis supprimez le dossier vous-même dans "
+        + ("le Finder." if platforms.is_mac() else "l'Explorateur.")
+    )
+
+
 def _check_new_folder(path: Path) -> None:
     """Refuse (409, or 422 for an unreadable path) a new folder that holds a base, is not empty or overlaps a listed one.
 
@@ -157,7 +162,7 @@ def _check_new_folder(path: Path) -> None:
         if data_folder.is_inside(path, listed.path) or data_folder.is_inside(listed.path, path):
             raise HTTPException(status_code=409, detail=_nested_message(listed))
     try:
-        if path.exists() and (not path.is_dir() or any(path.iterdir())):
+        if path.exists() and (not path.is_dir() or not data_folder.is_empty_folder(path)):
             raise HTTPException(status_code=409, detail=FOLDER_NOT_EMPTY_MESSAGE)
     except OSError:
         raise HTTPException(status_code=422, detail=UNUSABLE_FOLDER_MESSAGE)
@@ -206,8 +211,8 @@ def create_folder(payload: FolderCreateRequest, request: Request, background_tas
                 return _switch_to(listed, background_tasks)
             # A blank name counts as absent: the page may send its empty field.
             name = _clean_name(payload.name) if payload.name and payload.name.strip() else app_settings.suggest_folder_name(path)
-        if not payload.confirm_network and app_settings.is_network_path(path):
-            return JSONResponse({"detail": data_folder.NETWORK_MESSAGE, "network": True}, status_code=409)
+        if not payload.confirm_network and (warning := app_settings.folder_warning(path)):
+            return JSONResponse({"detail": warning, "network": True}, status_code=409)
         if new:
             _prepare(path)
         try:
@@ -392,7 +397,7 @@ def _confirmation(folder: Folder) -> tuple[str, str | None]:
     folder: "password" when its own key file can be parsed (its password is then checked against
     that file, without opening its base); "name" only when it has no key file and holds no data
     at all (_holds_no_data: never initialised, there is no password to check and nothing to
-    lose); "impossible" with PASSWORD_UNCHECKABLE_MESSAGE otherwise: a key file that cannot be
+    lose); "impossible" with _password_uncheckable_message otherwise: a key file that cannot be
     read or parsed, no key file beside a base, backups, imports or any other data, or a key file
     or data folder whose state cannot be established (an error other than "not found"). A key
     file that exists in any form (even a dangling link) is judged by its content, so that a
@@ -405,12 +410,12 @@ def _confirmation(folder: Folder) -> tuple[str, str | None]:
         if _exists(keyfile):
             if keys.keyfile_is_readable(keyfile):
                 return "password", None
-            return "impossible", PASSWORD_UNCHECKABLE_MESSAGE
+            return "impossible", _password_uncheckable_message()
         if _holds_no_data(folder.path):
             return "name", None
     except OSError:
         logger.warning("The data of the account folder %s could not be looked at", folder.path, exc_info=True)
-    return "impossible", PASSWORD_UNCHECKABLE_MESSAGE
+    return "impossible", _password_uncheckable_message()
 
 
 def _foreign_entries(folder: Folder) -> list[str]:
@@ -528,7 +533,7 @@ def _log_beside_settings() -> None:
     if any(getattr(h, "baseFilename", None) == target for h in logging.getLogger().handlers):
         return
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        platforms.create_folder(folder)
         handler = logging.FileHandler(folder / FALLBACK_LOG_NAME, encoding="utf-8")
     except OSError:
         logger.warning("The log beside the settings file could not be opened", exc_info=True)
@@ -587,7 +592,7 @@ def _delete_other_folder(folder: Folder, payload: FolderDeleteForeverRequest, re
 
     The checks come in this order and nothing is deleted while one fails: 422 the name typed
     again is not exactly the folder's; 409 the folder is missing on disk (it stays listed); then
-    by _confirmation: "impossible" is 409 PASSWORD_UNCHECKABLE_MESSAGE, "password" checks the
+    by _confirmation: "impossible" is 409 _password_uncheckable_message, "password" checks the
     password against that folder's own key file, with the throttle of the unlock (401, 429,
     409 for a key file that cannot prove it), "name" checks nothing more (a folder never
     initialised has no password); 409 for a foreign entry, for a folder that is, or is nested
@@ -595,9 +600,9 @@ def _delete_other_folder(folder: Folder, payload: FolderDeleteForeverRequest, re
     that vanished since. Then its log handlers are released and it is deleted. Unlike the open
     folder, nothing is locked, no request is waited for and nothing restarts: the base in use
     is not touched, and session, engine and data_dir stay as they are. A base held open by
-    another program (another NovaCompte process started on that folder) is not detected here:
-    the deletion relies on Windows refusing to unlink an open file, which delete_folder_forever
-    turns into FolderNotDeletable (409, nothing deleted) since it deletes the base first. A partial deletion is
+    another program (another NovaCompte process started on that folder) is not detected here but in
+    delete_folder_forever, which deletes the base first: Windows refuses to unlink an open file, and
+    on a Mac the function asks before (409 in both cases, nothing deleted). A partial deletion is
     500 naming what is left, the folder staying listed; a list that cannot be written after the
     deletion is 500 OTHER_DELETED_BUT_LIST_NOT_UPDATED_MESSAGE. Success answers restart false.
     """
@@ -609,7 +614,7 @@ def _delete_other_folder(folder: Folder, payload: FolderDeleteForeverRequest, re
         raise HTTPException(status_code=409, detail=refusal)
     if confirmation == "password":
         throttled = _check_password(
-            payload.password, request, _other_keyfile(folder), None, PASSWORD_UNCHECKABLE_MESSAGE
+            payload.password, request, _other_keyfile(folder), None, _password_uncheckable_message()
         )
         if throttled is not None:
             return throttled
