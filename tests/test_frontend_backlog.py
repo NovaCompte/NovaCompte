@@ -30,7 +30,7 @@ def test_proposed_rules_card_has_activate_all_button():
 
 def test_etat_account_list_follows_persons_and_closed_box():
     source = _js("reports.js")
-    assert "function syncAccountChoices(uncheckHidden)" in source
+    assert 'function syncAccountChoices(uncheckHidden, view = "pivot")' in source
     # Each account box carries its owner and closed flag, read by syncAccountChoices.
     assert "personId:" in source and 'closed: a.is_closed ? "1" : "0"' in source
     assert 'pivotEl("pivot-persons").addEventListener("change", () => syncAccountChoices(true))' in source
@@ -228,14 +228,27 @@ def test_import_preview_shows_the_date_notice():
     assert "notice.hidden = !analysis.date_notice;" in imports
 
 
-def test_networth_view_can_include_tracked_accounts():
-    """C-260: the net worth view matches the Tableau de bord unless the box is ticked."""
+def test_networth_view_leaves_the_tracked_accounts_out_unless_asked():
+    """C-260: the net worth view matches the Tableau de bord as long as nothing is chosen."""
     body = _page()
     form = body[body.index('id="networth-form"'):]
     form = form[:form.index("</form>")]
-    assert 'id="networth-include-tracked"' in form
-    assert "checked" not in form
-    assert 'include_tracked: pivotEl("networth-include-tracked").checked' in _js("reports.js")
+    assert '<select id="networth-tracked"' in form
+    assert '<option value="without" selected>Sans</option>' in form
+    assert 'tracked: pivotEl("networth-tracked").value' in _js("reports.js")
+
+
+def test_networth_view_has_the_account_filters_of_the_pivot():
+    """Same lists, in the same order, and the same groupings."""
+    body = _page()
+    networth = body[body.index('id="networth-form"'):]
+    networth = networth[:networth.index("</form>")]
+    pivot = body[body.index('id="pivot-form"'):body.index('id="networth-form"')]
+    lists = ("Comptes", "Personnes", "Types de compte", "Disponibilités")
+    for form in (pivot, networth):
+        places = [form.index(f"<summary>{name} <span") for name in lists]
+        assert places == sorted(places)
+    assert '<option value="account_type">Type de compte</option>' in networth
 
 
 def test_the_categories_export_is_named_with_the_local_day():

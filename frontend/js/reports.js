@@ -210,21 +210,23 @@ function fillFlatChecks(containerId, items) {
 }
 
 /**
- * Show in the Comptes list only the accounts the report can use: the accounts of the ticked
+ * Show in the Comptes list of a view only the accounts it can use: the accounts of the ticked
  * persons, types and availabilities (the server intersects them with the accounts, so an
  * account outside them would give an empty report) and, when "Inclure les comptes clos" is
- * unticked, only open accounts.
+ * unticked, only open accounts (the net worth view always keeps the closed ones: they are part
+ * of its past).
  * A ticked account always stays visible, so no hidden box can filter the report.
  * @param {boolean} uncheckHidden  true after a user change: untick the accounts that leave the
  *   list (then they hide). False when a saved report is loaded, which must not be altered.
+ * @param {"pivot"|"networth"} view  prefix of the ids of its lists
  */
-function syncAccountChoices(uncheckHidden) {
-    const container = pivotEl("pivot-accounts");
+function syncAccountChoices(uncheckHidden, view = "pivot") {
+    const container = pivotEl(`${view}-accounts`);
     if (!container) return;
-    const persons = new Set(checkedValues("pivot-persons"));
-    const types = new Set(checkedValues("pivot-account-types"));
-    const availabilities = new Set(checkedValues("pivot-availabilities"));
-    const includeClosed = pivotEl("pivot-include-closed").checked;
+    const persons = new Set(checkedValues(`${view}-persons`));
+    const types = new Set(checkedValues(`${view}-account-types`));
+    const availabilities = new Set(checkedValues(`${view}-availabilities`));
+    const includeClosed = view === "networth" || pivotEl("pivot-include-closed").checked;
     let shown = 0;
     container.querySelectorAll("label.pivot-check").forEach((wrapper) => {
         const input = wrapper.querySelector('input[type="checkbox"]');
@@ -392,8 +394,13 @@ function availabilityChoices() {
     return choices.concat([{ id: NO_AVAILABILITY, label: "Non renseigné" }]);
 }
 
+/** Name of an account in the lists, saying when it is closed. */
+function accountLabel(account) {
+    return account.name + (account.is_closed ? " (clos)" : "");
+}
+
 /**
- * Load accounts, persons and categories into the filter lists.
+ * Load accounts, persons and categories into the filter lists of both views.
  */
 async function loadFormChoices() {
     const [accounts, persons, categories] = await Promise.all([
@@ -401,32 +408,32 @@ async function loadFormChoices() {
         window.api.listPersons(),
         window.api.listCategories(),
     ]);
-    fillFlatChecks(
-        "pivot-accounts",
-        window.ui.accountsMenuOrder(accounts).map((a) => ({
-            id: a.id,
-            label: a.name + (a.is_closed ? " (clos)" : ""),
-            data: {
-                personId: a.person_id === null ? "" : String(a.person_id),
-                closed: a.is_closed ? "1" : "0",
-                type: accountTypeKey(a),
-                availability: a.availability || NO_AVAILABILITY,
-            },
-        }))
-    );
-    fillFlatChecks(
-        "networth-accounts",
-        window.ui.accountsMenuOrder(accounts).map((a) => ({ id: a.id, label: a.name + (a.is_closed ? " (clos)" : "") }))
-    );
-    fillFlatChecks("pivot-account-types", accountTypeChoices(accounts));
-    fillFlatChecks("pivot-availabilities", availabilityChoices());
-    fillFlatChecks(
-        "pivot-persons",
-        persons.map((p) => ({ id: p.id, label: p.name }))
-    );
+    for (const view of ["pivot", "networth"]) {
+        fillFlatChecks(
+            `${view}-accounts`,
+            window.ui.accountsMenuOrder(accounts).map((a) => ({
+                id: a.id,
+                label: accountLabel(a),
+                data: {
+                    personId: a.person_id === null ? "" : String(a.person_id),
+                    closed: a.is_closed ? "1" : "0",
+                    type: accountTypeKey(a),
+                    availability: a.availability || NO_AVAILABILITY,
+                },
+            }))
+        );
+        fillFlatChecks(`${view}-account-types`, accountTypeChoices(accounts));
+        fillFlatChecks(`${view}-availabilities`, availabilityChoices());
+        fillFlatChecks(
+            `${view}-persons`,
+            persons.map((p) => ({ id: p.id, label: p.name }))
+        );
+    }
     fillCategoryTree("pivot-categories", categories);
     fillCategoryTree("pivot-exclude-categories", categories);
     syncAccountChoices(false);
+    syncAccountChoices(false, "networth");
+    syncNetworthFilters();
 }
 
 /**
@@ -1047,6 +1054,10 @@ let networthShown = null;
 let networthRunCounter = 0;
 // Waits for the last tick when several accounts are chosen in a row.
 let networthAccountsTimer = null;
+// Number of ticked accounts, to follow it with the grouping only when it changes.
+let networthAccountCount = 0;
+/** Lists that choose the accounts of the net worth view, as in the Tableau croisé. */
+const NETWORTH_FILTER_IDS = ["networth-accounts", "networth-persons", "networth-account-types", "networth-availabilities"];
 
 /** Step of the curve (day or month), remembered in the browser and in the base. */
 const NETWORTH_STEP_KEY = "nm.networth.step";
@@ -1287,8 +1298,11 @@ function networthQuery() {
         date_to: pivotEl("networth-date-to").value,
         group_by: pivotEl("networth-group-by").value,
         step: pivotEl("networth-step").value,
-        include_tracked: pivotEl("networth-include-tracked").checked,
         account_ids: checkedIds("networth-accounts"),
+        person_ids: checkedIds("networth-persons"),
+        account_types: checkedValues("networth-account-types"),
+        availabilities: checkedValues("networth-availabilities"),
+        tracked: pivotEl("networth-tracked").value,
     };
 }
 
@@ -1325,6 +1339,25 @@ async function exportNetworthCsv() {
 }
 
 /**
+ * Say how many accounts the curve adds up, with their names in a list that opens.
+ * @param {{name: string, is_closed: boolean}[]} accounts
+ */
+function renderNetworthAccounts(accounts) {
+    const details = pivotEl("networth-counted");
+    const count = accounts.length;
+    details.hidden = false;
+    details.querySelector("summary").textContent =
+        count === 0 ? "Aucun compte compté" : count === 1 ? "1 compte compté" : `${count} comptes comptés`;
+    details.querySelector("ul").replaceChildren(
+        ...(count === 0 ? ["Aucun compte ne correspond à ces choix."] : accounts.map(accountLabel)).map((text) => {
+            const item = document.createElement("li");
+            item.textContent = text;
+            return item;
+        })
+    );
+}
+
+/**
  * Load the net worth series from the form and draw it; stale responses are ignored.
  */
 async function loadNetworth() {
@@ -1344,6 +1377,7 @@ async function loadNetworth() {
         const note = pivotEl("networth-currencies");
         note.textContent = window.ui.currencyNote(result);
         note.hidden = note.textContent === "";
+        renderNetworthAccounts(result.accounts);
         pivotEl("networth-export").disabled = false;
         pivotEl("networth-operations-card").hidden = !days;
         pivotEl("networth-zoom-hint").hidden = !days;
@@ -1380,17 +1414,48 @@ function showEtatsView(view) {
 }
 
 /**
- * Accounts ticked or unticked: one account reads best as a total, several as one curve each;
- * the grouping can still be changed. The ticked accounts are the only ones counted, so the box
- * of the accounts tracked separately has no effect then.
+ * Bring the net worth form in line with its ticked filters: the counts, "Tout effacer", and the
+ * choice of the accounts tracked separately, without effect once a person or an account is
+ * named (the server shows them whatever they are).
  */
-function onNetworthAccountsChanged() {
+function syncNetworthFilters() {
     updateMultiBadges();
-    const count = checkedIds("networth-accounts").length;
-    pivotEl("networth-group-by").value = count > 1 ? "account" : "total";
-    pivotEl("networth-include-tracked").disabled = count > 0;
+    const ticked = NETWORTH_FILTER_IDS.filter((id) => checkedValues(id).length > 0);
+    const tracked = pivotEl("networth-tracked");
+    tracked.disabled = ticked.includes("networth-accounts") || ticked.includes("networth-persons");
+    pivotEl("networth-clear").hidden = ticked.length === 0 && tracked.value === "without";
+    networthAccountCount = checkedIds("networth-accounts").length;
+}
+
+/**
+ * A filter ticked or unticked. When the number of ticked accounts changes, one account reads
+ * best as a total, several as one curve each; the grouping can still be changed, and the other
+ * lists leave it alone, as in the Tableau croisé.
+ * @param {Event} event
+ */
+function onNetworthFiltersChanged(event) {
+    if (event.currentTarget.id !== "networth-accounts") {
+        syncAccountChoices(true, "networth");
+    }
+    const before = networthAccountCount;
+    syncNetworthFilters();
+    if (networthAccountCount !== before) {
+        pivotEl("networth-group-by").value = networthAccountCount > 1 ? "account" : "total";
+    }
     clearTimeout(networthAccountsTimer);
     networthAccountsTimer = setTimeout(loadNetworth, 400);
+}
+
+/** "Tout effacer": back to the user's own accounts, in total. */
+function clearNetworthFilters() {
+    for (const id of NETWORTH_FILTER_IDS) {
+        setChecked(id, []);
+    }
+    pivotEl("networth-tracked").value = "without";
+    pivotEl("networth-group-by").value = "total";
+    syncAccountChoices(false, "networth");
+    syncNetworthFilters();
+    loadNetworth();
 }
 
 /**
@@ -1446,9 +1511,15 @@ function initNetworthView() {
             loadNetworth();
         }
     });
-    pivotEl("networth-include-tracked").addEventListener("change", () => loadNetworth());
+    pivotEl("networth-tracked").addEventListener("change", () => {
+        syncNetworthFilters();
+        loadNetworth();
+    });
+    pivotEl("networth-clear").addEventListener("click", clearNetworthFilters);
     pivotEl("networth-group-by").addEventListener("change", () => loadNetworth());
-    pivotEl("networth-accounts").addEventListener("change", onNetworthAccountsChanged);
+    for (const id of NETWORTH_FILTER_IDS) {
+        pivotEl(id).addEventListener("change", onNetworthFiltersChanged);
+    }
     pivotEl("networth-export").addEventListener("click", (event) =>
         window.ui.busy(event.currentTarget, exportNetworthCsv)
     );

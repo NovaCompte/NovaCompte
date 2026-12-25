@@ -718,8 +718,8 @@ async function exportPivot(params) {
 }
 
 /**
- * Query string of the net worth routes: the missing values are left out, account_ids is
- * repeated once per account.
+ * Query string of the net worth routes: the missing values are left out, a list is repeated
+ * once per value.
  * @param {{date_from: string, date_to: string, account_ids?: number[]}} params
  * @returns {string}
  */
@@ -739,8 +739,9 @@ function netWorthQuery(params) {
 /**
  * Net worth over a period, at each month end or on each day it changes.
  * @param {object} params date_from and date_to (YYYY-MM-DD), step (month or day), group_by (total,
- *     account, person or availability), include_tracked, account_ids
- * @returns {Promise<object>} {series, points, currency, other_currencies}
+ *     account, person, account_type or availability), and the choice of the accounts: account_ids,
+ *     person_ids, account_types, availabilities, tracked (without, with or only)
+ * @returns {Promise<object>} {series, points, accounts, currency, other_currencies}
  */
 async function netWorth(params) {
     return request(`/reports/net-worth?${netWorthQuery(params)}`);

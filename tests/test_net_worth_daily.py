@@ -11,7 +11,7 @@ from backend.main import app
 from backend.models import Account
 from backend.services import accounts_service, net_worth_daily, portfolio_service
 from backend.services.errors import ValidationError
-from backend.services.net_worth import net_worth_series
+from backend.services.net_worth import AccountChoice, net_worth_series
 from backend.services.summary import build_summary
 from tests.loan_helpers import piscine
 from tests.test_net_worth import _account, _tx, engine, session  # noqa: F401 (fixtures)
@@ -37,8 +37,7 @@ def _by_day(result: dict, start: date, end: date) -> dict[date, float]:
 
 def _page(session, start, end, **options):
     """Operations page of the period (every account unless told otherwise)."""
-    values = {"include_tracked": False, "account_ids": None, **options}
-    return net_worth_daily.operations_page(session, start, end, **values)
+    return net_worth_daily.operations_page(session, start, end, **options)
 
 
 def _assert_list_follows_curve(session, start, end, **options):
@@ -171,18 +170,18 @@ def test_ticked_accounts_are_the_only_ones_and_count_even_tracked_apart(session)
     apart = _account(session, "Commun", opening_balance=30.0, tracked_separately=True)
     for series in (net_worth_daily.daily_series, net_worth_series):
         assert series(session, JAN, MAR, "total")["points"][-1]["total"] == 100
-        assert series(session, JAN, MAR, "total", account_ids=[apart.id])["points"][-1]["total"] == 30
-        assert series(session, JAN, MAR, "total", account_ids=[])["points"][-1]["total"] == 100
+        assert series(session, JAN, MAR, "total", choice=AccountChoice([apart.id]))["points"][-1]["total"] == 30
+        assert series(session, JAN, MAR, "total", choice=AccountChoice([]))["points"][-1]["total"] == 100
         # An account deleted while the page was open is simply not there any more.
-        assert series(session, JAN, MAR, "total", account_ids=[apart.id, 999])["points"][-1]["total"] == 30
+        assert series(session, JAN, MAR, "total", choice=AccountChoice([apart.id, 999]))["points"][-1]["total"] == 30
 
 
 def test_ticked_dollar_accounts_are_shown_in_dollars(session):
     euro = _account(session, "A", opening_balance=100.0)
     dollar = _account(session, "USD", opening_balance=30.0, currency="USD")
-    alone = net_worth_daily.daily_series(session, JAN, MAR, "total", account_ids=[dollar.id])
+    alone = net_worth_daily.daily_series(session, JAN, MAR, "total", choice=AccountChoice([dollar.id]))
     assert (alone["currency"], alone["other_currencies"], alone["points"][-1]["total"]) == ("USD", [], 30)
-    both = net_worth_daily.daily_series(session, JAN, MAR, "total", account_ids=[euro.id, dollar.id])
+    both = net_worth_daily.daily_series(session, JAN, MAR, "total", choice=AccountChoice([euro.id, dollar.id]))
     assert (both["currency"], both["other_currencies"], both["points"][-1]["total"]) == ("EUR", ["USD"], 100)
 
 

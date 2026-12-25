@@ -230,7 +230,7 @@ def test_etats_net_worth_can_include_tracked_accounts(client: TestClient, sessio
     today = date.today()
     params = {"date_from": today.replace(day=1).isoformat(), "date_to": today.isoformat()}
     assert client.get("/reports/net-worth", params=params).json()["points"][-1]["total"] == 100
-    params["include_tracked"] = "true"
+    params["tracked"] = "with"
     assert client.get("/reports/net-worth", params=params).json()["points"][-1]["total"] == 2100
 
 

@@ -22,9 +22,12 @@ from backend.services.csv_format import CSV_BOM, CSV_DELIMITER, CSV_NEWLINE, csv
 from backend.services.currencies import MAIN_CURRENCY
 from backend.services.loans_service import share_by_account, sync_once_a_day
 from backend.services.net_worth import (
+    OWN_ACCOUNTS,
+    AccountChoice,
     GroupBy,
     check_range,
     group_of,
+    named_accounts,
     net_worth_series,
     networth_accounts,
     ordered_series,
@@ -127,10 +130,9 @@ def build_ledger(
     session: Session,
     date_from: date,
     date_to: date,
-    include_tracked: bool = False,
-    account_ids: Optional[list[int]] = None,
+    choice: AccountChoice = OWN_ACCOUNTS,
 ) -> Ledger:
-    """Ledger of the period, for the ticked accounts or, without any, for the user's own accounts.
+    """Ledger of the period, for the chosen accounts.
 
     The balance of an account starts on its opening date, with its opening balance and whatever
     was dated before: a single "opening" line. The value of the securities is not read on each
@@ -139,7 +141,7 @@ def build_ledger(
     """
     check_range(date_from, date_to)
     sync_once_a_day(session)
-    accounts, currency, other_currencies = networth_accounts(session, include_tracked, account_ids)
+    accounts, currency, other_currencies = networth_accounts(session, choice)
     active = _active_periods(session, accounts)
     active = {key: (start, end) for key, (start, end) in active.items() if start <= date_to}
     shares = share_by_account(session)
@@ -213,15 +215,14 @@ def daily_series(
     date_from: date,
     date_to: date,
     group_by: GroupBy,
-    include_tracked: bool = False,
-    account_ids: Optional[list[int]] = None,
+    choice: AccountChoice = OWN_ACCOUNTS,
 ) -> dict:
     """The net worth at the end of each day where it changes, in the shape of net_worth_series.
 
     Both ends of the period always have a point. A day without a point has the values of the
     point before it: they are not sent, a long period of many accounts would be heavy.
     """
-    ledger = build_ledger(session, date_from, date_to, include_tracked, account_ids)
+    ledger = build_ledger(session, date_from, date_to, choice)
     names = {person.id: person.name for person in session.exec(select(Person)).all()}
     groups = {account_id: group_of(account, group_by, names) for account_id, account in ledger.accounts.items()}
 
@@ -234,6 +235,7 @@ def daily_series(
 
     balances: dict[int, Decimal] = defaultdict(lambda: ZERO, ledger.initial)
     labels: dict[str, str] = {}
+    counted: set[int] = set()
     points = []
     for day in sorted(days):
         for line in by_day.get(day, ()):
@@ -241,6 +243,7 @@ def daily_series(
         values: dict[str, Decimal] = defaultdict(lambda: ZERO)
         for account_id, (start, end) in ledger.active.items():
             if start <= day and (end is None or day < end):
+                counted.add(account_id)
                 key, labels[key] = groups[account_id]
                 values[key] += balances[account_id]
         total = _cents(sum(values.values(), ZERO))
@@ -249,6 +252,7 @@ def daily_series(
     return {
         "series": ordered_series(group_by, labels),
         "points": points,
+        "accounts": named_accounts(list(ledger.accounts.values()), counted),
         "currency": ledger.currency,
         "other_currencies": ledger.other_currencies,
     }
@@ -278,8 +282,7 @@ def operations_page(
     session: Session,
     date_from: date,
     date_to: date,
-    include_tracked: bool = False,
-    account_ids: Optional[list[int]] = None,
+    choice: AccountChoice = OWN_ACCOUNTS,
     offset: int = 0,
     limit: int = 100,
     day: Optional[date] = None,
@@ -290,7 +293,7 @@ def operations_page(
     asks for the page that holds the first line on or after that day (the last page when there
     is none) instead of offset. share is only given for a loan not counted in full.
     """
-    ledger = build_ledger(session, date_from, date_to, include_tracked, account_ids)
+    ledger = build_ledger(session, date_from, date_to, choice)
     initial, rows = _rows(ledger)
     if day is not None and rows:
         index = min(bisect_left(rows, day.isoformat(), key=lambda row: row["date"]), len(rows) - 1)
@@ -333,14 +336,13 @@ def export_csv(
     date_to: date,
     step: str,
     group_by: GroupBy,
-    include_tracked: bool = False,
-    account_ids: Optional[list[int]] = None,
+    choice: AccountChoice = OWN_ACCOUNTS,
 ) -> str:
     """What the page shows under the curve, in full: the operations (step "day") or the month ends."""
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=CSV_DELIMITER, lineterminator=CSV_NEWLINE)
     if step == "day":
-        ledger = build_ledger(session, date_from, date_to, include_tracked, account_ids)
+        ledger = build_ledger(session, date_from, date_to, choice)
         initial, rows = _rows(ledger)
         final = rows[-1]["balance"] if rows else _cents(initial)
         writer.writerow(["Date", "Libellé", "Compte", _with_currency("Montant", ledger.currency),
@@ -352,7 +354,7 @@ def export_csv(
         writer.writerow([_french_day(date_to.isoformat()), "Solde de fin", "", "", csv_number(final)])
         return CSV_BOM + buffer.getvalue()
 
-    result = net_worth_series(session, date_from, date_to, group_by, include_tracked, account_ids)
+    result = net_worth_series(session, date_from, date_to, group_by, choice)
     series = [] if group_by == "total" else result["series"]
     writer.writerow(["Date", *(csv_text(serie["label"]) for serie in series),
                      _with_currency("Total", result["currency"])])

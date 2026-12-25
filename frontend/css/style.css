@@ -3262,6 +3262,22 @@ table.pivot-table {
     }
 }
 
+.pivot-actions > label[for="networth-tracked"] {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Names of the accounts the curve adds up: a list to read, laid out like the lists to tick. */
+#networth-counted > ul {
+    margin: 0;
+    list-style: none;
+    font-size: 13px;
+}
+
+#networth-counted li {
+    padding: 5px 8px;
+}
+
 .pivot-card-head > h2:has(~ #networth-export) {
     margin-right: auto;
 }

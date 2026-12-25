@@ -10,10 +10,11 @@ from sqlmodel import Session, func, select
 
 from backend.models import Account, Category, Instrument, Person, Transaction
 from backend.schemas import PivotParams, ReportParams
+from backend.services.account_filter import NO_AVAILABILITY, account_type_key, availability_key, of_kind
 from backend.services.account_types import ACCOUNT_TYPE_LABELS
 from backend.services.csv_format import CSV_BOM, CSV_DELIMITER, CSV_NEWLINE, csv_number, csv_text
 from backend.services.currencies import MAIN_CURRENCY, CurrencyScope, currencies_left_out, currency_scope
-from backend.services.net_worth import AVAILABILITY_LABELS, NO_AVAILABILITY_LABEL
+from backend.services.net_worth import AVAILABILITY_LABELS, NO_ACCOUNT_TYPE_LABEL, NO_AVAILABILITY_LABEL
 from backend.services.periods import (
     column_key,
     column_label,
@@ -52,23 +53,8 @@ GAIN_LABELS = {GAIN_PLUS_KEY: "Plus-values des titres", GAIN_MINUS_KEY: "Moins-v
 CAPITAL_KEY = "loan:capital"
 CAPITAL_LABEL = "Capital remboursé"
 NEVER_SMALL_KEYS = (*FALLBACK_KEYS, GAIN_PLUS_KEY, GAIN_MINUS_KEY, CAPITAL_KEY)
-# Labels of the account types (backend/services/account_types.py, same list as the Comptes
-# form). accounts.type is free text: any other value is shown as typed.
-NO_ACCOUNT_TYPE_LABEL = "(sans type)"
-# Value of the availabilities filter, and key suffix, of an account without availability.
-NO_AVAILABILITY = "none"
 # Availability columns follow the order of the Comptes form, from the most to the least liquid.
 AVAILABILITY_ORDER = (*AVAILABILITY_LABELS, NO_AVAILABILITY)
-
-
-def _account_type_key(account: Account) -> str:
-    """Type of an account as compared by the reports: trimmed, without case."""
-    return (account.type or "").strip().lower()
-
-
-def _availability_key(account: Account) -> str:
-    """Availability of an account, NO_AVAILABILITY when it is not filled in."""
-    return account.availability or NO_AVAILABILITY
 
 
 def _resolve_account_ids(session: Session, params: PivotParams) -> Optional[list[int]]:
@@ -93,14 +79,7 @@ def _resolve_account_ids(session: Session, params: PivotParams) -> Optional[list
         statement = statement.where(Account.id.in_(params.account_ids))
     if not params.include_closed_accounts:
         statement = statement.where(Account.is_closed.is_(False))
-    accounts = session.exec(statement).all()
-    # Compared in Python: SQLite lower() only folds ASCII, and there are few accounts.
-    if params.account_types is not None:
-        wanted_types = {value.strip().lower() for value in params.account_types}
-        accounts = [account for account in accounts if _account_type_key(account) in wanted_types]
-    if params.availabilities is not None:
-        wanted = set(params.availabilities)
-        accounts = [account for account in accounts if _availability_key(account) in wanted]
+    accounts = of_kind(session.exec(statement).all(), params.account_types, params.availabilities)
     return [account.id for account in accounts]
 
 
@@ -304,7 +283,7 @@ def _account_type_spec(context: PivotContext, account_id: int) -> RowSpec:
     account = context.accounts_by_id.get(account_id)
     if account is None:
         return RowSpec("type:unknown-account", "(compte inconnu)")
-    key = _account_type_key(account)
+    key = account_type_key(account)
     if not key:
         return RowSpec("type:", NO_ACCOUNT_TYPE_LABEL)
     return RowSpec(f"type:{key}", ACCOUNT_TYPE_LABELS.get(key, account.type.strip()))
@@ -315,7 +294,7 @@ def _availability_spec(context: PivotContext, account_id: int) -> RowSpec:
     account = context.accounts_by_id.get(account_id)
     if account is None:
         return RowSpec("avail:unknown-account", "(compte inconnu)")
-    key = _availability_key(account)
+    key = availability_key(account)
     if key == NO_AVAILABILITY:
         return RowSpec(f"avail:{NO_AVAILABILITY}", NO_AVAILABILITY_LABEL)
     return RowSpec(f"avail:{key}", AVAILABILITY_LABELS.get(key, key))

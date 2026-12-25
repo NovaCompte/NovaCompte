@@ -27,39 +27,46 @@ from backend.schemas import (
 )
 from backend.services import net_worth_daily, saved_reports_service
 from backend.services.pivot import pivot_cell, pivot_to_csv, run_pivot
-from backend.services.net_worth import net_worth_series
+from backend.services.net_worth import AccountChoice, GroupBy, Tracked, net_worth_series
 from backend.services.reporting import run_report
 from backend.services.sankey import run_sankey
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
+def account_choice(
+    account_ids: Optional[list[int]] = Query(None),
+    person_ids: Optional[list[int]] = Query(None),
+    account_types: Optional[list[str]] = Query(None),
+    availabilities: Optional[list[str]] = Query(None),
+    tracked: Tracked = "without",
+) -> AccountChoice:
+    """Query parameters that choose the accounts, common to the net worth routes."""
+    return AccountChoice(account_ids, person_ids, account_types, availabilities, tracked)
+
+
 @router.get("/net-worth")
 def net_worth_endpoint(
     date_from: date,
     date_to: date,
-    group_by: Literal["total", "account", "person", "availability"] = "total",
-    include_tracked: bool = False,
+    group_by: GroupBy = "total",
     step: Literal["month", "day"] = "month",
-    account_ids: Optional[list[int]] = Query(None),
+    choice: AccountChoice = Depends(account_choice),
     session: Session = Depends(get_db_session),
 ) -> dict:
-    """Net worth series between two dates, in total or by account, person or availability.
+    """Net worth series between two dates, in total or by account, person, account type or availability.
 
-    step "month" gives the month ends, "day" the days where the value changes. include_tracked
-    adds the accounts tracked separately, left out by default like in the Summary; account_ids
-    narrows the figure to these accounts, whatever they are.
+    step "month" gives the month ends, "day" the days where the value changes.
     """
     series = net_worth_daily.daily_series if step == "day" else net_worth_series
-    return series(session, date_from, date_to, group_by, include_tracked, account_ids)
+    return series(session, date_from, date_to, group_by, choice)
 
 
 @router.get("/net-worth/operations")
 def net_worth_operations_endpoint(
     date_from: date,
     date_to: date,
-    include_tracked: bool = False,
-    account_ids: Optional[list[int]] = Query(None),
+    choice: AccountChoice = Depends(account_choice),
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     day: Optional[date] = None,
@@ -70,7 +77,7 @@ def net_worth_operations_endpoint(
     day gives the page of the first operation on or after that day, instead of offset.
     """
     return net_worth_daily.operations_page(
-        session, date_from, date_to, include_tracked, account_ids, offset, limit, day
+        session, date_from, date_to, choice, offset, limit, day
     )
 
 
@@ -78,15 +85,14 @@ def net_worth_operations_endpoint(
 def net_worth_export_endpoint(
     date_from: date,
     date_to: date,
-    group_by: Literal["total", "account", "person", "availability"] = "total",
-    include_tracked: bool = False,
+    group_by: GroupBy = "total",
     step: Literal["month", "day"] = "month",
-    account_ids: Optional[list[int]] = Query(None),
+    choice: AccountChoice = Depends(account_choice),
     session: Session = Depends(get_db_session),
 ) -> Response:
     """The net worth view as a CSV file for Excel: the operations (step "day") or the month ends."""
     content = net_worth_daily.export_csv(
-        session, date_from, date_to, step, group_by, include_tracked, account_ids
+        session, date_from, date_to, step, group_by, choice
     )
     name = f"patrimoine_{date_from.isoformat()}_{date_to.isoformat()}.csv"
     return Response(

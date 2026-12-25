@@ -951,6 +951,7 @@
                             <option value="total" selected>Total</option>
                             <option value="account">Compte</option>
                             <option value="person">Personne</option>
+                            <option value="account_type">Type de compte</option>
                             <option value="availability">Disponibilité</option>
                         </select>
                     </div>
@@ -961,16 +962,39 @@
                             <option value="month">Mois</option>
                         </select>
                     </div>
-                    <div class="field">
-                        <button type="submit" class="primary">Afficher</button>
-                    </div>
                 </div>
-                <div class="toolbar pivot-actions">
+                <div class="pivot-filters">
                     <details class="pivot-multi">
                         <summary>Comptes <span class="badge" data-count-for="networth-accounts"></span></summary>
                         <div id="networth-accounts" class="pivot-checks"></div>
                     </details>
-                    <label class="pivot-check" title="Ajoute les comptes marqués Suivi à part (compte commun, compte d'un enfant, leurs crédits). Décochée, la courbe donne le même patrimoine que le tableau de bord."><input type="checkbox" id="networth-include-tracked"> Inclure les comptes suivis à part</label>
+                    <details class="pivot-multi">
+                        <summary>Personnes <span class="badge" data-count-for="networth-persons"></span></summary>
+                        <div id="networth-persons" class="pivot-checks"></div>
+                    </details>
+                    <details class="pivot-multi">
+                        <summary>Types de compte <span class="badge" data-count-for="networth-account-types"></span></summary>
+                        <div id="networth-account-types" class="pivot-checks"></div>
+                    </details>
+                    <details class="pivot-multi">
+                        <summary>Disponibilités <span class="badge" data-count-for="networth-availabilities"></span></summary>
+                        <div id="networth-availabilities" class="pivot-checks"></div>
+                    </details>
+                </div>
+                <div class="toolbar pivot-actions">
+                    <label for="networth-tracked">Comptes suivis à part</label>
+                    <select id="networth-tracked" title="Les comptes marqués Suivi à part : compte commun, compte d'un enfant, leurs crédits. Sans eux, la courbe donne le même patrimoine que le tableau de bord. Une personne ou un compte coché est toujours montré.">
+                        <option value="without" selected>Sans</option>
+                        <option value="with">Avec</option>
+                        <option value="only">Seulement</option>
+                    </select>
+                    <details class="pivot-multi" id="networth-counted" hidden>
+                        <summary></summary>
+                        <ul class="pivot-checks"></ul>
+                    </details>
+                    <button type="button" class="ghost" id="networth-clear" hidden>Tout effacer</button>
+                    <span class="toolbar-spacer"></span>
+                    <button type="submit" class="primary">Afficher</button>
                 </div>
             </form>
 

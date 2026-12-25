@@ -15,7 +15,7 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 ### Nouveautés
 
 - **NovaCompte pour Mac, en bêta** : une vraie application Mac, avec sa fenêtre, son icône dans le Dock et ses menus, pour les Mac à puce Apple sous macOS 14 ou plus récent. Les comptes d'un PC s'ouvrent sur un Mac et inversement. Elle n'est pas signée : la première ouverture demande un passage par les Réglages Système. Elle est essayée automatiquement sur des Mac de GitHub, pas encore par une personne sur son propre Mac. Voir « Sur un Mac (bêta) » dans le guide (I-287).
-- **Patrimoine jour par jour** (États > Patrimoine) : une courbe en escalier montre l'effet de chaque opération et de chaque cours enregistré. Choisissez un, plusieurs ou tous les comptes. La liste sous la courbe donne chaque opération avec le solde après elle. Glissez la souris sur la courbe pour agrandir une zone : la liste suit. "Exporter CSV" enregistre ce qui est affiché. Le "Pas" Mois garde l'ancienne vue.
+- **Patrimoine jour par jour** (États > Patrimoine) : une courbe en escalier montre l'effet de chaque opération et de chaque cours enregistré. Choisissez les comptes avec les listes du tableau croisé : comptes, personnes, types de compte, disponibilités. Les comptes suivis à part se montrent avec les vôtres, ou seuls. "Regrouper par" propose aussi le type de compte. La liste sous la courbe donne chaque opération avec le solde après elle. Glissez la souris sur la courbe pour agrandir une zone : la liste suit. "Exporter CSV" enregistre ce qui est affiché. Le "Pas" Mois garde l'ancienne vue.
 
 ### Changements
 

@@ -377,7 +377,7 @@ Modifiez le compte, cochez "Compte suivi à part", puis "Enregistrer". Sa ligne 
 
 - Il ne compte plus dans le tableau de bord : patrimoine, répartition par personne et par compte, évolution du solde, top catégories du mois. Une personne qui n'a que des comptes suivis à part n'y apparaît plus.
 - Il n'entre jamais dans les virements probables : vos versements vers lui restent des dépenses, ils ne ressortent pas en "virement à confirmer".
-- Il ne compte pas dans la vue Patrimoine des états, sauf si vous cochez "Inclure les comptes suivis à part" ou le compte lui-même dans la liste "Comptes".
+- Il ne compte pas dans la vue Patrimoine des états, sauf si vous choisissez "Avec" ou "Seulement" dans "Comptes suivis à part", ou si vous cochez le compte lui-même ou sa personne.
 - Il ne compte pas dans l'épargne disponible ni dans le bilan du mois que Claude consulte ; un virement vers lui n'est pas de l'épargne, ni pour ce bilan ni dans le Sankey.
 
 Ce qui ne change pas :
@@ -759,12 +759,20 @@ Sous le tableau, la carte "Graphique" dessine l'état. Sa liste propose les mêm
 L'évolution de la valeur de vos comptes dans le temps, jour par jour ou à la fin de chaque mois. À la date du jour, le total est le même que le "Patrimoine total" du tableau de bord.
 
 1. Choisissez la "Période" : 2 dernières années (par défaut), 5 dernières années, 12 derniers mois, année en cours ou précédente, trimestre en cours ou précédent. Les dates "Du" et "Au" se remplissent et le résultat s'affiche. Pour d'autres dates, tapez-les : la période passe alors sur "Plage personnalisée".
-2. Choisissez "Regrouper par" : total, compte, personne ou disponibilité.
+2. Choisissez "Regrouper par" : total, compte, personne, type de compte ou disponibilité.
 3. Choisissez le "Pas" : jour (par défaut) ou mois. Votre choix est retenu.
-4. Pour ne voir que certains comptes, ouvrez "Comptes" et cochez-les. Un seul compte donne une courbe, plusieurs comptes donnent une courbe chacun, plus le total. Rien de coché : tous vos comptes.
+4. Pour ne voir que certains comptes, servez-vous des mêmes listes que dans le tableau croisé : "Comptes", "Personnes", "Types de compte", "Disponibilités". Rien de coché : tous vos comptes.
 5. Si vous avez tapé des dates, cliquez sur "Afficher". Les autres choix s'appliquent tout de suite.
 
-Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant, leurs crédits) n'y sont pas. Cochez "Inclure les comptes suivis à part" pour les ajouter. Un compte coché dans la liste "Comptes" est toujours montré, même suivi à part ou clôturé.
+**Choisir les comptes.** Les listes se combinent : la personne "Camille" et le type "PEA" donnent le PEA de Camille. La liste "Comptes" ne montre que les comptes des autres listes. Quand vous cochez des comptes, un seul donne une courbe, plusieurs donnent une courbe chacun, plus le total. Le bouton "N comptes comptés" donne leurs noms : ceux qui comptent à un moment de la période. "Tout effacer" vide les listes.
+
+Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant, leurs crédits) ont leur réglage, "Comptes suivis à part" :
+
+- "Sans" (par défaut) : le même patrimoine que le tableau de bord ;
+- "Avec" : vos comptes et les comptes suivis à part ;
+- "Seulement" : les comptes suivis à part, sans les vôtres.
+
+Une personne ou un compte coché passe avant ce réglage, qui devient gris : ses comptes sont toujours montrés, même suivis à part ou clôturés.
 
 **Jour par jour.** La courbe monte et descend en escalier : chaque marche est une opération, ou un cours que vous avez enregistré. Entre deux cours enregistrés, la valeur des titres ne bouge pas : NovaCompte n'invente aucun cours. Avec une seule courbe, le plus haut et le plus bas sont écrits dessus. La bulle d'un jour donne sa valeur et la variation du jour.
 

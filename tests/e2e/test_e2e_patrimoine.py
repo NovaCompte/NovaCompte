@@ -38,11 +38,15 @@ def test_networth_view_matches_the_summary_until_tracked_accounts_are_included(p
         page.wait_for_selector("#networth-table tbody td.amount")
         assert abs(_last_total(page) - summary) < 0.011
         before = page.locator("#networth-table tbody tr").last.locator("td.amount").last.text_content()
-        page.check("#networth-include-tracked")
+        page.select_option("#networth-tracked", "with")
         page.wait_for_function(
             "before => [...document.querySelectorAll('#networth-table tbody tr:last-child td.amount')].pop().textContent !== before",
             arg=before)
         assert abs(_last_total(page) - summary - 5000) < 0.011
+        page.select_option("#networth-tracked", "only")
+        settled(page)
+        assert _last_total(page) == 5000
+        assert page.locator("#networth-counted summary").inner_text() == "1 compte compté"
         page.screenshot(path=str(tmp_path / "patrimoine.png"))
     finally:
         server["client"].delete(f"/accounts/{created.json()['id']}")
@@ -103,11 +107,25 @@ def _show_account(page, account) -> None:
     if page.input_value("#networth-step") != "day":
         page.select_option("#networth-step", "day")
     settled(page)
-    page.locator("#networth-view details.pivot-multi summary").click()
+    _open_list(page, "accounts")
     with page.expect_response(lambda r: "/net-worth/operations" in r.url and f"account_ids={account['id']}" in r.url):
         page.check(f"#networth-accounts input[value='{account['id']}']")
     settled(page)
-    page.locator("#networth-view details.pivot-multi summary").click()
+    _open_list(page, "accounts")
+
+
+def _open_list(page, name: str) -> None:
+    """Open, or close, one of the filter lists."""
+    page.locator(f"#networth-view details.pivot-multi:has(#networth-{name}) summary").click()
+
+
+def _tick(page, name: str, value) -> None:
+    """Tick a box of a filter list and wait for the curve."""
+    _open_list(page, name)
+    with page.expect_response(lambda r: "/reports/net-worth?" in r.url):
+        page.check(f"#networth-{name} input[value='{value}']")
+    settled(page)
+    _open_list(page, name)
 
 
 def _rows(page) -> list[list[str]]:
@@ -226,3 +244,54 @@ def test_the_step_is_remembered_and_the_months_keep_their_table(page, server, ac
         assert page.input_value("#networth-step") == "month"
     finally:
         server["client"].put("/settings/ui.networth_step", json={"value": "day"})
+
+
+def test_the_filters_of_the_pivot_choose_the_accounts(page, server, tmp_path):
+    """A child whose accounts are all tracked separately: a person, then a type, then all cleared."""
+    client = server["client"]
+    person = client.post("/persons", json={"name": "E2E enfant"}).json()
+    accounts = [client.post("/accounts", json={
+        "name": f"E2E {kind}", "type": kind, "opening_date": "2024-01-01", "opening_balance": balance,
+        "person_id": person["id"], "tracked_separately": True}).json()
+        for kind, balance in (("epargne", 100), ("assurance_vie", 7000))]
+    counted = lambda: page.locator("#networth-counted summary").inner_text()  # noqa: E731
+    final = lambda: _amount(page.locator("#networth-final-balance").inner_text())  # noqa: E731
+    try:
+        open_tab(page, "etats")
+        page.click("#etats-view-networth")
+        if page.input_value("#networth-step") != "day":
+            page.select_option("#networth-step", "day")
+        settled(page)
+        everyone, whole = counted(), final()
+        assert page.locator("#networth-clear").is_hidden()
+        _tick(page, "persons", person["id"])
+        assert (counted(), final()) == ("2 comptes comptés", 7100)
+        assert page.locator("#networth-tracked").is_disabled()
+        page.locator("#networth-counted summary").click()
+        assert page.locator("#networth-counted li").all_inner_texts() == ["E2E epargne", "E2E assurance_vie"]
+        page.locator("#networth-counted summary").click()
+        # The Comptes list only offers the accounts of the person.
+        shown = page.evaluate("""() => [...document.querySelectorAll("#networth-accounts label.pivot-check")]
+            .filter((label) => !label.hidden).map((label) => label.textContent.trim()).sort()""")
+        assert shown == ["E2E assurance_vie", "E2E epargne"]
+        # Grouping chosen by hand: the lists of types and persons leave it alone.
+        page.select_option("#networth-group-by", "account_type")
+        settled(page)
+        labels = page.evaluate("() => Chart.getChart('networth-chart').data.datasets.map((d) => d.label)")
+        assert labels == ["Assurance vie", "Livret / épargne disponible", "Total"]
+        _tick(page, "account-types", "epargne")
+        assert (counted(), final()) == ("1 compte compté", 100)
+        assert page.input_value("#networth-group-by") == "account_type"
+        page.screenshot(path=str(tmp_path / "filtres.png"))
+        _tick(page, "availabilities", "debt")
+        assert (counted(), final()) == ("Aucun compte compté", 0)
+        with page.expect_response(lambda r: "/reports/net-worth?" in r.url):
+            page.click("#networth-clear")
+        settled(page)
+        assert (counted(), final()) == (everyone, whole)
+        assert page.locator("#networth-clear").is_hidden() and page.locator("#networth-tracked").is_enabled()
+        assert page.input_value("#networth-group-by") == "total"
+    finally:
+        for account in accounts:
+            client.delete(f"/accounts/{account['id']}")
+        client.delete(f"/persons/{person['id']}")
