@@ -711,7 +711,7 @@
     async function disconnect(connection, button) {
         const confirmed = await window.ui.confirm({
             title: `Déconnecter ${connection.bank_name} ?`,
-            message: "NovaCompte oublié cette banque et les rattachements de ses comptes, et ferme l'accès chez Enable Banking. Les opérations déjà importées restent.",
+            message: "NovaCompte oublie cette banque et les rattachements de ses comptes, et ferme l'accès chez Enable Banking. Les opérations déjà importées restent.",
             confirmLabel: "Déconnecter",
             danger: true,
         });
@@ -734,7 +734,7 @@
     async function forgetAll() {
         const confirmed = await window.ui.confirm({
             title: "Tout effacer ?",
-            message: "NovaCompte oublié l'application Enable Banking, sa clé, toutes les banques connectées, leurs logos et les rattachements de comptes. Les opérations déjà importées restent.",
+            message: "NovaCompte oublie l'application Enable Banking, sa clé, toutes les banques connectées, leurs logos et les rattachements de comptes. Les opérations déjà importées restent.",
             confirmLabel: "Tout effacer",
             danger: true,
         });

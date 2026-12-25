@@ -23,6 +23,7 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 ### Corrections
 
 - **Mode discret** : deux clics rapides sur l'oeil pouvaient garder le mauvais choix. Les montants se masquaient ou se réaffichaient seuls au chargement suivant. Le dernier clic l'emporte maintenant, pour ce réglage comme pour le thème et les autres préférences (C-292).
+- **Banques** : faute corrigée dans les fenêtres « Déconnecter » et « Tout effacer » (« NovaCompte oublie », et non « oublié ») (C-294).
 
 ## [3.2.1] - 2026-12-23
 
