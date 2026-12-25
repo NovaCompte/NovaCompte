@@ -1294,6 +1294,7 @@ Dans le détail de la banque (un clic sur sa tuile), chaque compte qu'elle a don
 - La liste ne propose que les comptes ouverts : créez d'abord le compte dans l'onglet Comptes si besoin (voir [Ajouter un compte](#ajouter-un-compte)).
 - Deux comptes de la banque ne peuvent pas alimenter le même compte NovaCompte : un compte déjà pris est marqué « (déjà alimenté) » et grisé.
 - Pour arrêter d'importer un compte, revenez à « Ne pas importer ». Les opérations déjà importées restent.
+- Une fois vos comptes rattachés, « Masquer les comptes non rattachés », en haut du détail, ne laisse que ceux que vous importez. « Afficher les comptes non rattachés », suivi de leur nombre, les fait revenir. Le choix est retenu pour chaque banque. Le bouton n'apparaît que si la banque a au moins un compte rattaché et un compte qui ne l'est pas. Après « Renouveler », tous les comptes sont de nouveau affichés : la banque a pu en donner de nouveaux.
 
 > **Cartes.** Une carte à débit immédiat répète les opérations de son compte courant : ne la rattachez pas, chaque paiement serait compté deux fois. Ne rattachez une carte que si elle est à débit différé, à un compte NovaCompte de type carte.
 

@@ -35,6 +35,12 @@
     /** Tab holding the bank connection: application, bank tiles, connect panel, bank detail. */
     const BANKS_TAB = "tab-banques";
 
+    /**
+     * Display preference: JSON list of the connection ids whose unlinked accounts are hidden. Kept
+     * in the base only, not in the browser: the ids belong to one data folder.
+     */
+    const HIDE_UNLINKED_SETTING = "ui.banks_hide_unlinked";
+
     const state = {
         /** Last answer of GET /bank-sync/status, null until read. */
         status: null,
@@ -58,6 +64,8 @@
         selectedId: null,
         /** Open the newest connection at the next drawing: a bank was just connected. */
         selectNewest: false,
+        /** Ids of the connections whose unlinked accounts are hidden (HIDE_UNLINKED_SETTING). */
+        hideUnlinked: new Set(),
     };
 
     /**
@@ -182,6 +190,41 @@
             : make("span", "pill warn", "À reconnecter");
     }
 
+    // ---- Unlinked accounts hidden or shown, bank by bank ----
+
+    /** Save the banks whose unlinked accounts are hidden. */
+    function saveHideUnlinked() {
+        window.api.savePreference(HIDE_UNLINKED_SETTING, JSON.stringify([...state.hideUnlinked]));
+    }
+
+    /**
+     * Apply the saved choice and redraw the open bank. An unreadable value hides nothing.
+     * @param {string} value JSON list of connection ids
+     */
+    function applyHideUnlinked(value) {
+        let ids = null;
+        try {
+            ids = JSON.parse(value);
+        } catch {
+            // Hides nothing, below.
+        }
+        state.hideUnlinked = new Set(Array.isArray(ids) ? ids : []);
+        renderDetail();
+    }
+
+    /**
+     * Forget the choice of the banks no longer connected: the base may give their number to the
+     * next bank, whose accounts must all be seen first.
+     */
+    function dropGoneBanks() {
+        const present = new Set((state.status?.sessions ?? []).map((connection) => connection.id));
+        const kept = [...state.hideUnlinked].filter((id) => present.has(id));
+        if (kept.length !== state.hideUnlinked.size) {
+            state.hideUnlinked = new Set(kept);
+            saveHideUnlinked();
+        }
+    }
+
     // ---- Loading ----
 
     /**
@@ -218,6 +261,7 @@
             window.ui.loadError(el("bank-sync-load"), "Connexion bancaire illisible", failure, () => reloadStatus());
         } else {
             el("bank-sync-load").replaceChildren();
+            dropGoneBanks();
         }
         await renderBanksTab(seq, accounts);
         if (seq !== state.reloadSeq) return;
@@ -504,6 +548,7 @@
     /**
      * Draw the chosen bank's detail under the grid: its name, state, "Renouveler" (or
      * "Reconnecter") and "Déconnecter", then its accounts. Hidden when no bank is chosen.
+     * Once an account is linked, a button hides the others (or shows them again).
      */
     function renderDetail() {
         const box = el("bank-sync-detail");
@@ -518,6 +563,8 @@
         title.id = "bank-sync-detail-title";
         head.appendChild(statePill(connection));
         head.appendChild(make("span", "toolbar-spacer"));
+        const toggle = head.appendChild(make("button", "small bank-sync-toggle-unlinked"));
+        toggle.type = "button";
         const renew = make("button", "small", connection.state === "authorized" ? "Renouveler" : "Reconnecter");
         renew.type = "button";
         renew.addEventListener("click", () => openConnectPanel(connection.country, connection.bank_name));
@@ -528,6 +575,7 @@
         head.appendChild(remove);
 
         if (!connection.accounts.length) {
+            toggle.hidden = true;
             box.replaceChildren(head, noAccountHelp());
             return;
         }
@@ -539,9 +587,25 @@
         }
         table.appendChild(make("thead")).appendChild(headRow);
         const body = table.appendChild(make("tbody"));
-        for (const account of connection.accounts) {
-            body.appendChild(renderAccountRow(connection, account));
-        }
+        const rows = connection.accounts.map((account) => renderAccountRow(connection, account));
+        const linkedRows = rows.filter((row, index) => connection.accounts[index].account_id !== null);
+        // Without a linked account, hiding the others would leave nothing to link.
+        toggle.hidden = linkedRows.length === 0 || linkedRows.length === rows.length;
+        // The rows are taken out, not hidden: the tint of one row in two stays right. They are kept
+        // as they are, with a "Depuis le" date already typed.
+        const showRows = () => {
+            const hiding = !toggle.hidden && state.hideUnlinked.has(connection.id);
+            body.replaceChildren(...(hiding ? linkedRows : rows));
+            toggle.textContent = hiding
+                ? `Afficher les comptes non rattachés (${rows.length - linkedRows.length})`
+                : "Masquer les comptes non rattachés";
+        };
+        toggle.addEventListener("click", () => {
+            if (!state.hideUnlinked.delete(connection.id)) state.hideUnlinked.add(connection.id);
+            saveHideUnlinked();
+            showRows();
+        });
+        showRows();
         scroll.appendChild(table);
         box.replaceChildren(head, scroll, make("p", "hint bank-sync-detail-hint", DATE_FROM_HINT));
     }
@@ -1057,6 +1121,7 @@
         window.onTabShown(BANKS_TAB, () => reloadStatus());
         window.onTabShown("tab-import", () => reloadStatus({ accounts: false }));
         document.addEventListener("visibilitychange", checkConnectionDoneElsewhere);
+        window.api.loadPreference(HIDE_UNLINKED_SETTING, applyHideUnlinked);
         finishReturnFromBank();
     }
 

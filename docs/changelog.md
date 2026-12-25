@@ -16,6 +16,10 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 
 - **NovaCompte pour Mac, en bêta** : une vraie application Mac, avec sa fenêtre, son icône dans le Dock et ses menus, pour les Mac à puce Apple sous macOS 14 ou plus récent. Les comptes d'un PC s'ouvrent sur un Mac et inversement. Elle n'est pas signée : la première ouverture demande un passage par les Réglages Système. Elle est essayée automatiquement sur des Mac de GitHub, pas encore par une personne sur son propre Mac. Voir « Sur un Mac (bêta) » dans le guide (I-287).
 
+### Changements
+
+- **Banques** : dans le détail d'une banque, « Masquer les comptes non rattachés » ne laisse que les comptes que vous importez. Le choix est retenu banque par banque.
+
 ### Corrections
 
 - **Mode discret** : deux clics rapides sur l'oeil pouvaient garder le mauvais choix. Les montants se masquaient ou se réaffichaient seuls au chargement suivant. Le dernier clic l'emporte maintenant, pour ce réglage comme pour le thème et les autres préférences (C-292).
