@@ -329,6 +329,11 @@
         }
     }
 
+    /** Share of a loan as a percentage: 0.335 gives "33,5 %". */
+    function sharePercent(share) {
+        return `${(share * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+    }
+
     /** Text cell. */
     function cell(text, className = "") {
         const td = document.createElement("td");
@@ -357,7 +362,7 @@
         let wanted = null;
         const rows = page.rows.map((row) => {
             const tr = document.createElement("tr");
-            const account = row.share === null ? row.account_name : `${row.account_name} (${row.share * 100} %)`;
+            const account = row.share === null ? row.account_name : `${row.account_name} (${sharePercent(row.share)})`;
             tr.append(
                 cell(window.ui.date(row.date)),
                 cell(row.label, row.kind === "transaction" ? "" : "networth-operations-note"),
@@ -446,5 +451,5 @@
         el("networth-zoom-reset").hidden = true;
     }
 
-    window.networthDaily = { show, redraw, hide, resetZoom, visibleQuery, everyDay, wholeDays, dateTicks, extremes };
+    window.networthDaily = { show, redraw, hide, resetZoom, visibleQuery, everyDay, wholeDays, dateTicks, extremes, sharePercent };
 })();

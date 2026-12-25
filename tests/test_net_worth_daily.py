@@ -128,6 +128,24 @@ def test_a_closed_account_used_today_is_not_in_todays_total(session):
     _assert_list_follows_curve(session, start, today)
 
 
+def test_an_account_emptied_and_closed_today_shows_what_emptied_it(session):
+    today = date.today()
+    account = _account(session, "A", opening_balance=100.0)
+    _account(session, "B", opening_balance=7.0)
+    _tx(session, account, today, -100)
+    accounts_service.patch_account(session, account.id, is_closed=True)
+    rows = _page(session, today - timedelta(days=3), today)["rows"]
+    assert [(row["kind"], row["amount"], row["balance"]) for row in rows] == [("transaction", -100, 7)]
+    _assert_list_follows_curve(session, today - timedelta(days=3), today)
+
+
+def test_the_share_is_written_the_french_way():
+    row = {"account_name": "Pret", "share": 0.335}
+    assert net_worth_daily.share_label(row) == "Pret (33,5 %)"
+    assert net_worth_daily.share_label({**row, "share": 0.57}) == "Pret (57 %)"
+    assert net_worth_daily.share_label({**row, "share": None}) == "Pret"
+
+
 def test_a_closed_account_never_used_never_counts(session):
     account = _account(session, "A", opening_balance=100.0)
     accounts_service.patch_account(session, account.id, is_closed=True)
@@ -178,6 +196,9 @@ def test_pages_keep_the_balances_and_a_day_opens_its_page(session):
     assert second["rows"] == whole["rows"][10:20]
     assert (second["initial_balance"], second["final_balance"], second["total"]) == (100, 125, 25)
     assert _page(session, JAN, MAR, limit=10, day=date(2026, 1, 15))["offset"] == 10
+    # A page that no longer exists (operations deleted meanwhile): the last one, not an empty list.
+    beyond = _page(session, JAN, MAR, offset=30, limit=10)
+    assert (beyond["offset"], len(beyond["rows"])) == (20, 5)
     # After the last line: the last page.
     assert _page(session, JAN, MAR, limit=10, day=date(2026, 3, 1))["offset"] == 20
 

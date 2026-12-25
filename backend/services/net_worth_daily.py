@@ -168,7 +168,8 @@ def build_ledger(
         start, end = active[row.account_id]
         if row.date < start:
             base[row.account_id] += _decimal(row.amount)
-        elif end is None or row.date < end:
+        elif end is None or row.date <= end:
+            # On the day it leaves: only the operations of an account closed today.
             amount = _decimal(row.amount) * weight[row.account_id]
             lines.append(Line(row.date, "transaction", row.account_id, amount, row.payee or "", row.id))
 
@@ -192,7 +193,7 @@ def build_ledger(
             continue
         for index in range(bisect_left(days, base_day[account_id]) + 1, len(days)):
             change = (_decimal(worth[index]) - _decimal(worth[index - 1])) * weight[account_id]
-            if change and (end is None or days[index] < end):
+            if change and (end is None or days[index] < end or days[index] == end == date.today()):
                 lines.append(Line(days[index], "securities", account_id, change, LABELS["securities"]))
 
     leftover: dict[int, Decimal] = defaultdict(lambda: ZERO, initial)
@@ -294,6 +295,9 @@ def operations_page(
     if day is not None and rows:
         index = min(bisect_left(rows, day.isoformat(), key=lambda row: row["date"]), len(rows) - 1)
         offset = index // limit * limit
+    elif offset >= len(rows):
+        # Operations deleted since the page was opened: the last page, not an empty one.
+        offset = max(len(rows) - 1, 0) // limit * limit
     return {
         "rows": rows[offset:offset + limit],
         "total": len(rows),
@@ -317,7 +321,10 @@ def _with_currency(title: str, currency: str) -> str:
 
 def share_label(row: dict) -> str:
     """Account of a row, with the share of a loan that is not counted in full."""
-    return row["account_name"] if row["share"] is None else f"{row['account_name']} ({row['share'] * 100:g} %)"
+    if row["share"] is None:
+        return row["account_name"]
+    percent = f"{row['share'] * 100:g}".replace(".", ",")
+    return f"{row['account_name']} ({percent} %)"
 
 
 def export_csv(

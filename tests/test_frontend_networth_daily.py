@@ -53,6 +53,11 @@ def test_the_dates_of_the_axis_follow_the_zoom():
     assert labels["narrow"] >= 1
 
 
+def test_the_share_of_a_loan_is_written_without_float_noise():
+    assert run_scenario(LOAD + "return [0.57, 0.29, 0.335, 0.5].map(daily.sharePercent);") == [
+        "57 %", "29 %", "33,5 %", "50 %"]
+
+
 def test_the_highest_and_lowest_are_those_of_the_visible_zone():
     found = run_scenario(LOAD + """
         const data = [1, 9, 4, null, 2, 7].map((y, x) => ({ x, y }));
