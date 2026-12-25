@@ -215,6 +215,11 @@ def test_networth_view_ids_present():
         "networth-group-by",
         "networth-chart",
         "networth-table",
+        "networth-accounts",
+        "networth-step",
+        "networth-export",
+        "networth-zoom-reset",
+        "networth-operations",
     ):
         assert f'id="{element_id}"' in tab_html, element_id
     for group_by in ("total", "account", "person", "availability"):
@@ -246,6 +251,8 @@ def test_api_js_exposes_pivot_calls():
         "updatePivotFavorite",
         "exportPivot",
         "netWorth",
+        "netWorthOperations",
+        "exportNetWorth",
     ):
         assert name in script
 

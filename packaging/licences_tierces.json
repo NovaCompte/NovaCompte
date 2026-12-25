@@ -412,6 +412,16 @@
     ]
   },
   {
+    "name": "chartjs-plugin-zoom",
+    "version": "3.0.2",
+    "kind": "frontend",
+    "spdx": "MIT",
+    "source": "header of chartjs-plugin-zoom.min.js (Released under the MIT License)",
+    "files": [
+      "frontend/assets/chartjs-plugin-zoom.min.js"
+    ]
+  },
+  {
     "name": "marked",
     "version": "18.1.2",
     "kind": "frontend",

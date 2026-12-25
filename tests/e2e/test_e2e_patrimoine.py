@@ -1,7 +1,9 @@
 """The Etats net worth view and the Summary show the same net worth (C-260)."""
 
 import re
-from datetime import date
+from datetime import date, timedelta
+
+import pytest
 
 from tests.e2e.conftest import open_tab, settled
 
@@ -16,6 +18,12 @@ def _last_total(page) -> float:
     return _amount(page.locator("#networth-table tbody tr").last.locator("td.amount").last.inner_text())
 
 
+def _month_step(page) -> None:
+    """Choose the month ends: the table of the tests below."""
+    with page.expect_response(lambda r: "/reports/net-worth?" in r.url and "step=month" in r.url):
+        page.select_option("#networth-step", "month")
+
+
 def test_networth_view_matches_the_summary_until_tracked_accounts_are_included(page, server, tmp_path):
     created = server["client"].post("/accounts", json={
         "name": "E2E commun", "type": "courant", "opening_date": "2024-01-01", "opening_balance": 5000,
@@ -26,6 +34,7 @@ def test_networth_view_matches_the_summary_until_tracked_accounts_are_included(p
         open_tab(page, "etats")
         with page.expect_response(lambda r: "/reports/net-worth" in r.url):
             page.click("#etats-view-networth")
+        _month_step(page)
         page.wait_for_selector("#networth-table tbody td.amount")
         assert abs(_last_total(page) - summary) < 0.011
         before = page.locator("#networth-table tbody tr").last.locator("td.amount").last.text_content()
@@ -46,6 +55,7 @@ def test_the_networth_view_is_read_again_after_the_data_changed(page, server):
     try:
         open_tab(page, "etats")
         page.click("#etats-view-networth")
+        _month_step(page)
         page.wait_for_selector("#networth-table tbody td.amount")
         before = _last_total(page)
         open_tab(page, "comptes")
@@ -59,3 +69,160 @@ def test_the_networth_view_is_read_again_after_the_data_changed(page, server):
         for row in client.get(f"/accounts/{account['id']}/transactions").json():
             client.delete(f"/transactions/{row['id']}")
         client.delete(f"/accounts/{account['id']}")
+
+
+# ---- Day by day ----
+
+TODAY = date.today()
+
+
+def _ago(days: int) -> date:
+    return TODAY - timedelta(days=days)
+
+
+@pytest.fixture
+def account(server):
+    """An account of 1000 with three operations 100, 50 and 10 days ago."""
+    client = server["client"]
+    created = client.post("/accounts", json={"name": "E2E jour", "type": "courant", "opening_balance": 1000,
+                                             "opening_date": _ago(2000).isoformat()}).json()
+    for days, amount, payee in ((100, -100, "Loyer"), (50, 300, "Prime"), (10, -25.5, "Courses")):
+        answer = client.post("/transactions", json={"account_id": created["id"], "date": _ago(days).isoformat(),
+                                                    "amount": amount, "payee": f"E2E {payee}"})
+        assert answer.status_code in (200, 201), answer.text
+    yield created
+    for row in client.get(f"/accounts/{created['id']}/transactions").json():
+        client.delete(f"/transactions/{row['id']}")
+    client.delete(f"/accounts/{created['id']}")
+
+
+def _show_account(page, account) -> None:
+    """Open the view on this account alone, day by day."""
+    open_tab(page, "etats")
+    page.click("#etats-view-networth")
+    if page.input_value("#networth-step") != "day":
+        page.select_option("#networth-step", "day")
+    settled(page)
+    page.locator("#networth-view details.pivot-multi summary").click()
+    with page.expect_response(lambda r: "/net-worth/operations" in r.url and f"account_ids={account['id']}" in r.url):
+        page.check(f"#networth-accounts input[value='{account['id']}']")
+    settled(page)
+    page.locator("#networth-view details.pivot-multi summary").click()
+
+
+def _rows(page) -> list[list[str]]:
+    """Texts of the listed operations, without the thousands spaces."""
+    return page.evaluate("""() => [...document.querySelectorAll("#networth-operations-tbody tr")]
+        .map((tr) => [...tr.cells].map((td) => td.textContent.replace(/[\\s\\u202f\\u00a0]+/g, " ")))""")
+
+
+def _x_of(page, day: date) -> tuple[float, float]:
+    """Position on the page of a day of the curve, half way up."""
+    box = page.evaluate("""(ms) => {
+        const canvas = document.getElementById("networth-chart");
+        canvas.scrollIntoView({ block: "center" });
+        const chart = Chart.getChart(canvas);
+        const rect = canvas.getBoundingClientRect();
+        return [rect.left + chart.scales.x.getPixelForValue(ms),
+                rect.top + (chart.chartArea.top + chart.chartArea.bottom) / 2];
+    }""", (day - date(1970, 1, 1)).days * 86400000)
+    return box[0], box[1]
+
+
+def _zoom(page, start: date, end: date) -> None:
+    """Draw a zone on the curve with the mouse."""
+    x1, y = _x_of(page, start)
+    x2, _ = _x_of(page, end)
+    page.mouse.move(x1, y)
+    page.mouse.down()
+    page.mouse.move((x1 + x2) / 2, y, steps=4)
+    page.mouse.move(x2, y, steps=4)
+    with page.expect_response(lambda r: "/net-worth/operations" in r.url):
+        page.mouse.up()
+    settled(page)
+
+
+def test_an_account_day_by_day_lists_its_operations_with_the_balance(page, account, tmp_path):
+    _show_account(page, account)
+    day = lambda days: _ago(days).strftime("%d/%m/%Y")  # noqa: E731
+    assert _rows(page) == [
+        [day(100), "E2E Loyer", "E2E jour", "-100,00", "900,00"],
+        [day(50), "E2E Prime", "E2E jour", "300,00", "1 200,00"],
+        [day(10), "E2E Courses", "E2E jour", "-25,50", "1 174,50"]]
+    assert _amount(page.locator("#networth-initial-balance").inner_text()) == 1000
+    assert _amount(page.locator("#networth-final-balance").inner_text()) == 1174.5
+    assert page.locator("#networth-table-card").is_hidden()
+    drawn = page.evaluate("""() => {
+        const { data, options } = Chart.getChart("networth-chart");
+        const values = data.datasets[0].data;
+        return [data.datasets.length, values.at(-1).y, values.at(-51).y, values.at(-52).y];
+    }""")
+    assert drawn == [1, 1174.5, 1200, 900]
+    page.screenshot(path=str(tmp_path / "jour.png"), full_page=True)
+
+
+def test_a_zone_of_the_curve_narrows_the_list_and_the_export(page, account):
+    _show_account(page, account)
+    assert page.locator("#networth-zoom-reset").is_hidden()
+    _zoom(page, _ago(80), _ago(30))
+    assert [row[1] for row in _rows(page)] == ["E2E Prime"]
+    assert _amount(page.locator("#networth-initial-balance").inner_text()) == 900
+    assert _amount(page.locator("#networth-final-balance").inner_text()) == 1200
+    with page.expect_download() as download:
+        page.click("#networth-export")
+    assert re.fullmatch(r"patrimoine_\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d\.csv", download.value.suggested_filename)
+    lines = download.value.path().read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "Date;Libellé;Compte;Montant;Solde"
+    assert [line.split(";")[1] for line in lines[1:]] == ["Solde initial", "E2E Prime", "Solde de fin"]
+    # Back from another tab: the same zone, read again.
+    open_tab(page, "comptes")
+    settled(page)
+    open_tab(page, "etats")
+    settled(page)
+    assert [row[1] for row in _rows(page)] == ["E2E Prime"]
+    page.click("#networth-zoom-reset")
+    settled(page)
+    assert len(_rows(page)) == 3
+    assert page.locator("#networth-zoom-reset").is_hidden()
+
+
+def test_the_wheel_zooms_with_ctrl_only(page, account):
+    _show_account(page, account)
+    span = "() => { const { x } = Chart.getChart('networth-chart').scales; return x.max - x.min; }"
+    whole = page.evaluate(span)
+    page.mouse.move(*_x_of(page, _ago(50)))
+    page.mouse.wheel(0, -200)
+    page.wait_for_timeout(300)
+    assert page.evaluate(span) == whole
+    page.mouse.move(*_x_of(page, _ago(50)))
+    page.keyboard.down("Control")
+    page.mouse.wheel(0, -200)
+    page.keyboard.up("Control")
+    page.wait_for_function(f"whole => ({span})() < whole", arg=whole)
+    page.locator("#networth-zoom-reset").wait_for(state="visible")
+
+
+def test_a_click_on_a_day_shows_its_operations(page, account):
+    _show_account(page, account)
+    x, y = _x_of(page, _ago(50))
+    with page.expect_response(lambda r: "/net-worth/operations" in r.url and "day=" in r.url):
+        page.mouse.click(x, y)
+    settled(page)
+    assert "E2E Prime" in page.locator("#networth-operations tr.networth-operations-day").inner_text()
+    assert page.locator("#networth-zoom-reset").is_hidden()
+
+
+def test_the_step_is_remembered_and_the_months_keep_their_table(page, server, account):
+    try:
+        _show_account(page, account)
+        _month_step(page)
+        page.wait_for_selector("#networth-table tbody td.amount")
+        assert _last_total(page) == 1174.5
+        assert page.locator("#networth-operations-card").is_hidden()
+        page.reload()
+        open_tab(page, "etats")
+        page.click("#etats-view-networth")
+        page.wait_for_selector("#networth-table tbody td.amount")
+        assert page.input_value("#networth-step") == "month"
+    finally:
+        server["client"].put("/settings/ui.networth_step", json={"value": "day"})

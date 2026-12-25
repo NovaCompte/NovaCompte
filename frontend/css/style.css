@@ -3168,19 +3168,23 @@ th.amount .sort-btn {
 }
 
 #networth-table,
+#networth-operations,
 #pivot-detail-table,
 table.pivot-table {
     font-variant-numeric: tabular-nums;
 }
 
-/* Net worth table: the reading rules of the pivot table that apply to it (no zones). */
-#networth-table {
+/* Net worth table: the reading rules of the pivot table that apply to it (no zones), shared by the daily list. */
+#networth-table,
+#networth-operations {
     width: auto;
     font-size: 12.5px;
 }
 
 #networth-table th,
-#networth-table td {
+#networth-table td,
+#networth-operations th,
+#networth-operations td {
     height: 22px;
     padding: var(--report-cell-py) var(--report-cell-px);
     border-bottom: 0;
@@ -3189,11 +3193,13 @@ table.pivot-table {
     white-space: nowrap;
 }
 
-#networth-table td.amount {
+#networth-table td.amount,
+#networth-operations td.amount {
     min-width: 82px;
 }
 
-#networth-table thead th {
+#networth-table thead th,
+#networth-operations thead th {
     z-index: 2;
     background: var(--panel);
     color: var(--fg2);
@@ -3202,11 +3208,13 @@ table.pivot-table {
     border-bottom: 2px solid var(--fg2);
 }
 
-#networth-table tbody tr:nth-child(even) td {
+#networth-table tbody tr:nth-child(even) td,
+#networth-operations tbody tr:nth-child(even) td {
     background: var(--panel2);
 }
 
-#networth-table tr td.negative {
+#networth-table tr td.negative,
+#networth-operations tr td.negative {
     color: var(--neg);
 }
 
@@ -3240,8 +3248,62 @@ table.pivot-table {
     z-index: 3;
 }
 
-#networth-table tbody tr:hover td {
+#networth-table tbody tr:hover td,
+#networth-operations tbody tr:hover td {
     background: var(--panel3);
+}
+
+/* Daily net worth: the buttons at the end of the title line, the balances of the visible zone
+   beside the title of the list. */
+@media (min-width: 761px) {
+    /* The button on the line of its six fields on an ordinary screen. */
+    #networth-form .form-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+}
+
+.pivot-card-head > h2:has(~ #networth-export) {
+    margin-right: auto;
+}
+
+.networth-operations-head {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    column-gap: 24px;
+}
+
+.networth-balances {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.networth-balances strong {
+    margin-left: 4px;
+    color: var(--fg);
+}
+
+#networth-zoom-hint {
+    margin: 0;
+}
+
+/* A label longer than a normal statement line is cut with "..."; the export has it whole. */
+#networth-operations td:nth-child(2) {
+    max-width: 420px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Lines that are not operations: opening, securities, closing. */
+#networth-operations .networth-operations-note {
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* First line of the day clicked on the curve. */
+#networth-operations tbody tr.networth-operations-day td {
+    background: var(--accent-soft-solid);
 }
 
 /* ---- Pivot table (Etats tab and Summary blocks): the reading rules of design E ----
@@ -3430,6 +3492,7 @@ table.pivot-table tr td.negative {
 
 #pivot-detail-table td.pivot-empty,
 #networth-table td.pivot-empty,
+#networth-operations td.pivot-empty,
 table.pivot-table td.pivot-empty {
     padding: 28px;
     color: var(--muted);
@@ -5382,6 +5445,7 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     .dash-period-total,
     .dash-note-amounts,
     [id="pivot-detail-summary"],
+    .networth-balances strong,
     .main canvas
 ) {
     /* In em so that a large figure (net worth tile) gets as unreadable as a table cell. */

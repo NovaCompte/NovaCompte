@@ -91,6 +91,7 @@ Liste des composants de tiers livrés avec NovaCompte, avec la licence de chacun
 | --- | --- | --- | --- |
 | Chart.js | 4.5.1 | MIT | header of chart.js (Released under the MIT License) |
 | chartjs-chart-sankey | 0.19.1 | MIT | header of chartjs-chart-sankey.min.js (Released under the MIT license) |
+| chartjs-plugin-zoom | 3.0.2 | MIT | header of chartjs-plugin-zoom.min.js (Released under the MIT License) |
 | DOMPurify | 3.4.17 | Apache-2.0 | header of purify.min.js (Released under the Apache license 2.0 and Mozilla Public License 2.0, a dual licence: Apache-2.0 retained) |
 | Lucide icons | 1.73.0 | ISC | header comment of icons.svg (lucide-static v1.73.0, ISC License) |
 | marked | 18.1.2 | MIT | header of marked.umd.js (MIT License) |

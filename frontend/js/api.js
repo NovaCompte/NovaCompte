@@ -718,24 +718,54 @@ async function exportPivot(params) {
 }
 
 /**
- * Net worth at each month end of a range.
- * @param {string} dateFrom YYYY-MM-DD
- * @param {string} dateTo YYYY-MM-DD
- * @param {string} groupBy total, account, person or availability
- * @param {boolean} includeTracked also count the accounts tracked separately
- * @returns {Promise<object>} {series, points}
+ * Query string of the net worth routes: the missing values are left out, account_ids is
+ * repeated once per account.
+ * @param {{date_from: string, date_to: string, account_ids?: number[]}} params
+ * @returns {string}
  */
-async function netWorth(dateFrom, dateTo, groupBy = "total", includeTracked = false) {
-    if (!dateFrom || !dateTo) {
+function netWorthQuery(params) {
+    if (!params.date_from || !params.date_to) {
         throw new Error("Renseignez les deux dates");
     }
-    const query = new URLSearchParams({
-        date_from: dateFrom,
-        date_to: dateTo,
-        group_by: groupBy,
-        include_tracked: includeTracked,
-    });
-    return request(`/reports/net-worth?${query.toString()}`);
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+        for (const item of Array.isArray(value) ? value : [value]) {
+            if (item !== null && item !== undefined) query.append(key, item);
+        }
+    }
+    return query.toString();
+}
+
+/**
+ * Net worth over a period, at each month end or on each day it changes.
+ * @param {object} params date_from and date_to (YYYY-MM-DD), step (month or day), group_by (total,
+ *     account, person or availability), include_tracked, account_ids
+ * @returns {Promise<object>} {series, points, currency, other_currencies}
+ */
+async function netWorth(params) {
+    return request(`/reports/net-worth?${netWorthQuery(params)}`);
+}
+
+/**
+ * A page of the operations that explain the daily curve, each with the balance after it.
+ * @param {object} params those of netWorth, with offset, limit and day (page of that day)
+ * @returns {Promise<object>} {rows, total, offset, initial_balance, final_balance, currency}
+ */
+async function netWorthOperations(params) {
+    return request(`/reports/net-worth/operations?${netWorthQuery(params)}`);
+}
+
+/**
+ * What the net worth view shows under its curve, as CSV.
+ * @param {object} params those of netWorth
+ * @returns {Promise<Blob>}
+ */
+async function exportNetWorth(params) {
+    const response = await send(`/reports/net-worth/export?${netWorthQuery(params)}`);
+    if (!response.ok) {
+        throw await responseError(response);
+    }
+    return response.blob();
 }
 
 async function getSummary() {
@@ -1692,6 +1722,8 @@ window.api = {
     updatePivotFavorite,
     exportPivot,
     netWorth,
+    netWorthOperations,
+    exportNetWorth,
     getSummary,
     getSetting,
     setSetting,

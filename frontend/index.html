@@ -955,10 +955,21 @@
                         </select>
                     </div>
                     <div class="field">
+                        <label for="networth-step">Pas</label>
+                        <select id="networth-step">
+                            <option value="day" selected>Jour</option>
+                            <option value="month">Mois</option>
+                        </select>
+                    </div>
+                    <div class="field">
                         <button type="submit" class="primary">Afficher</button>
                     </div>
                 </div>
                 <div class="toolbar pivot-actions">
+                    <details class="pivot-multi">
+                        <summary>Comptes <span class="badge" data-count-for="networth-accounts"></span></summary>
+                        <div id="networth-accounts" class="pivot-checks"></div>
+                    </details>
                     <label class="pivot-check" title="Ajoute les comptes marqués Suivi à part (compte commun, compte d'un enfant, leurs crédits). Décochée, la courbe donne le même patrimoine que le tableau de bord."><input type="checkbox" id="networth-include-tracked"> Inclure les comptes suivis à part</label>
                 </div>
             </form>
@@ -966,14 +977,40 @@
             <div class="card">
                 <div class="card-head">
                     <h2>Évolution du patrimoine</h2>
+                    <button type="button" class="small" id="networth-zoom-reset" hidden>Tout voir</button>
+                    <button type="button" class="small" id="networth-export" disabled><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#file-down"/></svg>Exporter CSV</button>
                 </div>
                 <p class="hint" id="networth-currencies" hidden></p>
                 <div class="pivot-chart-wrap">
                     <canvas id="networth-chart"></canvas>
                 </div>
+                <p class="hint" id="networth-zoom-hint">Glissez la souris sur la courbe pour agrandir une zone (ou Ctrl + molette, ou deux doigts). Cliquez sur un jour pour voir ses opérations.</p>
             </div>
 
-            <div class="card flush">
+            <div class="card flush" id="networth-operations-card">
+                <div class="pivot-card-head networth-operations-head">
+                    <h2 id="networth-operations-title">Opérations</h2>
+                    <p class="networth-balances">Solde initial <strong id="networth-initial-balance"></strong></p>
+                    <p class="networth-balances">Solde de fin <strong id="networth-final-balance"></strong></p>
+                </div>
+                <div class="pivot-scroll">
+                    <table id="networth-operations">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Libellé</th>
+                                <th scope="col">Compte</th>
+                                <th scope="col" class="amount">Montant</th>
+                                <th scope="col" class="amount">Solde</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networth-operations-tbody"></tbody>
+                    </table>
+                </div>
+                <div id="networth-operations-pager" class="transactions-pager"></div>
+            </div>
+
+            <div class="card flush" id="networth-table-card" hidden>
                 <div class="pivot-scroll">
                     <table id="networth-table"></table>
                 </div>
@@ -1967,6 +2004,7 @@
 
     <script src="/static/assets/chart.js"></script>
     <script src="/static/assets/chartjs-chart-sankey.min.js"></script>
+    <script src="/static/assets/chartjs-plugin-zoom.min.js"></script>
     <script src="/static/assets/marked.umd.js"></script>
     <script src="/static/assets/purify.min.js"></script>
     <script src="/static/js/activity.js"></script>
@@ -1993,6 +2031,7 @@
     <script src="/static/js/bank-sync.js"></script>
     <script src="/static/js/charts.js"></script>
     <script src="/static/js/pivot.js"></script>
+    <script src="/static/js/networth-daily.js"></script>
     <script src="/static/js/reports.js"></script>
     <script src="/static/js/summary.js"></script>
     <script src="/static/js/dashboard.js"></script>

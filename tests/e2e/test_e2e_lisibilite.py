@@ -142,6 +142,7 @@ def test_dashboard_table_block_has_the_same_marks(page, server):
 def test_networth_total_column_is_tinted(page):
     open_tab(page, "etats")
     page.click("#etats-view-networth")
+    page.select_option("#networth-step", "month")
     page.select_option("#networth-group-by", "account")
     page.locator("#networth-form").get_by_role("button", name="Afficher").click()
     page.wait_for_selector("#networth-table td.networth-total")

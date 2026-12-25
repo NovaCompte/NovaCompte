@@ -414,6 +414,10 @@ async function loadFormChoices() {
             },
         }))
     );
+    fillFlatChecks(
+        "networth-accounts",
+        window.ui.accountsMenuOrder(accounts).map((a) => ({ id: a.id, label: a.name + (a.is_closed ? " (clos)" : "") }))
+    );
     fillFlatChecks("pivot-account-types", accountTypeChoices(accounts));
     fillFlatChecks("pivot-availabilities", availabilityChoices());
     fillFlatChecks(
@@ -788,6 +792,22 @@ async function drawPivotVisual() {
 }
 
 /**
+ * Hand a file made by the server to the browser.
+ * @param {Blob} blob
+ * @param {string} name file name proposed
+ */
+function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+/**
  * Download the last run report as etat.csv.
  */
 async function exportPivotCsv() {
@@ -796,14 +816,7 @@ async function exportPivotCsv() {
     }
     try {
         const blob = await window.activity.track(window.api.exportPivot(pivotLastParams), "Préparation du fichier...");
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "etat.csv";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        downloadBlob(blob, "etat.csv");
     } catch (error) {
         window.showToast(error.message, true);
     }
@@ -1026,10 +1039,18 @@ async function renderFavoritesList() {
 const NETWORTH_MONTHS_BACK = 23;
 
 let networthChartInstance = null;
-// Last result and grouping drawn, kept to redraw the chart when the theme changes.
+// Last month ends and grouping drawn, kept to redraw the chart when the theme changes.
 let networthLast = null;
+// Parameters of the result on screen: the export takes them, not a form changed since.
+let networthShown = null;
 // Incremented by every load: a response that is not the latest is ignored.
 let networthRunCounter = 0;
+// Waits for the last tick when several accounts are chosen in a row.
+let networthAccountsTimer = null;
+
+/** Step of the curve (day or month), remembered in the browser and in the base. */
+const NETWORTH_STEP_KEY = "nm.networth.step";
+const NETWORTH_STEP_SETTING = "ui.networth_step";
 
 /**
  * Format a Date as YYYY-MM-DD (local time).
@@ -1257,26 +1278,81 @@ function renderNetworthChart(canvas, result, groupBy) {
 }
 
 /**
+ * Parameters of the net worth routes, from the form.
+ * @returns {object}
+ */
+function networthQuery() {
+    return {
+        date_from: pivotEl("networth-date-from").value,
+        date_to: pivotEl("networth-date-to").value,
+        group_by: pivotEl("networth-group-by").value,
+        step: pivotEl("networth-step").value,
+        include_tracked: pivotEl("networth-include-tracked").checked,
+        account_ids: checkedIds("networth-accounts"),
+    };
+}
+
+/**
+ * Draw a daily result: the curve and, under it, the operations (networth-daily.js).
+ */
+function renderNetworthDays(result, query) {
+    networthDestroyChart();
+    const daily = window.networthDaily.everyDay(result);
+    const canvas = pivotEl("networth-chart");
+    canvas.parentElement.parentElement.hidden = false;
+    networthChartInstance = window.networthDaily.show({
+        canvas,
+        query,
+        dates: daily.points.map((point) => point.date),
+        config: () => networthChartConfig(daily, query.group_by),
+    });
+}
+
+/**
+ * Download what the view shows under its curve, for the visible zone in daily steps.
+ */
+async function exportNetworthCsv() {
+    const query = networthShown?.step === "day" ? window.networthDaily.visibleQuery() : networthShown;
+    if (!query) {
+        return;
+    }
+    try {
+        const blob = await window.activity.track(window.api.exportNetWorth(query), "Préparation du fichier...");
+        downloadBlob(blob, `patrimoine_${query.date_from}_${query.date_to}.csv`);
+    } catch (error) {
+        window.showToast(error.message, true);
+    }
+}
+
+/**
  * Load the net worth series from the form and draw it; stale responses are ignored.
  */
 async function loadNetworth() {
+    clearTimeout(networthAccountsTimer);
     networthRunCounter += 1;
     const token = networthRunCounter;
-    const groupBy = pivotEl("networth-group-by").value;
+    const query = networthQuery();
+    const groupBy = query.group_by;
+    const days = query.step === "day";
     try {
-        const result = await window.api.netWorth(
-            pivotEl("networth-date-from").value,
-            pivotEl("networth-date-to").value,
-            groupBy,
-            pivotEl("networth-include-tracked").checked
-        );
+        const result = await window.api.netWorth(query);
         if (token !== networthRunCounter) {
             return;
         }
-        networthLast = { result, groupBy };
+        networthShown = query;
+        networthLast = days ? null : { result, groupBy };
         const note = pivotEl("networth-currencies");
         note.textContent = window.ui.currencyNote(result);
         note.hidden = note.textContent === "";
+        pivotEl("networth-export").disabled = false;
+        pivotEl("networth-operations-card").hidden = !days;
+        pivotEl("networth-zoom-hint").hidden = !days;
+        pivotEl("networth-table-card").hidden = days;
+        if (days) {
+            renderNetworthDays(result, query);
+            return;
+        }
+        window.networthDaily.hide();
         renderNetworthTable(pivotEl("networth-table"), result, groupBy);
         window.ui.stickyHScroll(pivotEl("networth-table").closest(".pivot-scroll"));
         renderNetworthChart(pivotEl("networth-chart"), result, groupBy);
@@ -1304,6 +1380,53 @@ function showEtatsView(view) {
 }
 
 /**
+ * Accounts ticked or unticked: one account reads best as a total, several as one curve each;
+ * the grouping can still be changed. The ticked accounts are the only ones counted, so the box
+ * of the accounts tracked separately has no effect then.
+ */
+function onNetworthAccountsChanged() {
+    updateMultiBadges();
+    const count = checkedIds("networth-accounts").length;
+    pivotEl("networth-group-by").value = count > 1 ? "account" : "total";
+    pivotEl("networth-include-tracked").disabled = count > 0;
+    clearTimeout(networthAccountsTimer);
+    networthAccountsTimer = setTimeout(loadNetworth, 400);
+}
+
+/**
+ * Restore the step chosen last time and remember the next choices.
+ */
+function initNetworthStep() {
+    const select = pivotEl("networth-step");
+    const known = (value) => value === "day" || value === "month";
+    const store = (value) => {
+        try {
+            localStorage.setItem(NETWORTH_STEP_KEY, value);
+        } catch (error) {
+            // Not remembered in the browser, still applied and saved in the base.
+        }
+    };
+    let stored = null;
+    try {
+        stored = localStorage.getItem(NETWORTH_STEP_KEY);
+    } catch (error) {
+        stored = null;
+    }
+    if (known(stored)) select.value = stored;
+    select.addEventListener("change", () => {
+        store(select.value);
+        window.api.savePreference(NETWORTH_STEP_SETTING, select.value);
+        loadNetworth();
+    });
+    window.api.loadPreference(NETWORTH_STEP_SETTING, (value) => {
+        if (!known(value) || value === select.value) return;
+        select.value = value;
+        store(value);
+        if (!pivotEl("networth-view").hidden) loadNetworth();
+    });
+}
+
+/**
  * Set the default range and wire the net worth form and view buttons.
  */
 function initNetworthView() {
@@ -1324,6 +1447,13 @@ function initNetworthView() {
         }
     });
     pivotEl("networth-include-tracked").addEventListener("change", () => loadNetworth());
+    pivotEl("networth-group-by").addEventListener("change", () => loadNetworth());
+    pivotEl("networth-accounts").addEventListener("change", onNetworthAccountsChanged);
+    pivotEl("networth-export").addEventListener("click", (event) =>
+        window.ui.busy(event.currentTarget, exportNetworthCsv)
+    );
+    pivotEl("networth-zoom-reset").addEventListener("click", () => window.networthDaily.resetZoom());
+    initNetworthStep();
     for (const id of ["networth-date-from", "networth-date-to"]) {
         pivotEl(id).addEventListener("input", () => {
             pivotEl("networth-period").value = "custom";
@@ -1451,5 +1581,8 @@ document.addEventListener("theme:changed", () => {
     drawPivotVisual();
     if (networthLast) {
         renderNetworthChart(pivotEl("networth-chart"), networthLast.result, networthLast.groupBy);
+    } else if (networthShown) {
+        networthDestroyChart();
+        networthChartInstance = window.networthDaily.redraw();
     }
 });

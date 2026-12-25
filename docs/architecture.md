@@ -20,7 +20,7 @@ Vue d'ensemble technique de NovaCompte. Pour le fonctionnement détaillé des al
 | Clés et mot de passe | `argon2-cffi` (Argon2id), `cryptography` (AES-256-GCM) |
 | Interface | HTML, CSS et JavaScript sans framework ni étape de build |
 | Police et icônes | Inter Variable et Lucide, copiés dans `frontend/assets/` |
-| Graphiques | Chart.js et son extension chartjs-chart-sankey (0.19.1, licence MIT), copiés dans `frontend/assets/` |
+| Graphiques | Chart.js et ses extensions chartjs-chart-sankey (0.19.1, licence MIT) et chartjs-plugin-zoom (3.0.2, licence MIT), copiés dans `frontend/assets/` |
 | Aide | marked, DOMPurify et Mermaid, copiés dans `frontend/assets/` |
 | Accès Claude | SDK Python `mcp`, transport HTTP sur `/mcp` |
 | Distribution Windows | Python embarqué, lanceur (`pystray`, Pillow), fenêtre Edge `--app`, installateur Inno Setup |

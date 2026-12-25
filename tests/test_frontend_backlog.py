@@ -235,8 +235,7 @@ def test_networth_view_can_include_tracked_accounts():
     form = form[:form.index("</form>")]
     assert 'id="networth-include-tracked"' in form
     assert "checked" not in form
-    assert "include_tracked: includeTracked" in _js("api.js")
-    assert 'pivotEl("networth-include-tracked").checked' in _js("reports.js")
+    assert 'include_tracked: pivotEl("networth-include-tracked").checked' in _js("reports.js")
 
 
 def test_the_categories_export_is_named_with_the_local_day():

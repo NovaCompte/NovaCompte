@@ -377,7 +377,7 @@ Modifiez le compte, cochez "Compte suivi à part", puis "Enregistrer". Sa ligne 
 
 - Il ne compte plus dans le tableau de bord : patrimoine, répartition par personne et par compte, évolution du solde, top catégories du mois. Une personne qui n'a que des comptes suivis à part n'y apparaît plus.
 - Il n'entre jamais dans les virements probables : vos versements vers lui restent des dépenses, ils ne ressortent pas en "virement à confirmer".
-- Il ne compte pas dans la vue Patrimoine des états, sauf si vous cochez "Inclure les comptes suivis à part".
+- Il ne compte pas dans la vue Patrimoine des états, sauf si vous cochez "Inclure les comptes suivis à part" ou le compte lui-même dans la liste "Comptes".
 - Il ne compte pas dans l'épargne disponible ni dans le bilan du mois que Claude consulte ; un virement vers lui n'est pas de l'épargne, ni pour ce bilan ni dans le Sankey.
 
 Ce qui ne change pas :
@@ -394,7 +394,7 @@ Un compte clôturé ne compte plus dans le présent, mais son passé est gardé 
 
 - Il disparaît du Résumé, de l'épargne disponible, des contrôles et de la liste des comptes d'import.
 - Ses opérations sans catégorie ne comptent plus dans le total des non catégorisées (alerte du tableau de bord, contrôles et bilan du mois que Claude consulte), comme pour un compte [exclu du total](#exclure-un-compte-du-total-des-non-categorisees) : sa pastille "N à classer" reste, en gris.
-- Dans le Patrimoine, il compte jusqu'au mois de sa dernière opération, puis plus du tout, même s'il garde un reste de solde.
+- Dans le Patrimoine, il compte jusqu'au mois de sa dernière opération (jusqu'au jour dans la vue par jour), puis plus du tout, même s'il garde un reste de solde.
 - Ses anciennes opérations comptent toujours dans les états (case "Inclure les comptes clos" du tableau croisé, cochée par défaut).
 - Ses opérations restent consultables dans l'onglet Transactions, où il apparaît sous "Comptes clôturés".
 
@@ -756,19 +756,41 @@ Sous le tableau, la carte "Graphique" dessine l'état. Sa liste propose les mêm
 
 ### Patrimoine
 
-L'évolution de la valeur de vos comptes dans le temps, à la fin de chaque mois. À la date du jour, le total est le même que le "Patrimoine total" du tableau de bord.
+L'évolution de la valeur de vos comptes dans le temps, jour par jour ou à la fin de chaque mois. À la date du jour, le total est le même que le "Patrimoine total" du tableau de bord.
 
 1. Choisissez la "Période" : 2 dernières années (par défaut), 5 dernières années, 12 derniers mois, année en cours ou précédente, trimestre en cours ou précédent. Les dates "Du" et "Au" se remplissent et le résultat s'affiche. Pour d'autres dates, tapez-les : la période passe alors sur "Plage personnalisée".
 2. Choisissez "Regrouper par" : total, compte, personne ou disponibilité.
-3. Cliquez sur "Afficher".
+3. Choisissez le "Pas" : jour (par défaut) ou mois. Votre choix est retenu.
+4. Pour ne voir que certains comptes, ouvrez "Comptes" et cochez-les. Un seul compte donne une courbe, plusieurs comptes donnent une courbe chacun, plus le total. Rien de coché : tous vos comptes.
+5. Si vous avez tapé des dates, cliquez sur "Afficher". Les autres choix s'appliquent tout de suite.
 
-Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant, leurs crédits) n'y sont pas. Cochez "Inclure les comptes suivis à part" pour les ajouter.
+Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant, leurs crédits) n'y sont pas. Cochez "Inclure les comptes suivis à part" pour les ajouter. Un compte coché dans la liste "Comptes" est toujours montré, même suivi à part ou clôturé.
+
+**Jour par jour.** La courbe monte et descend en escalier : chaque marche est une opération, ou un cours que vous avez enregistré. Entre deux cours enregistrés, la valeur des titres ne bouge pas : NovaCompte n'invente aucun cours. Avec une seule courbe, le plus haut et le plus bas sont écrits dessus. La bulle d'un jour donne sa valeur et la variation du jour.
+
+Sous la courbe, la liste donne les opérations de la période, de la plus ancienne à la plus récente, avec le solde après chacune. Le dernier solde d'un jour est la valeur de la courbe ce jour-là. Trois sortes de lignes en italique ne sont pas des opérations :
+
+- "Titres : variation de valeur" : l'effet, ce jour-là, d'un nouveau cours, d'un achat ou d'une vente de titres, frais compris ;
+- "Ouverture du compte" : le solde de départ, avec les opérations datées avant l'ouverture ;
+- "Compte clôturé" : le reste de solde qui sort du total.
+
+Pour regarder une zone de plus près :
+
+1. Glissez la souris sur la courbe, du début à la fin de la zone. Vous pouvez aussi tourner la molette avec la touche Ctrl, ou écarter deux doigts sur un écran tactile.
+2. La liste et ses soldes de début et de fin suivent la zone.
+3. Cliquez sur "Tout voir" pour revenir à la période entière.
+
+Un clic sur un jour de la courbe amène la liste à ce jour.
+
+**Au mois.** La courbe a un point par fin de mois, et un tableau donne les montants.
+
+"Exporter CSV" enregistre pour Excel ce que la page montre sous la courbe : toutes les opérations de la zone affichée, ou le tableau des fins de mois.
 
 Le graphique trace au plus 8 courbes, plus le total : au-delà (par exemple par compte), les comptes au plus petit solde en fin de période sont additionnés dans une courbe grise "Autres (N)". Le tableau, lui, garde une colonne par compte.
 
-Le point du mois en cours donne la valeur à la date du jour : une opération datée plus tard n'y est pas. Seuls les comptes en euros sont tracés (ou dans la devise de la plupart de vos comptes, si aucun n'est en euros) ; une ligne sous le titre nomme les devises laissées de côté.
+Au mois, le point du mois en cours donne la valeur à la date du jour : une opération datée plus tard n'y est pas. Jour par jour, elle apparaît à sa date si la période va jusque-là. Seuls les comptes en euros sont tracés (ou dans la devise de la plupart de vos comptes, si aucun n'est en euros) ; une ligne sous le titre nomme les devises laissées de côté.
 
-Un compte ne compte qu'à partir de sa date d'ouverture. Un compte clôturé compte jusqu'au mois de sa dernière opération, puis plus du tout ; il ne compte jamais dans le mois en cours.
+Un compte ne compte qu'à partir de sa date d'ouverture. Un compte clôturé compte jusqu'au mois de sa dernière opération (jusqu'au jour de cette opération dans la vue par jour), puis plus du tout ; il ne compte jamais dans la valeur du jour. Un crédit partagé compte pour sa quotité, écrite à côté du nom du compte dans la liste.
 
 Ce total ne se compare pas au "Solde" du tableau croisé. Le Solde additionne les revenus et les dépenses d'une période. Le patrimoine est la valeur de vos comptes à une date. Par exemple, le capital remboursé d'un crédit peut être une dépense dans le tableau croisé, alors qu'il ne change pas votre patrimoine : le compte baisse, la dette aussi.
 
