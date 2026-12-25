@@ -11,6 +11,7 @@ from sqlmodel import Session, func, select
 from backend.models import Account, Category, Instrument, Person, Transaction
 from backend.schemas import PivotParams, ReportParams
 from backend.services.account_types import ACCOUNT_TYPE_LABELS
+from backend.services.csv_format import CSV_BOM, CSV_DELIMITER, CSV_NEWLINE, csv_number, csv_text
 from backend.services.currencies import MAIN_CURRENCY, CurrencyScope, currencies_left_out, currency_scope
 from backend.services.net_worth import AVAILABILITY_LABELS, NO_AVAILABILITY_LABEL
 from backend.services.periods import (
@@ -1018,23 +1019,6 @@ def pivot_params_from_simple(params: ReportParams) -> PivotParams:
     return PivotParams(**converted)
 
 
-CSV_BOM = chr(0xFEFF)  # UTF-8 BOM so Excel detects the encoding
-CSV_NEWLINE = "\r\n"
-
-
-def _csv_number(value: Optional[float]) -> str:
-    """Format a number for French Excel: 2 decimals, comma separator, empty for None."""
-    return "" if value is None else f"{_money(value):.2f}".replace(".", ",")
-
-
-CSV_FORMULA_PREFIXES = "=+-@\t\r"
-
-
-def _csv_text(value: str) -> str:
-    """Neutralize spreadsheet formula injection: a leading quote makes Excel read text."""
-    return "'" + value if value[:1] and value[:1] in CSV_FORMULA_PREFIXES else value
-
-
 def pivot_to_csv(result: dict) -> str:
     """Excel-friendly CSV of a run_pivot result: ';' separator, ',' decimal, BOM, CRLF.
 
@@ -1045,10 +1029,10 @@ def pivot_to_csv(result: dict) -> str:
     compare = result["compare"]
     column_keys = [column["key"] for column in result["columns"]]
     buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=";", lineterminator=CSV_NEWLINE)
+    writer = csv.writer(buffer, delimiter=CSV_DELIMITER, lineterminator=CSV_NEWLINE)
 
-    header = ["Libellé", *(_csv_text(column["label"]) for column in result["columns"])]
-    header.append("Total" if result["currency"] == MAIN_CURRENCY else f"Total ({_csv_text(result['currency'])})")
+    header = ["Libellé", *(csv_text(column["label"]) for column in result["columns"])]
+    header.append("Total" if result["currency"] == MAIN_CURRENCY else f"Total ({csv_text(result['currency'])})")
     header.append("Moyenne mensuelle")
     if compare:
         header += ["Période comparée", "Écart", "Écart %"]
@@ -1057,31 +1041,31 @@ def pivot_to_csv(result: dict) -> str:
     def write_row(label: str, row: dict, values: dict) -> None:
         cells = [
             label,
-            *(_csv_number(values.get(key, 0.0)) for key in column_keys),
-            _csv_number(row["total"]),
-            _csv_number(row["monthly_average"]),
+            *(csv_number(values.get(key, 0.0)) for key in column_keys),
+            csv_number(row["total"]),
+            csv_number(row["monthly_average"]),
         ]
         if compare:
-            cells += [_csv_number(row[name]) for name in ("compare_total", "delta", "delta_pct")]
+            cells += [csv_number(row[name]) for name in ("compare_total", "delta", "delta_pct")]
         writer.writerow(cells)
 
     for section in result["sections"]:
         writer.writerow([section["label"]])
         for row in section["rows"]:
-            write_row("  " * row["level"] + _csv_text(row["label"]), row, row["values"])
+            write_row("  " * row["level"] + csv_text(row["label"]), row, row["values"])
         write_row(f"Total {section['label']}", section, section["column_totals"])
 
     total_cells = [
         "Solde",
-        *(_csv_number(result["column_totals"].get(key, 0.0)) for key in column_keys),
-        _csv_number(result["grand_total"]),
+        *(csv_number(result["column_totals"].get(key, 0.0)) for key in column_keys),
+        csv_number(result["grand_total"]),
         "",
     ]
     if compare:
         compare_total = compare["grand_total"]
         delta = _money(result["grand_total"] - compare_total)
         delta_pct = None if compare_total == 0 else round(delta / abs(compare_total) * 100, 1)
-        total_cells += [_csv_number(compare_total), _csv_number(delta), _csv_number(delta_pct)]
+        total_cells += [csv_number(compare_total), csv_number(delta), csv_number(delta_pct)]
     writer.writerow(total_cells)
 
     return CSV_BOM + buffer.getvalue()

@@ -1056,6 +1056,8 @@ Routes générées depuis `backend.main.app` :
 | GET | `/portfolio/quotes` | portfolio |
 | GET | `/portfolio/returns` | portfolio |
 | GET | `/reports/net-worth` | reports |
+| GET | `/reports/net-worth/export` | reports |
+| GET | `/reports/net-worth/operations` | reports |
 | POST | `/reports/pivot` | reports |
 | POST | `/reports/pivot/cell` | reports |
 | POST | `/reports/pivot/export` | reports |

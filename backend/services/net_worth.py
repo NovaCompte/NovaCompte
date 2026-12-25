@@ -3,13 +3,13 @@
 import calendar
 from collections import defaultdict
 from datetime import date
-from typing import Literal
+from typing import Literal, Optional
 
 from sqlmodel import Session, func, select
 
 from backend.models import Account, Person, PortfolioOperation, Transaction
 from backend.services.balances import portfolio_values
-from backend.services.currencies import account_currency, user_currency
+from backend.services.currencies import account_currency, leading_currency, user_currency
 from backend.services.errors import ValidationError
 from backend.services.loans_service import share_by_account, sync_once_a_day
 
@@ -45,7 +45,7 @@ def _point_dates(date_from: date, date_to: date) -> list[date]:
     return points
 
 
-def _group_of(
+def group_of(
     account: Account, group_by: GroupBy, person_names: dict[int, str]
 ) -> tuple[str, str]:
     """Series key and label of an account for the account, person or availability grouping."""
@@ -63,8 +63,56 @@ def _group_of(
     )
 
 
+def check_range(date_from: date, date_to: date) -> None:
+    """Raise ValidationError when the period ends before it starts."""
+    if date_from > date_to:
+        raise ValidationError(
+            "date_from must not be after date_to",
+            "date_from ne doit pas être postérieure à date_to",
+        )
+
+
+def networth_accounts(
+    session: Session, include_tracked: bool, account_ids: Optional[list[int]] = None
+) -> tuple[list[Account], str, list[str]]:
+    """Accounts a net worth figure adds up, their currency, and the currencies left out.
+
+    Without account_ids: the user's own accounts, in the user's currency, and those tracked
+    separately when include_tracked is true. With account_ids: these accounts and no other, even
+    tracked separately, in the user's currency when one of them is held in it, else in theirs.
+    An id that no longer exists is ignored.
+    """
+    query = select(Account).order_by(Account.sort_order, Account.id)
+    if account_ids:
+        query = query.where(Account.id.in_(account_ids))
+    elif not include_tracked:
+        query = query.where(Account.tracked_separately.is_(False))
+    every_account = session.exec(query).all()
+    currency = user_currency(session)
+    if account_ids:
+        currency = leading_currency(every_account, currency)
+    accounts = [account for account in every_account if account_currency(account) == currency]
+    others = {account_currency(account) for account in every_account if account_ids or not account.is_closed}
+    return accounts, currency, sorted(others - {currency})
+
+
+def ordered_series(group_by: GroupBy, labels: dict[str, str]) -> list[dict]:
+    """The series of a result: the total alone, else one per group met, by label."""
+    if group_by == "total":
+        return [{"key": "total", "label": "Total"}]
+    return [
+        {"key": key, "label": label}
+        for key, label in sorted(labels.items(), key=lambda item: (item[1], item[0]))
+    ]
+
+
 def net_worth_series(
-    session: Session, date_from: date, date_to: date, group_by: GroupBy, include_tracked: bool = False
+    session: Session,
+    date_from: date,
+    date_to: date,
+    group_by: GroupBy,
+    include_tracked: bool = False,
+    account_ids: Optional[list[int]] = None,
 ) -> dict:
     """Balance at each point date, in total or split by account, person or availability.
 
@@ -74,7 +122,8 @@ def net_worth_series(
     weighs on later points (a closed account may keep a leftover balance in Money), nor on
     the current month, so the last point equals the Summary total (open accounts only).
     Accounts flagged tracked_separately (joint account, a child's account) are not the user's
-    money: they are left out, as in the Summary, unless include_tracked is true.
+    money: they are left out, as in the Summary, unless include_tracked is true. account_ids
+    narrows the figure to these accounts, whatever they are (see networth_accounts).
     The point of the current month is the net worth of today: an operation dated later does
     not weigh in it (later months, when asked for, do include it).
     Only accounts in one currency are added (euros, see currencies.user_currency), named in
@@ -82,22 +131,10 @@ def net_worth_series(
     Raises ValidationError when date_from > date_to. The loans' generated operations are
     brought up to date first (once a day), like the Summary.
     """
-    if date_from > date_to:
-        raise ValidationError(
-            "date_from must not be after date_to",
-            "date_from ne doit pas être postérieure à date_to",
-        )
+    check_range(date_from, date_to)
     sync_once_a_day(session)
 
-    query = select(Account).order_by(Account.sort_order, Account.id)
-    if not include_tracked:
-        query = query.where(Account.tracked_separately.is_(False))
-    every_account = session.exec(query).all()
-    main_currency = user_currency(session)
-    accounts = [account for account in every_account if account_currency(account) == main_currency]
-    other_currencies = sorted(
-        {account_currency(account) for account in every_account if not account.is_closed} - {main_currency}
-    )
+    accounts, main_currency, other_currencies = networth_accounts(session, include_tracked, account_ids)
     today = date.today()
     current_month = today.strftime("%Y-%m")
     person_names = {person.id: person.name for person in session.exec(select(Person)).all()}
@@ -169,7 +206,7 @@ def net_worth_series(
             balance *= shares.get(account.id, 1.0)
             raw_total += balance
             if group_by != "total":
-                key, label = _group_of(account, group_by, person_names)
+                key, label = group_of(account, group_by, person_names)
                 labels[key] = label
                 raw_values[key] += balance
         values = {key: round(value, 2) for key, value in raw_values.items()}
@@ -179,15 +216,8 @@ def net_worth_series(
             {"date": point_date.isoformat(), "values": values, "total": round(raw_total, 2)}
         )
 
-    if group_by == "total":
-        series = [{"key": "total", "label": "Total"}]
-    else:
-        series = [
-            {"key": key, "label": label}
-            for key, label in sorted(labels.items(), key=lambda item: (item[1], item[0]))
-        ]
     return {
-        "series": series,
+        "series": ordered_series(group_by, labels),
         "points": points,
         "currency": main_currency,
         "other_currencies": other_currencies,
