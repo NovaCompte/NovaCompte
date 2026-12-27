@@ -10,7 +10,9 @@ Numérotation `MAJEUR.MINEUR.CORRECTIF` :
 
 Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`). Chaque version publiée a son repère git `vX.Y.Z`.
 
-## [3.3.0] - en cours
+## [3.3.0] - 2026-12-27
+
+Le patrimoine se suit jour par jour, avec les filtres du tableau croisé, et NovaCompte arrive sur Mac en bêta. La base ne change pas.
 
 ### Nouveautés
 
@@ -20,6 +22,7 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 ### Changements
 
 - **Banques** : dans le détail d'une banque, « Masquer les comptes non rattachés » ne laisse que les comptes que vous importez. Le choix est retenu banque par banque.
+- **Python 3.13.17** dans la version Windows et l'image du serveur (3.13.2 avant), avec ses correctifs de sécurité.
 
 ### Corrections
 
