@@ -10,6 +10,8 @@ Numérotation `MAJEUR.MINEUR.CORRECTIF` :
 
 Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`). Chaque version publiée a son repère git `vX.Y.Z`.
 
+## [3.4.0] - en cours
+
 ## [3.3.0] - 2026-12-27
 
 Le patrimoine se suit jour par jour, avec les filtres du tableau croisé, et NovaCompte arrive sur Mac en bêta. La base ne change pas.
