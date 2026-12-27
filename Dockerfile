@@ -1,6 +1,6 @@
 # NovaCompte in server mode (NEWMONEY_MODE=server). Build from a clean export of the commit:
 #   git archive HEAD | docker build -t newmoney:$(cat VERSION) -
-# Same Python version (3.13.2) as the embedded Python of the Windows build ($PythonVersion in
+# Same Python version (3.13.17) as the embedded Python of the Windows build ($PythonVersion in
 # packaging/build.ps1); sqlcipher3 ships a manylinux wheel, so Python needs no build stage.
 # The Microsoft Money import runs Java: a first stage ("money") builds the same runtime as the
 # Windows build (packaging/build.ps1, Add-MoneyRuntime) and the final image copies the result.
@@ -42,7 +42,7 @@ RUN mkdir classes \
         --compress=zip-6 --output jre \
     && cp "$JAVA_HOME/NOTICE" licenses/Temurin-NOTICE.txt
 
-FROM python:3.13.2-slim-bookworm
+FROM python:3.13.17-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

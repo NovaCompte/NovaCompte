@@ -65,12 +65,12 @@ $DistDir = Join-Path $OutDir "dist"
 $SourceRoot = Join-Path $BuildDir "source"
 $CheckClean = Join-Path $PSScriptRoot "check_clean.py"
 
-$PythonVersion = "3.13.2"
+$PythonVersion = "3.13.17"
 $PythonZipName = "python-$PythonVersion-embed-amd64.zip"
 $PythonZipUrl = "https://www.python.org/ftp/python/$PythonVersion/$PythonZipName"
 # The digest signed in the official sigstore bundle of the file ($PythonZipUrl.sigstore, signed by
-# thomas@python.org, checked with "sigstore verify identity"); the MD5 of the release page matches too.
-$PythonZipSha256 = "1e803610b140cbf69dfa2ceaaeb39651bef75a239c381289e827c30862a27b93"
+# thomas@python.org, checked with "sigstore verify identity").
+$PythonZipSha256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"
 
 # Explicit whitelist of what the application folder holds, besides Python and its libraries.
 # The documents are the ones the Help tab reads (backend/services/help_docs.py).

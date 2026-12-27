@@ -47,7 +47,7 @@ def new_categories(server, count: int) -> list[dict]:
     """Create expense categories of their own, so that each has a unique name in the lists."""
     created = []
     for _ in range(count):
-        response = server["client"].post("/categories", json={"name": f"E2E rubrique {next(_numbers)}", "kind": "expense"})
+        response = server["client"].post("/categories", json={"name": f"E2E rubrique {next(_numbers)}", "kind": "depense"})
         assert response.status_code in (200, 201), response.text
         created.append(response.json())
     return created

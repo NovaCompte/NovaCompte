@@ -116,7 +116,7 @@ Liste des composants de tiers livrés avec NovaCompte, avec la licence de chacun
 | Nom | Version | Licence | Licence lue dans |
 | --- | --- | --- | --- |
 | Eclipse Temurin JRE (jlink image of JDK 21) | 21.0.13+9 | GPL-2.0-only WITH Classpath-exception-2.0 | release file and legal/java.base/LICENSE of the JDK (GPL version 2 with Classpath exception), ASSEMBLY_EXCEPTION; separate program started as a child process |
-| Python embeddable package | 3.13.2 | PSF-2.0 | PythonVersion in packaging/build.ps1; LICENSE file of the CPython repository at tag v3.13.2 (read: 'PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2', applies to Python 3.13) |
+| Python embeddable package | 3.13.17 | PSF-2.0 | PythonVersion in packaging/build.ps1; LICENSE file of the CPython repository at tag v3.13.17 (read: 'PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2', applies to Python 3.13) |
 | Python for Mac (python-build-standalone) | 3.13.18+20261215 | PSF-2.0 AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND bzip2-1.0.6 | PY_NAME in packaging/mac/build_mac.sh; LICENSE.*.txt and pythonbuild/downloads.json of the project at tag 20261215 (OpenSSL, Expat, libffi, mpdecimal, XZ, bzip2, Zstandard, libuuid; SQLite is in the public domain); texts in packaging/mac/Python-portable-LICENCES.txt |
 
 ## Outils de construction de l'installateur

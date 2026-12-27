@@ -207,7 +207,7 @@ def test_the_repository_holds_the_official_agpl_text():
 
 def test_build_pins_the_python_download():
     text = _build_text()
-    assert '$PythonVersion = "3.13.2"' in text
+    assert '$PythonVersion = "3.13.17"' in text
     assert '"python-$PythonVersion-embed-amd64.zip"' in text
     assert re.search(r'\$PythonZipSha256 = "[0-9a-f]{64}"', text)
     assert "Get-FileHash" in text

@@ -13,7 +13,7 @@ def _read(rel: str) -> str:
 def test_dockerfile_essentials():
     """The image runs the server mode as uid 1000 on the exe's Python version, with a health check."""
     text = _read("Dockerfile")
-    assert "python:3.13.2-slim-bookworm" in text
+    assert "python:3.13.17-slim-bookworm" in text
     assert "NEWMONEY_MODE=server" in text
     assert "NEWMONEY_DATA_DIR=/data" in text
     assert "USER newmoney" in text
