@@ -235,7 +235,7 @@
             </details>
 
             <details class="card form-panel" id="category-form-details">
-                <summary><span>Ajouter une catégorie ou sous-categorie</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <summary><span>Ajouter une catégorie ou sous-catégorie</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
                 <form id="category-form" class="form-grid">
                     <input type="hidden" name="id" value="">
                     <div class="field">
@@ -494,7 +494,7 @@
                             <input type="number" min="0" max="1" step="0.01" id="classifier-suggest-threshold">
                         </div>
                     </div>
-                    <p class="mcp-hint" style="margin-top:10px">Seuil d'application automatique : 1 = jamais d'application automatique (les predictions sont seulement proposées).</p>
+                    <p class="mcp-hint" style="margin-top:10px">Seuil d'application automatique : 1 = jamais d'application automatique (les prédictions sont seulement proposées).</p>
                     <div class="rule-editor-buttons">
                         <button type="button" id="classifier-evaluate">Évaluer le classifieur</button>
                     </div>
@@ -624,7 +624,7 @@
                     </table>
                 </div>
                 <div class="reconcile-summary">
-                    <span>Total pointe : <strong id="reconcile-cleared-total">0,00</strong></span>
+                    <span>Total pointé : <strong id="reconcile-cleared-total">0,00</strong></span>
                     <span>Écart : <strong id="reconcile-difference">-</strong></span>
                     <span class="toolbar-spacer"></span>
                     <button type="button" id="reconcile-cancel">Annuler</button>
@@ -637,7 +637,7 @@
                     <h2>Virements probables</h2>
                     <button type="button" class="help-link" data-help="guide-utilisateur#confirmer-les-virements-probables" title="Aide" aria-label="Aide sur les virements probables"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
                 </div>
-                <p class="hint card-pad" id="probable-transfers-hint">Deux opérations de montants opposes, dans deux comptes, à 3 jours d'écart au plus, dont l'une contient VIR ; jamais un paiement par carte. "Relier" en fait un virement ; "Pas un virement" ne la propose plus.</p>
+                <p class="hint card-pad" id="probable-transfers-hint">Deux opérations de montants opposés, dans deux comptes, à 3 jours d'écart au plus, dont l'une contient VIR ; jamais un paiement par carte. "Relier" en fait un virement ; "Pas un virement" ne la propose plus.</p>
                 <p class="empty" id="probable-transfers-empty" hidden><strong>Aucun virement probable.</strong>Les paires d'opérations qui ressemblent à un virement entre deux de vos comptes apparaissent ici.</p>
                 <div class="table-scroll">
                     <table id="probable-transfers-table">
@@ -1510,7 +1510,7 @@
                     </div>
 
                     <div class="bank-sync-forget">
-                        <p class="mcp-hint">« Tout effacer » oublié l'application, sa clé, les banques connectées, leurs logos et les rattachements. Les opérations déjà importées restent.</p>
+                        <p class="mcp-hint">« Tout effacer » oublie l'application, sa clé, les banques connectées, leurs logos et les rattachements. Les opérations déjà importées restent.</p>
                         <button type="button" class="danger" id="bank-sync-forget">Tout effacer</button>
                     </div>
                 </div>
@@ -1871,7 +1871,7 @@
                         <button type="button" class="help-link" data-help="guide-utilisateur#sauvegarde-et-restauration" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
                     </div>
                     <p class="hint">Une sauvegarde est faite automatiquement à chaque démarrage, avant chaque import et avant chaque restauration.</p>
-                    <p class="hint">"Exporter la base" télécharge une copie de toutes vos données, à ranger ou vous voulez (clé USB, cloud...).</p>
+                    <p class="hint">"Exporter la base" télécharge une copie de toutes vos données, à ranger où vous voulez (clé USB, cloud...).</p>
                     <div class="hint backup-location" id="backup-location"></div>
                 </div>
 
@@ -1904,7 +1904,7 @@
                             <button type="button" class="primary" id="full-export-button"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg>Télécharger l'export complet</button>
                         </div>
                         <h3 style="margin-top:16px">Restaurer un export complet</h3>
-                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par celles de l'export. Saisissez le mot de passe utilisé au moment de l'export : après le redémarrage, c'est lui qui ouvrira NovaCompte. L'état actuel (base et fichier de clés) est sauvegarde avant.</p>
+                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par celles de l'export. Saisissez le mot de passe utilisé au moment de l'export : après le redémarrage, c'est lui qui ouvrira NovaCompte. L'état actuel (base et fichier de clés) est sauvegardé avant.</p>
                         <div class="toolbar">
                             <input type="file" id="full-export-restore-file" accept=".zip" aria-label="Fichier d'export complet">
                             <input type="password" id="full-export-restore-password" autocomplete="off" placeholder="Mot de passe de l'export" aria-label="Mot de passe de l'export">
@@ -1916,7 +1916,7 @@
                         <div class="card-head">
                             <h2>Restaurer depuis un fichier</h2>
                         </div>
-                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par le contenu d'un fichier .db. L'état actuel est sauvegarde avant.</p>
+                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par le contenu d'un fichier .db. L'état actuel est sauvegardé avant.</p>
                         <div class="toolbar">
                             <input type="file" id="backup-restore-file" accept=".db" aria-label="Fichier de sauvegarde">
                             <button type="button" class="danger" id="backup-restore-upload-button">Restaurer depuis ce fichier</button>
