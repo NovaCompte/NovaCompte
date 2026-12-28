@@ -653,6 +653,18 @@ def test_assign_transfer_tool_pending_then_linked(db):
     assert mirror["state"] == "mirror_created"
 
 
+def test_assign_transfer_tool_settles_a_card_without_create_mirror(db):
+    courant = make_account(db, "Courant")
+    carte = make_account(db, "Carte", type="carte")
+    debit = add(db, Transaction(account_id=courant.id, date=date(2026, 4, 3), amount=-80.0, raw_payee="PRLV CARTE", payee="PRLV CARTE"))
+
+    result = ok("assign_transfer", {"transaction_id": debit.id, "target_account_id": carte.id})
+
+    assert result["state"] == "mirror_created"
+    settlement = db.get(Transaction, result["linked_transaction_id"])
+    assert (settlement.account_id, settlement.amount) == (carte.id, 80.0)
+
+
 def test_assign_transfer_tool_refuses_closed_account(db):
     courant = make_account(db, "Courant")
     closed = make_account(db, "Ancien", is_closed=True)
