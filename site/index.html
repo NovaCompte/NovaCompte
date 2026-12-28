@@ -11,6 +11,9 @@
     <meta name="description" content="NovaCompte est un logiciel gratuit et libre pour tenir ses comptes personnels, sur son ordinateur ou sur son propre serveur. Il reprend l'historique de Microsoft Money.">
     <!-- The one address search engines keep, and the card shown when the link is shared. -->
     <link rel="canonical" href="https://novacompte.github.io/NovaCompte/">
+    <link rel="alternate" hreflang="fr" href="https://novacompte.github.io/NovaCompte/">
+    <link rel="alternate" hreflang="en" href="https://novacompte.github.io/NovaCompte/en/">
+    <link rel="alternate" hreflang="x-default" href="https://novacompte.github.io/NovaCompte/">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="fr_FR">
     <meta property="og:site_name" content="NovaCompte">
@@ -37,6 +40,7 @@
             <a href="#telecharger">Télécharger</a>
             <a href="#soutenir">Soutenir</a>
         </nav>
+        <a class="language" href="en/" lang="en" hreflang="en">English</a>
     </div>
 </header>
 
@@ -108,8 +112,9 @@
         <article class="feature">
             <div class="text">
                 <h3>Les relevés de la banque, sans ressaisie</h3>
-                <p>Importez vos relevés aux formats QIF et OFX. Avant d'enregistrer quoi que ce soit, NovaCompte vous montre ce qu'il va ajouter, avec les catégories qu'il propose.</p>
+                <p>Importez vos relevés aux formats CSV, OFX et QIF. Avant d'enregistrer quoi que ce soit, NovaCompte vous montre ce qu'il va ajouter, avec les catégories qu'il propose.</p>
                 <ul>
+                    <li>Les colonnes d'un CSV sont reconnues seules, puis vérifiées avec le solde.</li>
                     <li>Un import se défait en un clic.</li>
                     <li>Connexion directe à votre banque, en lecture seule, avec votre propre compte Enable Banking. <span class="tag">beta</span></li>
                 </ul>
@@ -138,11 +143,25 @@
                 <ul>
                     <li>Par catégorie, par compte, par personne ou par type de compte.</li>
                     <li>Comparaison avec une autre période, export CSV.</li>
+                    <li>Un bilan de votre année, à imprimer ou à garder en PDF.</li>
                     <li>Vos états favoris sur le tableau de bord.</li>
                 </ul>
             </div>
             <figure class="screen"><a href="captures/patrimoine.png"><img src="captures/patrimoine.png" width="1440" height="900" loading="lazy"
                 alt="La courbe d'évolution du patrimoine sur deux ans, et le tableau des valeurs en fin de mois."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Vos abonnements, et ce qu'ils coûtent vraiment</h3>
+                <p>NovaCompte retrouve les paiements qui reviennent&nbsp;: plateformes, forfaits, assurances, factures. Vous choisissez ceux à suivre.</p>
+                <ul>
+                    <li>Coût par an et par mois, au total et par type.</li>
+                    <li>Une alerte quand un prix augmente, ou quand un paiement passe après une résiliation.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/abonnements.png"><img src="captures/abonnements.png" width="1440" height="900" loading="lazy"
+                alt="Les paiements réguliers trouvés dans les opérations, avec leur rythme, leur prix et leur coût par an."></a></figure>
         </article>
 
         <article class="feature">

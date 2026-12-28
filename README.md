@@ -1,5 +1,7 @@
 # NovaCompte
 
+**Français** | [English](README.en.md)
+
 <p align="center">
   <img src="site/assets/favicon.svg" alt="" width="72" height="72">
 </p>
@@ -97,7 +99,7 @@ Aucun professionnel n'a fait d'audit de sécurité. Les relectures sont bienvenu
 ## Limites connues
 
 - NovaCompte fonctionne sur Windows 64 bits, ou sur un serveur avec Docker. Une version pour Mac à puce Apple (macOS 14 ou plus récent) est en bêta. Il n'existe pas de version pour téléphone.
-- L'interface est en français pour l'instant. Une version en anglais est prévue.
+- L'interface existe en français (au départ) et en anglais. Les en-têtes des exports CSV et les réponses à Claude restent en français.
 - La connexion bancaire et l'onglet Crédits sont en beta : vérifiez leurs résultats. La connexion bancaire demande de créer votre propre accès, gratuit, chez Enable Banking.
 - L'installateur n'est pas signé : Windows affiche un avertissement à la première ouverture.
 

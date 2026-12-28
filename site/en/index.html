@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<!-- English version of site/index.html, block for block (tests/test_site.py): change both together.
+     Showcase page of NovaCompte, served as is by GitHub Pages from the site/ folder.
+     No script, no font service, no measurement: the page loads nothing from another site.
+     Screenshots: site/en/captures/, made by tests/e2e/test_e2e_vitrine_captures.py on the invented
+     demo base. Links to the repository point to REPO below; they work once it is public. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NovaCompte, free and open source personal accounts software</title>
+    <meta name="description" content="NovaCompte is free and open source software to keep your personal accounts, on your computer or on your own server. It takes over the history of Microsoft Money.">
+    <!-- The one address search engines keep, and the card shown when the link is shared. -->
+    <link rel="canonical" href="https://novacompte.github.io/NovaCompte/en/">
+    <link rel="alternate" hreflang="fr" href="https://novacompte.github.io/NovaCompte/">
+    <link rel="alternate" hreflang="en" href="https://novacompte.github.io/NovaCompte/en/">
+    <link rel="alternate" hreflang="x-default" href="https://novacompte.github.io/NovaCompte/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:site_name" content="NovaCompte">
+    <meta property="og:url" content="https://novacompte.github.io/NovaCompte/en/">
+    <meta property="og:title" content="NovaCompte, your personal accounts at home">
+    <meta property="og:description" content="Free and open source software to keep your accounts, on your computer or on your own server. It takes over the history of Microsoft Money.">
+    <meta property="og:image" content="https://novacompte.github.io/NovaCompte/en/captures/tableau-de-bord.png">
+    <meta property="og:image:width" content="1440">
+    <meta property="og:image:height" content="900">
+    <meta property="og:image:alt" content="The NovaCompte dashboard: net worth, things to do, change in the balance and balances by account.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="wrap">
+        <a class="brand" href="#"><img src="../assets/favicon.svg" alt="">NovaCompte</a>
+        <nav class="site-nav" aria-label="Sections of the page">
+            <a href="#fonctions">Features</a>
+            <a href="#donnees">Your data</a>
+            <a href="#fabrication">How it is made</a>
+            <a href="#telecharger">Download</a>
+            <a href="#soutenir">Support</a>
+        </nav>
+        <a class="language" href="../" lang="fr" hreflang="fr">Français</a>
+    </div>
+</header>
+
+<main>
+
+<div class="hero">
+    <div class="wrap">
+        <h1>Your personal accounts, at home.</h1>
+        <p class="lead">NovaCompte is free and open source software to keep your accounts, on your computer or on your own server. It was designed to succeed Microsoft Money, and it can take over your whole Money history. The interface is in French or in English.</p>
+        <div class="actions">
+            <a class="button" href="#telecharger">Download for Windows</a>
+            <a class="button secondary" href="https://github.com/novacompte/novacompte/blob/main/docs/en/guide-utilisateur.md">Read the guide</a>
+            <small>No sign-up, no advertising, no subscription.</small>
+        </div>
+        <figure class="screen">
+            <a href="captures/tableau-de-bord.png"><img src="captures/tableau-de-bord.png" width="1440" height="900"
+                alt="The NovaCompte dashboard: total net worth, things to do, change in the balance over twelve months, categories of the month and balances by account."></a>
+        </figure>
+    </div>
+</div>
+
+<section id="video">
+    <div class="wrap">
+        <h2>NovaCompte in three minutes</h2>
+        <p class="intro">The dashboard, your accounts, the import of a statement, the connection to your bank, reports, investments, loans and the AI assistant. Everything is filmed on invented accounts. The voice and the screens are in French, with English subtitles.</p>
+        <figure class="screen video">
+            <video controls preload="none" poster="../video/presentation.jpg" width="1920" height="1080"
+                aria-label="Presentation video of NovaCompte, three minutes twenty, voice in French and subtitles in English">
+                <source src="../video/presentation.mp4" type="video/mp4">
+                <track kind="captions" src="../video/presentation.en.vtt" srclang="en" label="English" default>
+            </video>
+        </figure>
+        <p class="note">The video is served by this page itself: watching it sends nothing to a video site.</p>
+    </div>
+</section>
+
+<section id="money">
+    <div class="wrap">
+        <h2>Coming from Microsoft Money?</h2>
+        <p class="intro">Microsoft stopped developing Money in 2010. NovaCompte reads your <code>.mny</code> file directly: you find your accounts and your years of transactions again, without typing anything twice.</p>
+        <ol class="steps">
+            <li><strong>Install NovaCompte</strong><span>An installer for Windows, without administrator rights.</span></li>
+            <li><strong>Tick "A Money import is done in a new folder, so that nothing is mixed with your data. Create one from Settings, "Account folders" card, "New folder" button: in the wizard that opens, tick "I am coming from Microsoft Money""</strong><span>On the first screen of the setup assistant. It asks for your file once your password is created.</span></li>
+            <li><strong>Choose your <code>.mny</code> file</strong><span>Accounts, categories, payees, transactions, splits, transfers, reconciliation marks and securities arrive in NovaCompte.</span></li>
+        </ol>
+        <p class="note">NovaCompte has no link with Microsoft. The name Microsoft Money only says where your data comes from.</p>
+    </div>
+</section>
+
+<section id="fonctions" class="tinted">
+    <div class="wrap">
+        <h2>What NovaCompte does</h2>
+        <p class="intro">Everything you expect from accounts software, and a few things more. The pictures below show the real application, on an invented French household.</p>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Your transactions, ticked against the bank</h3>
+                <p>Several accounts, several people. Each transaction has its category, its payee and its note, and is ticked against the statement.</p>
+                <ul>
+                    <li>Transfers between your accounts recognised, and duplicates pointed out.</li>
+                    <li>Reconciliation with the balance of the bank.</li>
+                    <li>Transactions split over several categories.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/operations.png"><img src="captures/operations.png" width="1440" height="900" loading="lazy"
+                alt="The list of transactions of a joint account, with date, description, category, amount and balance."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Bank statements, without typing them</h3>
+                <p>Import your statements in CSV, OFX and QIF formats. Before it saves anything, NovaCompte shows you what it will add, with the categories it suggests.</p>
+                <ul>
+                    <li>The columns of a CSV file are recognised on their own, then checked with the balance.</li>
+                    <li>An import is undone in one click.</li>
+                    <li>Direct connection to your bank, read only, with your own Enable Banking account. <span class="tag">beta</span></li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/import-apercu.png"><img src="captures/import-apercu.png" width="1166" height="344" loading="lazy"
+                alt="The preview of an import: the transactions received from the bank, with the category suggested for each."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Categories suggest themselves</h3>
+                <p>NovaCompte learns from your habits. A rule such as "description contains SUPERMARCHE" files the transactions to come, and you always have the last word.</p>
+                <ul>
+                    <li>Rules suggested from the transactions already filed.</li>
+                    <li>Payees merged when the bank writes the same one in several ways.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/regles.png"><img src="captures/regles.png" width="1440" height="450" loading="lazy"
+                alt="The list of categorisation rules, with their conditions, the category given and the number of transactions filed."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Clear reports, and your net worth over time</h3>
+                <p>The pivot table answers everyday questions: how much for groceries this year, month by month? The Net worth view shows how everything you own changes.</p>
+                <ul>
+                    <li>By category, by account, by person or by account type.</li>
+                    <li>Comparison with another period, CSV export.</li>
+                    <li>A review of your year, to print or to keep as a PDF.</li>
+                    <li>Your favourite reports on the dashboard.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/patrimoine.png"><img src="captures/patrimoine.png" width="1440" height="900" loading="lazy"
+                alt="The curve of net worth over two years, and the table of values."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Your subscriptions, and what they really cost</h3>
+                <p>NovaCompte finds the payments that come back: streaming, phone plans, insurance, bills. You choose which ones to follow.</p>
+                <ul>
+                    <li>Cost per year and per month, in total and by type.</li>
+                    <li>An alert when a price goes up, or when a payment goes through after a cancellation.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/abonnements.png"><img src="captures/abonnements.png" width="1440" height="900" loading="lazy"
+                alt="The regular payments found in the transactions, with their pace, their price and their cost per year."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Investments: share accounts and life insurance</h3>
+                <p>Follow your securities, their prices and your gains. Prices come from Yahoo Finance, asked from your computer, without ever sending your quantities or your amounts.</p>
+                <ul>
+                    <li>Total return and annual return for each account.</li>
+                    <li>Securities quoted in dollars converted to euros.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/placements.png"><img src="captures/placements.png" width="1440" height="440" loading="lazy"
+                alt="The investment accounts with their securities, cash, total value, gain and returns."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>Your loans, instalment by instalment <span class="tag">beta</span></h3>
+                <p>The repayment schedule is calculated, or taken from the bank. NovaCompte finds each payment and checks that the capital still owed follows the schedule.</p>
+                <ul>
+                    <li>Interest paid and remaining, total cost of the loan.</li>
+                    <li>Capital repaid shown in the reports.</li>
+                </ul>
+            </div>
+            <figure class="screen"><a href="captures/credit.png"><img src="captures/credit.png" width="1440" height="900" loading="lazy"
+                alt="The detail of a mortgage: amount still owed, interest paid and remaining, check without a difference and repayment schedule."></a></figure>
+        </article>
+
+        <article class="feature">
+            <div class="text">
+                <h3>An AI assistant, if you want one</h3>
+                <p>NovaCompte holds an MCP server, the standard socket of AI assistants. If you turn it on, Claude or another assistant works with you on your accounts.</p>
+                <ul>
+                    <li><strong>It answers and analyses:</strong> "how much did I spend on holidays last year?".</li>
+                    <li><strong>It spots problems:</strong> transactions without a category, duplicates, transfers to confirm, rules that contradict each other.</li>
+                    <li><strong>It corrects and files</strong> your transactions and your categories, when you ask.</li>
+                    <li><strong>It prepares and updates the rules</strong> that file your next statements automatically.</li>
+                    <li><strong>It builds your reports</strong> and your dashboard.</li>
+                </ul>
+                <p class="caution"><strong>Be careful, your data then leaves your home.</strong> An online assistant sends its publisher what it reads in your accounts. The feature is off at first, and access can be withdrawn at any time. A model installed on your computer keeps everything at home.</p>
+            </div>
+            <figure class="screen"><a href="captures/etats.png"><img src="captures/etats.png" width="1440" height="900" loading="lazy"
+                alt="The pivot table of the reports: income and expenses by category, month by month."></a></figure>
+        </article>
+    </div>
+</section>
+
+<section id="donnees">
+    <div class="wrap">
+        <h2>Your data stays at home</h2>
+        <p class="intro">No account to create, no outside server keeping your accounts, no audience measurement. The author of the software receives nothing.</p>
+        <div class="data-grid">
+            <div>
+                <h3>On your computer or your server</h3>
+                <p>Your accounts are in a folder of your choice, on your machine. Nothing goes elsewhere, unless you ask for it.</p>
+            </div>
+            <div>
+                <h3>Encrypted</h3>
+                <p>The database is encrypted with your password. You are given a recovery key once, to keep in a separate place.</p>
+            </div>
+            <div>
+                <h3>Backed up</h3>
+                <p>Automatic backups, full export in one file, restore on another machine.</p>
+            </div>
+        </div>
+        <table>
+            <caption>The only connections to the internet, and only if you use the feature</caption>
+            <thead><tr><th>Feature</th><th>What is sent</th><th>To</th></tr></thead>
+            <tbody>
+                <tr><td>Prices of investments</td><td>The symbols or ISIN codes of your securities. Never your quantities or your amounts.</td><td>Yahoo Finance</td></tr>
+                <tr><td>Bank connection</td><td>Your read requests, with your own Enable Banking account.</td><td>Enable Banking, then your bank</td></tr>
+                <tr><td>Online AI assistant</td><td>What the assistant reads to answer you: balances, transactions, descriptions.</td><td>The publisher of the assistant</td></tr>
+                <tr><td>Updates</td><td>Nothing but the request, when you click the check button.</td><td>GitHub</td></tr>
+            </tbody>
+        </table>
+        <div class="guardian">
+            <p><strong>You are the only keeper of your data.</strong> Nobody can find your password or your recovery key again, and nobody but you has a copy of your accounts. Make backups on another disk.</p>
+        </div>
+    </div>
+</section>
+
+<section id="fabrication" class="tinted">
+    <div class="wrap made">
+        <div class="story">
+            <h2>How this software is made</h2>
+            <p>NovaCompte is designed, directed and used every day by a former user of Microsoft Money, on their own accounts. This person does not program: the code is written by Claude, an AI assistant from Anthropic.</p>
+            <p>It is not a secret, and it is not a selling point either. What matters is the checking: thousands of automatic tests go over each calculation and each import before a release.</p>
+            <p>No professional has made a security audit. The code is public so that anyone can review it; a flaw is reported as explained in the <a href="https://github.com/novacompte/novacompte/blob/main/SECURITY.md">security policy (in French)</a>.</p>
+        </div>
+        <ul class="facts">
+            <li><b>More than 3,700 automatic tests</b><span>Calculations, imports, encryption, and full journeys in a real browser.</span></li>
+            <li><b>Free licence AGPL-3.0</b><span>Anyone can install, read and change the code.</span></li>
+            <li><b>All licences checked</b><span>Each library shipped is listed, with its licence read at the source.</span></li>
+            <li><b>No telemetry</b><span>The software measures nothing and sends nothing about you.</span></li>
+        </ul>
+    </div>
+</section>
+
+<section id="telecharger">
+    <div class="wrap">
+        <h2>Download</h2>
+        <p class="intro">Free, for Windows. The files are published on GitHub with their fingerprint, to check that they were not changed.</p>
+        <div class="downloads">
+            <div class="download main">
+                <h3>Windows installer</h3>
+                <p>A double-click, without administrator rights. A shortcut in the Start menu. Choose English on its first screen. To update, run the new installer over the old version: your data stays.</p>
+                <a class="button" href="https://github.com/novacompte/novacompte/releases/latest">Download the installer</a>
+            </div>
+            <div class="download">
+                <h3>Version to unzip</h3>
+                <p>The same software as a <code>.zip</code>, to extract in the folder of your choice, without installation.</p>
+                <a class="button secondary" href="https://github.com/novacompte/novacompte/releases/latest">Download the zip</a>
+            </div>
+            <div class="download">
+                <h3>On a server</h3>
+                <p>The same code running all the time at home, with Docker, to reach your accounts from your other devices.</p>
+                <a class="button secondary" href="https://github.com/novacompte/novacompte/blob/main/docs/en/installation-web.md">Read the installation guide</a>
+            </div>
+        </div>
+        <p class="warning">The software is not signed yet. The first time you open it, Windows may show "Windows protected your PC": click "More info", then "Run anyway".</p>
+    </div>
+</section>
+
+<section id="soutenir" class="tinted">
+    <div class="wrap">
+        <h2>Support the project</h2>
+        <p class="intro">NovaCompte is free and will stay free. If the software helps you, you can offer a coffee to its author, who works on it as a volunteer. Nothing obliges you to, and a gift gives no extra rights.</p>
+        <div class="support">
+            <a class="button" href="https://buymeacoffee.com/malotru2830">Offer a coffee on Buy Me a Coffee</a>
+            <a class="button secondary" href="https://github.com/novacompte/novacompte/issues">Report a defect or suggest an idea</a>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="wrap">
+        <p>NovaCompte, free software under the AGPL-3.0 licence, provided without warranty. Copyright (C) 2026 NovaCompte.</p>
+        <nav aria-label="Project links">
+            <a href="https://github.com/novacompte/novacompte">Source code</a>
+            <a href="https://github.com/novacompte/novacompte/blob/main/docs/en/guide-utilisateur.md">Guide</a>
+            <a href="https://github.com/novacompte/novacompte/blob/main/SECURITY.md">Report a flaw</a>
+            <a href="https://github.com/novacompte/novacompte/issues">Report a problem</a>
+            <a href="https://buymeacoffee.com/malotru2830">Support the project</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>
