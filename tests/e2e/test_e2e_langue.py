@@ -45,8 +45,8 @@ _VISIBLE_TEXTS = """() => {
     return [...seen];
 }"""
 _TABS = ("summary", "comptes", "transactions", "etats", "abonnements", "placements", "credits", "bourse", "import", "banques", "regles", "options")
-# Names of categories of the demo base that are also words of the interface.
-_NAMES = {"Crédits", "Factures", "Assurances", "Santé", "Épargne"}
+# Names of categories and reports of the demo base that are also words of the interface.
+_NAMES = {"Revenus et dépenses par mois", "Crédits", "Factures", "Assurances", "Santé", "Épargne"}
 
 
 def test_no_screen_shows_a_french_sentence_of_the_interface(page):
