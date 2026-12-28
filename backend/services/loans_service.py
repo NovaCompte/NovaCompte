@@ -901,7 +901,7 @@ def _waits_for_loan(operation: Transaction, account: Account) -> bool:
     such debits waiting for a counterpart that never comes (the credit account is never
     imported). They are the loan's payments: linking them creates the missing mirror. A credit
     or a debit dated before the credit account's opening is never a payment (see
-    ``transfer_matcher._pays_into_credit``).
+    ``transfer_matcher._pays_off_debt``).
     """
     if not operation.is_transfer or operation.linked_transaction_id is not None:
         return False

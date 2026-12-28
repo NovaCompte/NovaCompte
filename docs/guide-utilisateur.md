@@ -390,6 +390,29 @@ Ce qui ne change pas :
 
 Pour classer automatiquement les renflouages, créez des règles limitées à ce compte, par exemple "Libellé contient MARGOT" vers "Virement Margot". Décochez la case pour qu'il redevienne un compte comme les autres : rien n'est modifié dans ses opérations.
 
+### Carte à débit différé
+
+Avec une carte à débit différé, la banque prélève tous les achats du mois en une seule fois. Dans NovaCompte, cette carte a son propre compte :
+
+- chaque achat est une dépense du compte Carte, à sa date et dans sa catégorie ;
+- le prélèvement du mois est un virement du compte courant vers la carte, pas une dépense : rien n'est compté deux fois.
+
+Pour la mettre en place :
+
+1. Ajoutez un compte de type "Carte" (voir [Ajouter un compte](#ajouter-un-compte)). Dans "Solde initial", mettez la somme déjà dépensée avec la carte et pas encore prélevée à la date d'ouverture, en négatif : par exemple -180,00. Sans elle, le premier prélèvement laisserait un solde trop haut.
+2. Dans l'[onglet Règles](#onglet-regles), créez une règle qui reconnaît le libellé du prélèvement, par exemple "Libellé contient CARTE DIFFEREE", et choisissez "Virement : <votre carte>". Prenez des mots que les achats du compte courant n'ont pas. Limitez la règle au compte courant.
+3. Importez le relevé de la carte dans le compte Carte, et celui du compte courant dans le compte courant.
+
+Ensuite, il n'y a plus rien à faire chaque mois. Quand le prélèvement arrive, NovaCompte cherche le règlement dans le compte Carte (même montant, 15 jours d'écart au plus) et relie les deux. S'il n'y est pas, il le crée : la dette de la carte redescend tout de suite. Si le relevé de la carte contient ce règlement plus tard, sa ligne prend la place de l'opération créée (statut "Virement déjà saisi"), sans doublon.
+
+Sans règle, choisissez vous-même "Virement : <votre carte>" sur la ligne du prélèvement : le règlement est créé de la même façon.
+
+- Un prélèvement antérieur à la date d'ouverture du compte Carte ne crée rien : il est déjà dans le solde initial.
+- Un virement vers la carte resté "en attente" depuis une version précédente le reste : cliquez sur son icône flèches ("Créer l'opération en face").
+- Il faut le détail des achats dans un relevé à part. Si votre banque ne donne que le total sur le compte courant, ne créez pas de compte Carte : [ventilez](#ventiler-une-operation) ce total entre vos catégories.
+- Si le détail et le total sont tous les deux sur le relevé du compte courant, chaque achat compterait deux fois : ne gardez que le détail, et supprimez la ligne du total.
+- La date d'un achat est celle que donne le relevé. Certaines banques y mettent la date du prélèvement pour tous les achats.
+
 ### Compte clôturé
 
 Un compte clôturé ne compte plus dans le présent, mais son passé est gardé :
@@ -563,9 +586,10 @@ Pour dire qu'une opération est un virement vers un autre de vos comptes, ouvrez
 
 Deux cas, selon ce que contient l'autre compte :
 
-- **L'opération en face existe déjà** (montant opposé, 3 jours d'écart au plus) : les deux sont reliées. Le message "Virement relié à l'opération en face" le confirme.
+- **L'opération en face existe déjà** (montant opposé, 3 jours d'écart au plus, 15 avec un compte Carte) : les deux sont reliées. Le message "Virement relié à l'opération en face" le confirme.
 - **Elle n'existe pas encore** : une fenêtre "Créer l'opération en face ?" propose aussitôt de la créer dans l'autre compte. Elle s'adapte à ce compte :
   - **il n'a jamais reçu de relevé** (aucun fichier importé) : "Créer" est le bouton par défaut. L'opération opposée est créée à la même date, sous le libellé "Virement : <compte de départ>", et les deux sont reliées ;
+  - **c'est un compte Carte et l'opération est un débit** : aucune fenêtre, le règlement est créé tout de suite (voir [Carte à débit différé](#carte-a-debit-differe)) ;
   - **il reçoit des relevés** : la fenêtre prévient que l'opération arrivera avec le prochain import. Le bouton par défaut est "Laisser en attente" ; "Créer quand même" reste possible : au prochain import, la ligne du relevé prendra la place de l'opération créée (statut "Virement déjà saisi"), sans doublon.
 
 Avec "Laisser en attente" (ou la touche Échap), l'opération passe "en attente" (pastille orange). Au prochain import du relevé de l'autre compte, NovaCompte la relie toute seule. Le tableau de bord indique combien de virements attendent. Sur une ligne en attente, l'icône flèches ("Créer l'opération en face") rouvre la même fenêtre.
@@ -1136,7 +1160,7 @@ flowchart LR
    - "Nouvelle" : sera importée ;
    - "Doublon" : déjà présente, sera ignorée ;
    - "Doublon probable" : ressemble à une opération déjà présente (même montant, date à 3 jours près, libellé voisin ou tronqué), qui est affichée sous le statut ("Déjà présent : ..."). Elle sera ignorée, sauf si vous cochez "Importer quand même". Un avertissement au-dessus de l'aperçu en donne le nombre ;
-   - "Virement déjà saisi" : un virement dont l'opération en face a été créée plus tôt dans NovaCompte ("Créer l'opération en face"), affichée sous le statut ("Remplace : ..."). Même montant, date à 3 jours près, quel que soit le libellé. La ligne du relevé prend sa place : l'opération garde son lien avec l'autre compte et reçoit la date et le libellé de la banque, pour qu'elle ne soit pas comptée deux fois. Cochez "Importer à part" si ce n'est pas le même virement : la ligne est alors importée comme une nouvelle opération ;
+   - "Virement déjà saisi" : un virement dont l'opération en face a été créée plus tôt dans NovaCompte ("Créer l'opération en face"), affichée sous le statut ("Remplace : ..."). Même montant, date à 3 jours près (15 pour un compte Carte), quel que soit le libellé. La ligne du relevé prend sa place : l'opération garde son lien avec l'autre compte et reçoit la date et le libellé de la banque, pour qu'elle ne soit pas comptée deux fois. Cochez "Importer à part" si ce n'est pas le même virement : la ligne est alors importée comme une nouvelle opération ;
    - "Non catégorisée" : sera importée sans catégorie ;
    - "Transfert" : virement vers un autre compte ;
    - "Ventilé" : opération répartie sur plusieurs catégories.
@@ -1328,7 +1352,7 @@ Dans le détail de la banque (un clic sur sa tuile), chaque compte qu'elle a don
 - Pour arrêter d'importer un compte, revenez à « Ne pas importer ». Les opérations déjà importées restent.
 - Une fois vos comptes rattachés, « Masquer les comptes non rattachés », en haut du détail, ne laisse que ceux que vous importez. « Afficher les comptes non rattachés », suivi de leur nombre, les fait revenir. Le choix est retenu pour chaque banque. Le bouton n'apparaît que si la banque a au moins un compte rattaché et un compte qui ne l'est pas. Après « Renouveler », tous les comptes sont de nouveau affichés : la banque a pu en donner de nouveaux.
 
-> **Cartes.** Une carte à débit immédiat répète les opérations de son compte courant : ne la rattachez pas, chaque paiement serait compté deux fois. Ne rattachez une carte que si elle est à débit différé, à un compte NovaCompte de type carte.
+> **Cartes.** Une carte à débit immédiat répète les opérations de son compte courant : ne la rattachez pas, chaque paiement serait compté deux fois. Ne rattachez une carte que si elle est à débit différé, à un compte NovaCompte de type carte : voir [Carte à débit différé](#carte-a-debit-differe).
 
 #### Récupérer les opérations
 

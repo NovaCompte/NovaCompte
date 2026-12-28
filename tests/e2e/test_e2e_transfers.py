@@ -213,3 +213,28 @@ def test_arrows_button_of_a_pending_transfer_shows_the_same_offer(page, server):
         for item in found(server, mirror_payee):
             if item["amount"] == -operation["amount"]:
                 server["client"].delete(f"/transactions/{item['id']}")
+
+
+def test_a_debit_to_a_card_is_settled_without_a_dialog(page, server):
+    """The monthly debit of a deferred debit card: its settlement is created at once."""
+    client = server["client"]
+    name = f"E2E carte différée {next(_numbers)}"
+    card = client.post("/accounts", json={
+        "name": name, "type": "carte", "currency": "EUR", "opening_balance": 0.0, "opening_date": "2026-01-01",
+    }).json()
+    operation = make_operation(server, LIVRET)
+    try:
+        page.reload()  # the account list was filled before the card existed
+        page.wait_for_selector("#app-main")
+        choose_transfer(page, show_only(page, LIVRET, operation["payee"]), name)
+
+        assert "Opération en face créée" in toast(page)
+        expect(page.locator("#app-dialog")).to_be_hidden()
+        settlements = client.get(f"/accounts/{card['id']}/transactions").json()
+        assert [item["amount"] for item in settlements] == [-operation["amount"]]
+        assert found(server, operation["payee"])[0]["transfer_state"] == "linked"
+    finally:
+        delete_all(server, operation["payee"])
+        for item in client.get(f"/accounts/{card['id']}/transactions").json():
+            client.delete(f"/transactions/{item['id']}")
+        client.delete(f"/accounts/{card['id']}")

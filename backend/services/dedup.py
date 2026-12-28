@@ -16,7 +16,8 @@ from datetime import date, timedelta
 
 from sqlmodel import Session, select
 
-from backend.models import Transaction
+from backend.models import Account, Transaction
+from backend.services.account_types import CARD_SETTLEMENT_WINDOW_DAYS, is_card
 
 # Largest gap in days between an incoming line and an existing operation for a probable duplicate.
 # Banks may book the same operation one or two days apart from one export to another.
@@ -115,10 +116,10 @@ def payee_similarity(left: str | None, right: str | None) -> float:
     return matched / len(shorter)
 
 
-def _date_window(lines: list[dict]) -> tuple[date, date]:
+def _date_window(lines: list[dict], max_days: int = PROBABLE_DUPLICATE_MAX_DAYS) -> tuple[date, date]:
     """First and last date an existing operation may have to match one of these preview lines."""
     dates = [date.fromisoformat(line["date"]) for line in lines]
-    window = timedelta(days=PROBABLE_DUPLICATE_MAX_DAYS)
+    window = timedelta(days=max_days)
     return min(dates) - window, max(dates) + window
 
 
@@ -132,8 +133,10 @@ def find_mirrors_to_adopt(session: Session, account_id: int, lines: list[dict]) 
     fingerprint nor find_probable_duplicates (which needs similar payees) recognizes it, and the
     transfer would be counted twice. A line not flagged is_duplicate matches a mirror of the
     account with the same amount at most PROBABLE_DUPLICATE_MAX_DAYS days apart, whatever its
-    payee; matching is one to one, closest date first. Generated loan operations (loan_part) are
-    left out: their credit account never receives a statement.
+    payee; matching is one to one, closest date first. On a card account the gap goes up to
+    CARD_SETTLEMENT_WINDOW_DAYS: the statement may date the settlement days before the debit.
+    Generated loan operations (loan_part) are left out: their credit account never receives a
+    statement.
 
     Sets on every line mirror_of (None or {id, date, payee, amount} of the mirror). Run before
     find_probable_duplicates, which then ignores these lines and mirrors. Modifies lines in place.
@@ -143,7 +146,13 @@ def find_mirrors_to_adopt(session: Session, account_id: int, lines: list[dict]) 
     open_lines = [line for line in lines if not line["is_duplicate"]]
     if not open_lines:
         return
-    low, high = _date_window(open_lines)
+    account = session.get(Account, account_id)
+    max_days = (
+        CARD_SETTLEMENT_WINDOW_DAYS
+        if account is not None and is_card(account.type)
+        else PROBABLE_DUPLICATE_MAX_DAYS
+    )
+    low, high = _date_window(open_lines, max_days)
     mirrors = session.exec(
         select(Transaction).where(
             Transaction.account_id == account_id,
@@ -162,7 +171,7 @@ def find_mirrors_to_adopt(session: Session, account_id: int, lines: list[dict]) 
         line_date = date.fromisoformat(line["date"])
         for mirror in mirrors:
             gap = abs((mirror.date - line_date).days)
-            if round(mirror.amount - line["amount"], 2) == 0 and gap <= PROBABLE_DUPLICATE_MAX_DAYS:
+            if round(mirror.amount - line["amount"], 2) == 0 and gap <= max_days:
                 pairs.append((gap, line_position, mirror.id, mirror))
     taken_lines: set[int] = set()
     taken_mirrors: set[int] = set()

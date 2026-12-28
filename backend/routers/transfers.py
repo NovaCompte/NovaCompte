@@ -77,8 +77,8 @@ def assign_transfer_route(
 
     Links the opposite operation when the target account has it, otherwise leaves the
     transaction pending (linked at the next import of the target account), or creates the
-    opposite operation when create_mirror is true. A debit toward a Credit (loan) account always
-    gets its mirror. 404 for an unknown transaction or account,
+    opposite operation when create_mirror is true. A debit toward a Credit (loan) or Carte
+    (card) account always gets its mirror. 404 for an unknown transaction or account,
     422 for a split transaction, a closed target or the transaction's own account.
     """
     return assign_transfer(

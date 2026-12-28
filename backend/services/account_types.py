@@ -30,6 +30,11 @@ ACCOUNT_TYPES: dict[str, tuple[str, str]] = {
     "credit": ("Crédit", "debt"),
 }
 
+# Largest gap in days between the debit of a card on the current account and its settlement line
+# on the card account: a statement closed on the 30th is often debited in the first days of the
+# next month. Below half a month, so two monthly settlements of the same amount stay apart.
+CARD_SETTLEMENT_WINDOW_DAYS = 15
+
 ACCOUNT_TYPE_LABELS: dict[str, str] = {key: label for key, (label, _) in ACCOUNT_TYPES.items()}
 
 # Guess of the precise type from an account name, tried in this order. PEE comes before PER and
@@ -50,6 +55,11 @@ _NAME_RULES: tuple[tuple[str, re.Pattern], ...] = (
 def normalize_type(value: Optional[str]) -> str:
     """Key of a type as compared everywhere: trimmed, lower case ("PEA " -> "pea")."""
     return (value or "").strip().lower()
+
+
+def is_card(account_type: Optional[str]) -> bool:
+    """True for a card account: its purchases are settled by a transfer, usually once a month."""
+    return normalize_type(account_type) == "carte"
 
 
 def default_availability(account_type: Optional[str]) -> Optional[str]:

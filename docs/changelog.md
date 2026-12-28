@@ -15,6 +15,7 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 ### Nouveautés
 
 - **Installation Docker plus simple** : NovaCompte se télécharge prêt à l'emploi depuis `ghcr.io/novacompte/novacompte`, pour les processeurs Intel, AMD et ARM 64 bits. Un seul fichier, `compose.yaml`, suffit à l'installer ; `docker compose pull` puis `docker compose up -d` le met à jour, ou le bouton de Portainer ou d'un NAS. Le paquet `NovaCompte-Web` reste disponible, et ses utilisateurs changent de façon sans perdre leurs données.
+- **Carte à débit différé** : le prélèvement du mois, viré vers un compte de type Carte, crée seul le règlement en face. Avec une règle, la carte se solde à chaque import, sans aucun clic. Si le relevé de la carte contient le règlement, sa ligne prend la place de l'opération créée, jusqu'à 15 jours d'écart. Marche à suivre dans le guide, « Carte à débit différé ».
 
 ## [3.3.0] - 2026-12-27
 
