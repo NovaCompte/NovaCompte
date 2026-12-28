@@ -196,7 +196,7 @@ La chaîne est dans `services/categorizer.py` (`categorize_with_source`). Pour c
 
 ### Catégories par défaut
 
-`services/seed_categories.py` charge `data/categories_seed.csv`. Une catégorie de la base est reconnue par `match_key` : nom replié (casse, accents), chaque mot au singulier (s ou x final retiré des mots de plus de 3 lettres), puis la table `SYNONYMS` (courte exprès : une paire fausse rangerait des sous-catégories sous une catégorie sans rapport). Un parent se cherche par type + clé, un enfant par parent + clé ; entre deux variantes présentes, la non archivée puis la plus ancienne. La réponse `matched` liste les noms fournis trouvés sous un autre nom.
+`services/seed_categories.py` charge `data/categories_seed.csv`. Une catégorie de la base est reconnue par `match_key` : nom replié (casse, accents), chaque mot au singulier (s ou x final retiré des mots de plus de 3 lettres), puis la table `SYNONYMS` (courte exprès : une paire fausse rangerait des sous-catégories sous une catégorie sans rapport). Un parent se cherche par type + clé, un enfant par parent + clé ; entre deux variantes présentes, la non archivée puis la plus ancienne. La réponse `matched` liste les noms fournis trouvés sous un autre nom. `data/categories_seed_en.csv` donne l'anglais de chaque nom : l'arbre est créé dans la langue de l'interface (réglage `language`), et une catégorie déjà présente dans l'autre langue est reconnue aussi, pour que changer de langue ne double jamais l'arbre.
 
 ### Règles
 
@@ -499,7 +499,7 @@ flowchart LR
 - **Nouvel écran** : écrit dans les deux langues dès le départ. `tests/test_frontend_i18n.py` exige zéro texte oublié, et `tests/e2e/test_e2e_langue.py` parcourt les onglets en anglais.
 - **Ce qui manque** : `python scripts/check_i18n.py`, et `--detail loans.js` ou `--detail tab-etats` pour la liste. Le compteur repère les accents et les mots français courants : un mot seul sans accent (« Date ») écrit hors de `t()` lui échappe.
 
-L'interface et les messages sont traduits. Restent en français : l'aide intégrée, les catégories de départ, les en-têtes des exports CSV, l'icône de la barre des tâches, l'installateur et la page vitrine. Le choix de la langue (Options > Affichage) reste donc caché tant que `COMPLETE` vaut `false` dans `i18n.js`. Pour essayer : `localStorage.setItem("language", "en")` dans la console du navigateur, puis recharger. Le réglage `language` est gardé dans la base et dans le navigateur, que l'écran de verrouillage lit avant l'ouverture de la base.
+L'interface et les messages sont traduits. Restent en français : l'aide intégrée, les en-têtes des exports CSV, l'icône de la barre des tâches, l'installateur et la page vitrine. Le choix de la langue (Options > Affichage) reste donc caché tant que `COMPLETE` vaut `false` dans `i18n.js`. Pour essayer : `localStorage.setItem("language", "en")` dans la console du navigateur, puis recharger. Le réglage `language` est gardé dans la base et dans le navigateur, que l'écran de verrouillage lit avant l'ouverture de la base.
 
 ### Listes filtrables et tableaux triables
 

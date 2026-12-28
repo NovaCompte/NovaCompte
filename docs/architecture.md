@@ -41,7 +41,7 @@ backend/
   schemas.py         schémas d'entrée et de sortie de l'API (Pydantic)
   routers/           une route REST par fichier et par domaine
   services/          règles métier, partagées par REST et MCP
-    data/            liste de catégories par défaut (categories_seed.csv)
+    data/            liste de catégories par défaut (categories_seed.csv) et ses noms anglais (categories_seed_en.csv)
   mcp/               serveur MCP : interrupteur, session, outils, rappel du dossier ouvert (folder_note.py)
   app_settings.py    liste des dossiers de comptes, dossier ouvert, empreintes des jetons de Claude (%APPDATA%\New Money\settings.json)
   runtime.py         demandes d'arrêt et de redémarrage du processus

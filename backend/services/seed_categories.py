@@ -7,6 +7,10 @@ A default category already present under a close name is not created again: name
 compared through match_key (case, accents, singular or plural, a few synonyms), so a base
 coming from Money with "Assurance" receives the default sub-categories under it instead of a
 second parent "Assurances" (C-230).
+
+categories_seed_en.csv gives the English of every name of that tree. The tree is created in the
+language of the interface (setting "language"), and a default category already present in the other
+language is met too, so that changing the language never doubles the tree (I-239).
 """
 
 import csv
@@ -16,11 +20,12 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
-from backend.models import Category
+from backend.models import Category, Setting
 from backend.services.categories_transfer import fold
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_CATEGORIES_CSV = BASE_DIR / "backend" / "services" / "data" / "categories_seed.csv"
+ENGLISH_NAMES_CSV = DEFAULT_CATEGORIES_CSV.with_name("categories_seed_en.csv")
 
 KIND_MAP = {
     "DÉPENSES": "depense",
@@ -89,6 +94,31 @@ def parse_categories_csv(csv_path: Path) -> list[dict]:
     return rows
 
 
+def load_english_names(csv_path: Path = ENGLISH_NAMES_CSV) -> dict[str, str]:
+    """English of each French name of the default tree, categories and report groups alike."""
+    with open(csv_path, encoding="utf-8-sig", newline="") as f:
+        reader = csv.reader(f, delimiter=";")
+        next(reader)  # header
+        return {french: english for french, english in reader}
+
+
+def rows_in_language(rows: list[dict], names: dict[str, str], language: str) -> list[dict]:
+    """The rows in the language asked, each with the names of the other language as aliases.
+
+    Any language but "en" keeps the French names, the ones of the seed CSV. A name without
+    English keeps its French one.
+    """
+    fields = ("category", "subcategory", "report_group")
+    translated = []
+    for row in rows:
+        english = {**row, **{field: names.get(row[field], row[field]) for field in fields}}
+        shown, other = (english, row) if language == "en" else (row, english)
+        translated.append(
+            {**shown, "category_alias": other["category"], "subcategory_alias": other["subcategory"]}
+        )
+    return translated
+
+
 def seed_categories(session: Session, rows: list[dict]) -> dict:
     """Create the categories of rows that do not exist yet, and return {"created", "skipped", "matched"}.
 
@@ -97,6 +127,8 @@ def seed_categories(session: Session, rows: list[dict]) -> dict:
     existing "Impots". matched lists each default name met under another name
     ({"default", "existing"}, a child as "Parent > Child"), for the message of the tab.
     A row without subcategory carries the parent's report group, which fills an empty one.
+    category_alias and subcategory_alias, optional, are second names to look for: the ones of the
+    other language (rows_in_language).
     """
     created = 0
     skipped = 0
@@ -129,6 +161,8 @@ def seed_categories(session: Session, rows: list[dict]) -> dict:
 
         parent_key = (kind, match_key(category_name))
         parent = parents.get(parent_key)
+        if parent is None and row.get("category_alias"):
+            parent = parents.get((kind, match_key(row["category_alias"])))
         if parent is None:
             parent = Category(
                 name=category_name,
@@ -148,6 +182,8 @@ def seed_categories(session: Session, rows: list[dict]) -> dict:
         if subcategory_name is not None:
             child_key = (parent.id, match_key(subcategory_name))
             existing = children.get(child_key)
+            if existing is None and row.get("subcategory_alias"):
+                existing = children.get((parent.id, match_key(row["subcategory_alias"])))
             if existing is not None:
                 note(f"{category_name} > {subcategory_name}", f"{parent.name} > {existing.name}")
                 skipped += 1
@@ -167,7 +203,15 @@ def seed_categories(session: Session, rows: list[dict]) -> dict:
     return {"created": created, "skipped": skipped, "matched": matched}
 
 
-def seed_categories_from_csv(session: Session, csv_path: Path = DEFAULT_CATEGORIES_CSV) -> dict:
-    """Parse the seed CSV (default file unless csv_path is given) and seed it."""
-    rows = parse_categories_csv(csv_path)
-    return seed_categories(session, rows)
+def seed_categories_from_csv(
+    session: Session, csv_path: Path = DEFAULT_CATEGORIES_CSV, language: Optional[str] = None
+) -> dict:
+    """Parse the seed CSV (default file unless csv_path is given) and seed it.
+
+    language: "fr" or "en"; the language of the interface kept in the base when omitted, French
+    when none was ever chosen.
+    """
+    if language is None:
+        setting = session.get(Setting, "language")
+        language = setting.value if setting is not None else "fr"
+    return seed_categories(session, rows_in_language(parse_categories_csv(csv_path), load_english_names(), language))
