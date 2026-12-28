@@ -76,7 +76,7 @@
     /** A number of the server as typed text: "3.445" gives "3,445" ("" when there is none). */
     function frenchText(value) {
         if (value === null || value === undefined) return "";
-        return (decimalText(value) ?? String(value)).replace(".", ",");
+        return (decimalText(value) ?? String(value)).replace(".", window.i18n.decimalMark);
     }
 
     /** The same with at least two decimals, for amounts put back in a field. */
@@ -103,7 +103,7 @@
 
     /** A fraction of the server as a percentage: "0.4823" gives "48 %" (or "48,2 %" with one digit). */
     function percent(fraction, digits = 0) {
-        return `${(Number(fraction) * 100).toFixed(digits).replace(".", ",")} %`;
+        return `${(Number(fraction) * 100).toFixed(digits).replace(".", window.i18n.decimalMark)} %`;
     }
 
     /** The share (0.5) as typed in the form (50). */

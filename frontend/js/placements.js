@@ -114,7 +114,7 @@
     /** A number of the server as typed text: "12.3456" gives "12,3456" ("" when there is none). */
     function frenchText(value) {
         if (value === null || value === undefined) return "";
-        return (decimalText(value) ?? String(Number(value))).replace(".", ",");
+        return (decimalText(value) ?? String(Number(value))).replace(".", window.i18n.decimalMark);
     }
 
     /** The same with at least two decimals, for prices. */
@@ -160,7 +160,7 @@
             return h("td", { class: "num placements-muted", title: why }, "");
         }
         const number = Number(value) * 100;
-        const text = `${number > 0 ? "+" : ""}${number.toFixed(1).replace(".", ",")} %`;
+        const text = `${number > 0 ? "+" : ""}${number.toFixed(1).replace(".", window.i18n.decimalMark)} %`;
         return h("td", { class: number < 0 ? "num negative" : "num" }, text);
     }
 
@@ -531,7 +531,7 @@
     function changeText(value) {
         if (value === null || value === undefined) return "";
         const number = Number(value);
-        return `${number > 0 ? "+" : ""}${number.toFixed(2).replace(".", ",")} %`;
+        return `${number > 0 ? "+" : ""}${number.toFixed(2).replace(".", window.i18n.decimalMark)} %`;
     }
 
     /**

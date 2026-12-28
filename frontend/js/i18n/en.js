@@ -1075,7 +1075,6 @@ window.I18N_MESSAGES.en = {
     "Import : {count} opérations": "Import: {count} transactions",
     "Voir les {importedCount} opérations importées": "See the {importedCount} imported transactions",
     "Voir l'opération importée": "See the imported transaction",
-    "Max": "Max",
     "Cours indisponibles : pas de connexion ou service Yahoo injoignable.": "Prices unavailable: no connection, or Yahoo cannot be reached.",
     "Cette valeur est déjà dans la liste.": "This security is already in the list.",
     "Symbole inconnu de Yahoo.": "Symbol unknown to Yahoo.",
@@ -2146,5 +2145,11 @@ window.I18N_MESSAGES.en = {
     "Test du jeton : NovaCompte ne repond pas sur {url} (application lancee ?).": "Token test: NovaCompte does not answer at {url} (is the application running?).",
     "Il reste a quitter completement Claude Desktop (icone pres de l'horloge, puis Quitter),": "What is left: quit Claude Desktop completely (icon near the clock, then Quit),",
     "NovaCompte : installe le serveur MCP \"newmoney\" dans Claude Desktop (Windows).": "NovaCompte: installs the MCP server \"newmoney\" in Claude Desktop (Windows).",
-    "A coller dans une fenetre PowerShell. Les autres serveurs ne sont pas modifies ; le fichier est sauvegarde avant.": "Paste it in a PowerShell window. The other servers are not changed; the file is backed up first."
+    "A coller dans une fenetre PowerShell. Les autres serveurs ne sont pas modifies ; le fichier est sauvegarde avant.": "Paste it in a PowerShell window. The other servers are not changed; the file is backed up first.",
+    "Aucun favori enregistré.": "No saved favourite.",
+    "1J": "1D",
+    "1S": "1W",
+    "1A": "1Y",
+    "5A": "5Y",
+    "(sans personne)": "(no person)"
 };

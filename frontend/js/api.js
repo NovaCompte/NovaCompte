@@ -47,7 +47,7 @@ async function send(path, options) {
  */
 async function responseError(response) {
     lockIfRefused(response);
-    const body = await response.json().catch(() => null);
+    const body = window.i18n.fromServer(await response.json().catch(() => null));
     const detail = body && typeof body.detail === "string" ? body.detail : null;
     const fallback = response.status === 422 ? REFUSED_INPUT_MESSAGE : window.t("Erreur inattendue (code {status})", { status: response.status });
     const error = new Error(detail || fallback);
@@ -73,7 +73,7 @@ async function request(path, options = {}) {
     if (response.status === 204) {
         return null;
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 async function getHealth() {
@@ -246,7 +246,7 @@ async function analyzeCategoriesImport(file) {
     if (!response.ok) {
         throw await responseError(response);
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 /**
@@ -518,7 +518,7 @@ async function analyzeImport(accountId, file) {
     if (!response.ok) {
         throw await responseError(response);
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 /**
@@ -596,7 +596,7 @@ async function importMoneyFile(file, password) {
     }
     if (!response.ok) {
         lockIfRefused(response);
-        const body = await response.json().catch(() => null);
+        const body = window.i18n.fromServer(await response.json().catch(() => null));
         const detail = body && typeof body.detail === "string" ? body.detail : null;
         const lostAnswer = [502, 503, 504].includes(response.status);
         // A gateway answers with its own page (no JSON detail): the user reads a French text, never the status line.
@@ -605,7 +605,7 @@ async function importMoneyFile(file, password) {
         error.lostAnswer = lostAnswer;
         throw error;
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 /**
@@ -1182,7 +1182,7 @@ async function restoreBackupUpload(file) {
     if (!response.ok) {
         throw await responseError(response);
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 // ---- Bourse (watchlist and quotes read from Yahoo by the server) ----
@@ -1585,7 +1585,7 @@ async function folderRequest(path, options = {}) {
     }
     try {
         const response = await fetch(`${API_BASE}${path}`, init);
-        const body = response.status === 204 ? null : await response.json().catch(() => null);
+        const body = response.status === 204 ? null : window.i18n.fromServer(await response.json().catch(() => null));
         return { ok: response.ok, status: response.status, body };
     } catch {
         return { ok: false, status: 0, body: { detail: window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée") } };

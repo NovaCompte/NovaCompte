@@ -486,15 +486,20 @@ flowchart LR
     js["t(phrase, valeurs) et tn(nombre, singulier, pluriel)"] --> page
     en["i18n/en.js"] --> html
     en --> js
+    rep["Réponse du serveur, en français"] -->|"fromServer() dans api.js"| page
+    srv["i18n/en-server.js"] --> rep
 ```
 
-- **Dans `index.html`** : rien à marquer. Au chargement, les textes et les attributs `title`, `aria-label`, `placeholder` et `alt` sont remplacés s'ils ont leur anglais.
+- **Dans `index.html`** : rien à marquer. Au chargement, les textes et les attributs `title`, `aria-label`, `placeholder`, `alt` et `data-empty` sont remplacés s'ils ont leur anglais.
 - **Dans un module** : `t("Compte {name} créé", { name })`. Jamais de phrase construite par morceaux : l'ordre des mots change d'une langue à l'autre. Un nombre passe par `tn(n, "{count} opération", "{count} opérations")` : zéro est au singulier en français, au pluriel en anglais.
+- **Une phrase qui contient un élément** (montant masqué par le mode discret, bouton) : `append(...window.i18n.nodes(window.t("payé {amount}"), { amount: element }))`.
+- **Un nombre écrit à la main** (`toFixed`) prend sa marque décimale dans `window.i18n.decimalMark`.
+- **Les messages du serveur** restent écrits en français dans `backend/`, car Claude lit les mêmes. `window.i18n.fromServer(réponse)` les traduit à l'arrivée, d'après `i18n/en-server.js` : les champs de message (`detail`, `reason`, `notice`...) par `I18N_SERVER`, où une valeur de la phrase s'écrit `{1}`, `{2}` ; les noms des lignes calculées (`label`) par `I18N_SERVER_LABELS`. Une `ServiceError` à deux textes envoie aussi `detail_fr`, montré aux lecteurs français. Un nouveau message sans anglais fait échouer `test_every_message_of_the_server_has_its_english` ; `python scripts/check_i18n.py --detail server` en donne la liste. Un message montré seulement dans la console ou écrit dans la base se déclare dans `scripts/server_texts.py`.
 - **Les données de l'utilisateur** (comptes, catégories, libellés) ne passent jamais par `t()`.
-- **Nouvel écran** : écrit dans les deux langues dès le départ, puis ajouté à `TRANSLATED_MODULES` et `TRANSLATED_SCREENS` de `tests/test_frontend_i18n.py`, qui exigent alors zéro texte oublié.
-- **Ce qui reste** : `python scripts/check_i18n.py`, et `--detail loans.js` ou `--detail tab-etats` pour la liste. Le compteur repère les accents et les mots français courants : un mot seul sans accent (« Date ») écrit hors de `t()` lui échappe.
+- **Nouvel écran** : écrit dans les deux langues dès le départ. `tests/test_frontend_i18n.py` exige zéro texte oublié, et `tests/e2e/test_e2e_langue.py` parcourt les onglets en anglais.
+- **Ce qui manque** : `python scripts/check_i18n.py`, et `--detail loans.js` ou `--detail tab-etats` pour la liste. Le compteur repère les accents et les mots français courants : un mot seul sans accent (« Date ») écrit hors de `t()` lui échappe.
 
-Le choix de la langue (Options > Affichage) reste caché tant que `COMPLETE` vaut `false` dans `i18n.js`. Pour essayer : `localStorage.setItem("language", "en")` dans la console du navigateur, puis recharger. Le réglage `language` est gardé dans la base et dans le navigateur, que l'écran de verrouillage lit avant l'ouverture de la base.
+L'interface et les messages sont traduits. Restent en français : l'aide intégrée, les catégories de départ, les en-têtes des exports CSV, l'icône de la barre des tâches, l'installateur et la page vitrine. Le choix de la langue (Options > Affichage) reste donc caché tant que `COMPLETE` vaut `false` dans `i18n.js`. Pour essayer : `localStorage.setItem("language", "en")` dans la console du navigateur, puis recharger. Le réglage `language` est gardé dans la base et dans le navigateur, que l'écran de verrouillage lit avant l'ouverture de la base.
 
 ### Listes filtrables et tableaux triables
 

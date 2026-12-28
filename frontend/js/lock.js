@@ -373,7 +373,7 @@
         }
         try {
             const response = await fetch(path, init);
-            const body = response.status === 204 ? null : await response.json().catch(() => null);
+            const body = response.status === 204 ? null : window.i18n.fromServer(await response.json().catch(() => null));
             return { ok: response.ok, status: response.status, body };
         } catch {
             return { ok: false, status: 0, body: { detail: NETWORK_MESSAGE } };

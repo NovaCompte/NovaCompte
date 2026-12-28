@@ -892,7 +892,7 @@
                     test: window.tn(result.test_size, "{count} opération", "{count} opérations"),
                 });
             for (const item of result.rows) {
-                const percent = (value) => (value === null || value === undefined ? "-" : `${(value * 100).toFixed(1).replace(".", ",")} %`);
+                const percent = (value) => (value === null || value === undefined ? "-" : `${(value * 100).toFixed(1).replace(".", window.i18n.decimalMark)} %`);
                 const row = el("tr");
                 row.append(cell(String(item.threshold), "num"), cell(percent(item.coverage), "num"), cell(percent(item.precision), "num"));
                 tbody.appendChild(row);

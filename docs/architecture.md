@@ -88,7 +88,7 @@ flowchart TB
     CC -- MCP HTTP --> M
 ```
 
-Les erreurs métier sont des exceptions `ServiceError` (et sous-classes `NotFoundError`, `ConflictError`, `ValidationError`). `main.py` les convertit en réponse JSON `{"detail": ...}` avec leur code HTTP ; le MCP montre leur message en français à Claude.
+Les erreurs métier sont des exceptions `ServiceError` (et sous-classes `NotFoundError`, `ConflictError`, `ValidationError`). `main.py` les convertit en réponse JSON `{"detail": ...}` avec leur code HTTP, et `detail_fr` quand la phrase française est différente ; le MCP montre leur message en français à Claude.
 
 ## Démarrage
 

@@ -444,7 +444,7 @@ window.summaryBuiltins = {
 
     /** Balances by person. */
     by_person(body, summary) {
-        const rows = summary.by_person.map((row) => summaryAmountRow(row.person_name, row.total_balance, row.currency));
+        const rows = summary.by_person.map((row) => summaryAmountRow(row.person_name === "(sans personne)" ? window.t("(sans personne)") : row.person_name, row.total_balance, row.currency));
         summaryTableInto(body, rows, window.t("Aucune personne."));
     },
 };

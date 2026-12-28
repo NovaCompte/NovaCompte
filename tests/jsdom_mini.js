@@ -12,7 +12,7 @@ const fs = require("fs");
 const path = require("path");
 
 /** Loaded first in every page, as index.html does: the other modules read window.i18n while they load. */
-const I18N = ["i18n/en.js", "i18n.js"].map((name) => path.join(__dirname, "..", "frontend", "js", name));
+const I18N = ["i18n/en.js", "i18n/en-server.js", "i18n.js"].map((name) => path.join(__dirname, "..", "frontend", "js", name));
 
 class Node {
     constructor() { this.childNodes = []; this.parentNode = null; }

@@ -37,6 +37,9 @@
     const plurals = new Intl.PluralRules(LOCALES[lang]);
     const frenchPlurals = new Intl.PluralRules("fr-FR");
 
+    /** Mark between the units and the decimals: a comma in French, a point in English. */
+    const decimalMark = new Intl.NumberFormat(LOCALES[lang]).format(0.5).charAt(1);
+
     /** One space for each run of white space: the page wraps its sentences over several lines. */
     function normalize(text) {
         return text.replace(/\s+/g, " ").trim();
@@ -85,8 +88,88 @@
         return text.split(/\{(\w+)\}/).map((piece, index) => (index % 2 ? values[piece] ?? `{${piece}}` : piece)).filter((piece) => piece !== "");
     }
 
+    const serverTexts = (lang !== "fr" && window.I18N_SERVER) || {};
+    const serverLabels = (lang !== "fr" && window.I18N_SERVER_LABELS) || {};
+
+    /** A sentence of the server with values, as an expression that finds them. The longest sentence is tried first. */
+    const serverPatterns = Object.keys(serverTexts)
+        .filter((text) => text.includes("{1}"))
+        .sort((a, b) => b.length - a.length)
+        .map((text) => ({
+            expression: new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "([^]*?)")}$`),
+            english: serverTexts[text],
+        }));
+
+    /**
+     * Sentence written by the server, in the language of the interface. The services answer in French:
+     * the same sentences are read by Claude, whose language does not follow the page. A value of the
+     * sentence is translated too when it is itself a sentence of the server ("il a encore 3 opérations").
+     * @param {string} text
+     * @returns {string}
+     */
+    function server(text) {
+        if (lang === "fr") {
+            return text;
+        }
+        const exact = serverTexts[text] ?? messages[text];
+        if (exact !== undefined) {
+            return exact;
+        }
+        for (const { expression, english } of serverPatterns) {
+            const found = expression.exec(text);
+            if (found) {
+                const values = found.slice(1).map((value) => value.split(", ").map(server).join(", "));
+                return english.replace(/\{(\d)\}/g, (whole, number) => values[number - 1] ?? whole);
+            }
+        }
+        return text;
+    }
+
+    /** Name the server gives to a computed row or column ("Non catégorisé"), not to be mixed up with a name typed by the user. */
+    function serverLabel(text) {
+        const directly = /^\(directement sur ([^]*)\)$/.exec(text);
+        return directly && lang !== "fr" ? server(text) : serverLabels[text] ?? text;
+    }
+
+    // Fields of the answers that hold a sentence of the server. The other fields hold data of the user.
+    const SENTENCE_FIELDS = new Set(["detail", "message", "reason", "problem", "notice", "date_notice", "backup_warning", "error"]);
+
+    /**
+     * Answer of the server with its sentences and computed labels in the language of the interface.
+     * An error can carry two texts: `detail`, sometimes in English, and `detail_fr`.
+     * @template T
+     * @param {T} body decoded JSON, changed in place
+     * @returns {T}
+     */
+    function fromServer(body) {
+        if (body && typeof body.detail_fr === "string") {
+            const translated = server(body.detail_fr);
+            body.detail = lang === "fr" || translated !== body.detail_fr ? translated : body.detail;
+        }
+        if (lang !== "fr") {
+            translateFields(body);
+        }
+        return body;
+    }
+
+    function translateFields(value) {
+        if (Array.isArray(value)) {
+            value.forEach(translateFields);
+        } else if (value && typeof value === "object") {
+            for (const [key, item] of Object.entries(value)) {
+                if (typeof item !== "string") {
+                    translateFields(item);
+                } else if (SENTENCE_FIELDS.has(key)) {
+                    value[key] = server(item);
+                } else if (key === "label") {
+                    value[key] = serverLabel(item);
+                }
+            }
+        }
+    }
+
     /** Attributes of the page that a user reads or hears. */
-    const TEXT_ATTRIBUTES = ["title", "aria-label", "placeholder", "alt"];
+    const TEXT_ATTRIBUTES = ["title", "aria-label", "placeholder", "alt", "data-empty"];
 
     /**
      * Translate the texts already present under root: text nodes and TEXT_ATTRIBUTES. Meant for the
@@ -133,7 +216,7 @@
         return next !== lang;
     }
 
-    window.i18n = { lang, locale: LOCALES[lang], COMPLETE, t, tn, nodes, applyTranslations, remember };
+    window.i18n = { lang, locale: LOCALES[lang], decimalMark, COMPLETE, t, tn, nodes, fromServer, applyTranslations, remember };
     window.t = t;
     window.tn = tn;
 

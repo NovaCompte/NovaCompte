@@ -98,7 +98,7 @@ const source = fs.readFileSync(process.argv[2], "utf8");
 const status = Number(process.argv[3]);
 const m = source.match(/^async function importMoneyFile\(.*?^}\r?\n/ms);
 const sandbox = {
-    window: { t: (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]) },
+    window: { t: (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]), i18n: { fromServer: (body) => body } },
     API_BASE: "", lockIfRefused: () => {},
     FormData: class { set() {} },
     fetch: async () => {

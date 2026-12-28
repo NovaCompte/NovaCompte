@@ -829,7 +829,7 @@ async function testMcpConnection() {
                 "ok"
             );
         } else if (response.status === 401 || response.status === 423) {
-            const body = await response.json().catch(() => ({}));
+            const body = window.i18n.fromServer(await response.json().catch(() => ({})));
             const stale =
                 response.status === 401
                     ? ` ${window.t("Si ce jeton vient d'une configuration Claude, il a été régénéré depuis : mettez-la à jour.")}`

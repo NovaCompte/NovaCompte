@@ -43,7 +43,7 @@ function pivotPercentCell(value) {
         cell.textContent = "-";
         return cell;
     }
-    cell.textContent = `${value > 0 ? "+" : ""}${value.toFixed(1).replace(".", ",")} %`;
+    cell.textContent = `${value > 0 ? "+" : ""}${value.toFixed(1).replace(".", window.i18n.decimalMark)} %`;
     if (value < 0) {
         cell.classList.add("negative");
     }

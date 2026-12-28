@@ -1,5 +1,6 @@
 """The language of the interface (frontend/js/i18n.js, en.js) and the counter of what is left to translate."""
 
+import json
 import re
 from pathlib import Path
 
@@ -16,7 +17,7 @@ MODULES = [path.name for path in check_i18n.modules()]
 
 
 def test_scripts_are_loaded_before_the_modules_that_use_them():
-    order = [INDEX.index(f'src="/static/js/{name}"') for name in ("i18n/en.js", "i18n.js", "activity.js", "api.js", "ui.js")]
+    order = [INDEX.index(f'src="/static/js/{name}"') for name in ("i18n/en.js", "i18n/en-server.js", "i18n.js", "activity.js", "api.js", "ui.js")]
     assert order == sorted(order)
     assert INDEX.index("/static/js/boot.js") < INDEX.index("</head>")
 
@@ -45,10 +46,21 @@ def test_page_has_no_french_left():
     assert check_i18n.untranslated_page(INDEX, ENGLISH) == {}
 
 
+def test_every_message_of_the_server_has_its_english():
+    """A new message in backend/ needs its line in en-server.js: python scripts/check_i18n.py --detail server."""
+    assert check_i18n.untranslated_server(ENGLISH) == {}
+
+
 def test_translations_keep_the_values_of_the_sentence():
-    for french, english in ENGLISH.items():
+    for french, english in [*ENGLISH.items(), *check_i18n.load_server_english().items()]:
         assert sorted(set(re.findall(r"\{\w+\}", french))) == sorted(set(re.findall(r"\{\w+\}", english))), french
-        assert english.strip() == english and english, french
+        assert english.strip() and french.startswith(" ") == english.startswith(" "), french
+
+
+def test_no_message_of_the_server_is_left_behind():
+    source = (check_i18n.JS / "i18n" / "en-server.js").read_text(encoding="utf-8")
+    messages = json.loads(source[source.index("I18N_SERVER = ") + 14:source.index("};") + 1])
+    assert set(messages) - set(check_i18n.server_texts(check_i18n.looks_french)) == set()
 
 
 def test_no_translation_is_left_behind():
@@ -86,6 +98,37 @@ def test_amounts_and_typed_amounts_follow_the_language():
 
 def test_language_is_remembered_once_then_no_reload():
     assert _in("fr", 'return [i18n.remember("en"), i18n.remember("fr"), i18n.remember("de")];') == [True, False, False]
+
+
+# ---- The answers of the server ----
+
+
+def test_messages_of_the_server_are_read_in_the_language_of_the_page():
+    body = """return [
+        { detail: "Le nom du dossier ne peut pas être vide." },
+        { detail: "Le compte \\"Livret (A)\\" ne peut pas être supprimé : il a encore 1 opération, 3 règles. Pour garder son historique, cochez plutôt \\"Compte clôturé\\"." },
+        { detail: "The account is closed", detail_fr: "Le compte est clos : on ne peut plus y ajouter d'opération" },
+        { detail: "Only an expense", detail_fr: "Phrase sans anglais" },
+        { items: [{ reason: "Pas de cours", label: "Non catégorisé" }, { label: "(directement sur Maison)" }] },
+    ].map(i18n.fromServer);"""
+    english = _in("en", body)
+    assert english[0]["detail"] == "The name of the folder cannot be empty."
+    assert english[1]["detail"] == (
+        'The account "Livret (A)" cannot be deleted: it still has 1 transaction, 3 rules. To keep its history, tick "Closed account" instead.')
+    assert english[2]["detail"] == "The account is closed: no transaction can be added to it"
+    assert english[3]["detail"] == "Only an expense"
+    assert english[4] == {"items": [{"reason": "No price", "label": "Uncategorized"}, {"label": "(directly on Maison)"}]}
+    french = _in("fr", body)
+    assert french[0]["detail"] == "Le nom du dossier ne peut pas être vide."
+    assert french[2]["detail"] == "Le compte est clos : on ne peut plus y ajouter d'opération"
+    assert french[4]["items"][0] == {"reason": "Pas de cours", "label": "Non catégorisé"}
+
+
+def test_names_typed_by_the_user_are_never_translated():
+    body = """return i18n.fromServer({ name: "Dépenses", payee: "Pas de cours", note: "Compte clôturé", label: "Cours du soir",
+        rows: [{ label: "Crédits", category: "Espèces" }] });"""
+    assert _in("en", body) == {"name": "Dépenses", "payee": "Pas de cours", "note": "Compte clôturé", "label": "Cours du soir",
+                               "rows": [{"label": "Crédits", "category": "Espèces"}]}
 
 
 # ---- The counter itself: a counter that misses sentences would call a screen translated ----

@@ -32,7 +32,7 @@
         } catch {
             return { path: null, error: NETWORK_MESSAGE };
         }
-        const body = await response.json().catch(() => null);
+        const body = window.i18n.fromServer(await response.json().catch(() => null));
         if (!response.ok) {
             const detail = body && typeof body.detail === "string" ? body.detail : window.t("Erreur inattendue (code {status})", { status: response.status });
             return { path: null, error: detail };

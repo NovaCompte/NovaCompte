@@ -3,6 +3,8 @@
     python scripts/check_i18n.py                     # count per screen and per module
     python scripts/check_i18n.py --detail loans.js   # the sentences of one module or screen (tab-credits)
 
+    python scripts/check_i18n.py --detail server     # the messages of backend/ without their English
+
 The French sentence is the key of its translation (see frontend/js/i18n.js). Three things are
 checked: every text of the page has its English in frontend/js/i18n/en.js, every t() or tn() call
 of the modules too, and no French sentence is written outside t(). The last check is a guess: a
@@ -17,10 +19,13 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.server_texts import server_texts  # noqa: E402
+
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
 JS = FRONTEND / "js"
 ENGLISH = JS / "i18n" / "en.js"
-TEXT_ATTRIBUTES = ("title", "aria-label", "placeholder", "alt")
+TEXT_ATTRIBUTES = ("title", "aria-label", "placeholder", "alt", "data-empty")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 # The same in both languages, or never shown to an English user as a sentence of the interface.
 SAME = {"NovaCompte", "Français", "English", "beta", "Claude", "MCP", "OK"}
@@ -226,6 +231,18 @@ def check_module(source: str, english: dict[str, str]) -> dict[str, list[str]]:
     return {"missing": missing, "outside": outside}
 
 
+def load_server_english(path: Path = JS / "i18n" / "en-server.js") -> dict[str, str]:
+    """The English of the texts of the server (I18N_SERVER), then of its computed labels (I18N_SERVER_LABELS)."""
+    source = path.read_text(encoding="utf-8")
+    return {key: value for body in re.findall(r"^window\.\w+ = (\{.*?^\});", source, re.S | re.M) for key, value in json.loads(body).items()}
+
+
+def untranslated_server(english: dict[str, str]) -> dict[str, str]:
+    """{sentence: place} of the texts of backend/ without their English."""
+    known = load_server_english().keys() | english.keys() | SAME
+    return {text: place for text, place in server_texts(looks_french).items() if text not in known}
+
+
 def modules() -> list[Path]:
     """The modules of the interface, the dictionaries and i18n.js itself left out."""
     return [path for path in sorted(JS.glob("*.js")) if path.name != "i18n.js"]
@@ -243,15 +260,19 @@ def unused_translations(english: dict[str, str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--detail", metavar="NAME", action="append", default=[], help="module (loans.js) or screen (tab-credits)")
+    parser.add_argument("--detail", metavar="NAME", action="append", default=[], help="module (loans.js), screen (tab-credits) or server")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     english = load_english()
     page = untranslated_page((FRONTEND / "index.html").read_text(encoding="utf-8"), english)
     left = {path.name: check_module(path.read_text(encoding="utf-8"), english) for path in modules()}
+    server = untranslated_server(english)
     if args.detail:
         for name in args.detail:
             print(f"== {name}")
+            if name == "server":
+                for text, place in server.items():
+                    print("  ", place, json.dumps(text, ensure_ascii=False))
             for text in page.get(name, []) + left.get(name, {}).get("missing", []) + left.get(name, {}).get("outside", []):
                 print("  ", json.dumps(text, ensure_ascii=False))
         return 0
@@ -260,7 +281,9 @@ def main(argv: list[str] | None = None) -> int:
     for name, found in left.items():
         if found["missing"] or found["outside"]:
             print(f"{len(found['missing']) + len(found['outside']):5}  {name}")
-    total = sum(map(len, page.values())) + sum(len(f["missing"]) + len(f["outside"]) for f in left.values())
+    if server:
+        print(f"{len(server):5}  server")
+    total = sum(map(len, page.values())) + sum(len(f["missing"]) + len(f["outside"]) for f in left.values()) + len(server)
     print(f"{total:5}  to translate, {len(english)} translated, {len(unused_translations(english))} unused")
     return 0
 

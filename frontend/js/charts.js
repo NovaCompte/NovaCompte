@@ -444,7 +444,7 @@
         box.appendChild(value);
         if (delta !== null && delta !== undefined) {
             const sign = delta > 0 ? "+" : "";
-            const percent = deltaPct === null || deltaPct === undefined ? "" : ` (${sign}${deltaPct.toFixed(1).replace(".", ",")} %)`;
+            const percent = deltaPct === null || deltaPct === undefined ? "" : ` (${sign}${deltaPct.toFixed(1).replace(".", window.i18n.decimalMark)} %)`;
             const change = el("div", "kpi-delta", `${sign}${window.ui.money(delta, result.currency)}${percent}`);
             // Red ink convention of the app: only the bad direction is coloured (more
             // spending, less income, a worse balance); a good change stays neutral.

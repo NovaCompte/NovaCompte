@@ -7,7 +7,9 @@
  * for a few minutes). Quotes are public figures, so the discreet mode leaves them readable.
  */
 (function () {
-    const PERIODS = ["1J", "1S", "1M", "6M", "1A", "5A", window.t("Max")];
+    const PERIODS = ["1J", "1S", "1M", "6M", "1A", "5A", "Max"];
+    // Name shown on a button; the code itself goes to the server.
+    const PERIOD_NAMES = { "1J": window.t("1J"), "1S": window.t("1S"), "1M": "1M", "6M": "6M", "1A": window.t("1A"), "5A": window.t("5A"), Max: "Max" };
     const DEFAULT_PERIOD = "1A";
     const PERIOD_KEY = "newmoney.market.period";
     // The small curves of the list have their own period, the day by default as before.
@@ -97,7 +99,7 @@
      */
     function errorMessage(error) {
         if (error?.status === 503) {
-            return error.message?.startsWith("Cours indisponibles") ? error.message : OFFLINE_MESSAGE;
+            return /^(Cours indisponibles|Prices unavailable)/.test(error.message ?? "") ? error.message : OFFLINE_MESSAGE;
         }
         if (error?.status === 409) {
             return window.t("Cette valeur est déjà dans la liste.");
@@ -149,7 +151,7 @@
      * @returns {string}
      */
     function changeSuffix(period) {
-        return period === "1J" ? window.t("aujourd'hui") : window.t("sur {period}", { period });
+        return period === "1J" ? window.t("aujourd'hui") : window.t("sur {period}", { period: PERIOD_NAMES[period] });
     }
 
     /**
@@ -241,7 +243,7 @@
             price.textContent = formatPrice(item.quote.price);
             pill.className = `market-pill ${up ? "up" : "down"}`;
             pill.textContent = formatPct(item.quote.change_pct);
-            pill.title = state.itemsPeriod === "1J" ? window.t("Variation du jour") : window.t("Variation sur {itemsPeriod}", { itemsPeriod: state.itemsPeriod });
+            pill.title = state.itemsPeriod === "1J" ? window.t("Variation du jour") : window.t("Variation sur {itemsPeriod}", { itemsPeriod: PERIOD_NAMES[state.itemsPeriod] });
         } else {
             price.textContent = "-";
             pill.className = "market-pill none";
@@ -483,7 +485,7 @@
         box.replaceChildren(...PERIODS.map((period) => {
             const button = document.createElement("button");
             button.type = "button";
-            button.textContent = period;
+            button.textContent = PERIOD_NAMES[period];
             button.classList.toggle("active", period === current);
             button.setAttribute("aria-pressed", String(period === current));
             button.addEventListener("click", () => {

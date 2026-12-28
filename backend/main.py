@@ -114,8 +114,14 @@ app = FastAPI(title="NovaCompte", version=get_version(), lifespan=lifespan, docs
 
 @app.exception_handler(ServiceError)
 def handle_service_error(request: Request, exc: ServiceError) -> JSONResponse:
-    """Turn a domain error of the services into its HTTP status, with its message as detail."""
-    return JSONResponse({"detail": exc.message}, status_code=exc.status_code)
+    """Turn a domain error of the services into its HTTP status, with its message as detail.
+
+    detail_fr is added when the French sentence is another one: the page shows it to a French reader.
+    """
+    content = {"detail": exc.message}
+    if exc.message_fr and exc.message_fr != exc.message:
+        content["detail_fr"] = exc.message_fr
+    return JSONResponse(content, status_code=exc.status_code)
 
 
 @app.exception_handler(DatabaseLocked)

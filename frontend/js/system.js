@@ -445,7 +445,7 @@ async function showBackupWarning() {
     const notice = document.getElementById("backup-warning");
     try {
         const response = await fetch("/security/status", { background: true });
-        const status = response.ok ? await response.json() : null;
+        const status = response.ok ? window.i18n.fromServer(await response.json()) : null;
         notice.textContent = status?.backup_warning ?? "";
         notice.hidden = !status?.backup_warning;
     } catch {
