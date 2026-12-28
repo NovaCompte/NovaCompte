@@ -22,7 +22,7 @@ def test_frontend_list_matches_backend():
     """accounts.js offers the same types, in the same order, with the same availability."""
     source = (ROOT / "frontend" / "js" / "accounts.js").read_text(encoding="utf-8")
     block = source.split("const ACCOUNT_TYPES = {", 1)[1].split("};", 1)[0]
-    entries = re.findall(r'(\w+): \{ label: "[^"]+", availability: "(\w+)" \}', block)
+    entries = re.findall(r'(\w+): \{ label: (?:window\.t\()?"[^"]+"\)?, availability: "(\w+)" \}', block)
     assert entries == [(key, availability) for key, (_, availability) in ACCOUNT_TYPES.items()]
 
 
