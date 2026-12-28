@@ -217,7 +217,7 @@ Le tableau de bord. Il est fait de **blocs** que vous choisissez, rangez et dime
 
 - les **blocs intégrés**, présents au départ :
   - "Patrimoine" : le patrimoine total (la somme des soldes des comptes ouverts, hors [comptes suivis à part](#compte-suivi-a-part)), avec sa variation sur le mois en cours et depuis le début de la courbe (un compte clôturé depuis garde son passé dans la courbe : en sortir l'argent n'est pas un gain) ;
-  - "À faire" : opérations sans catégorie (les virements n'en font jamais partie, ni les comptes marqués "Exclure du total des non catégorisées"), virements probables à confirmer, virements en attente de leur contrepartie. "Voir ces transactions" et "Voir ces virements" ouvrent Transactions sur "Tous les comptes", filtré sur exactement les lignes comptées ; pour les virements probables, "Voir ces virements" ouvre la liste [Virements probables](#confirmer-les-virements-probables). Ce bloc ne s'affiche que s'il a quelque chose à signaler ;
+  - "À faire" : opérations sans catégorie (les virements n'en font jamais partie, ni les comptes marqués "Exclure du total des non catégorisées"), virements probables à confirmer, virements en attente de leur contrepartie, alertes des [abonnements](#onglet-abonnements) suivis et paiements réguliers à examiner. "Voir ces transactions" et "Voir ces virements" ouvrent Transactions sur "Tous les comptes", filtré sur exactement les lignes comptées ; pour les virements probables, "Voir ces virements" ouvre la liste [Virements probables](#confirmer-les-virements-probables). Ce bloc ne s'affiche que s'il a quelque chose à signaler ;
   - "Évolution du solde" : le solde total sur les 12 derniers mois ;
   - "Top catégories du mois" : les 5 catégories où vous avez le plus dépensé ce mois-ci (les revenus, comme le salaire, n'y figurent pas ; virements entre comptes exclus), avec une barre proportionnelle à la plus grosse ;
   - "Par compte" et "Par personne" : les soldes (cliquer sur un compte ouvre ses opérations). "Par compte" affiche aussi le type de chaque compte et se trie d'un clic sur un en-tête : "Compte" (nom), "Type" ou "Solde". Un second clic inverse l'ordre ; le tri choisi est retenu d'une ouverture à l'autre ;
@@ -1087,6 +1087,59 @@ Chaque ligne est vérifiée (aucun montant négatif, capital plus intérêts ég
 - Les contrôles ne remontent pas dans l'alerte "À faire" du tableau de bord.
 - La reprise d'un fichier Money ne crée pas de crédit.
 
+## Onglet Abonnements
+
+L'onglet "Abonnements" répond à trois questions : combien coûtent vos paiements réguliers sur une année, lesquels ont augmenté, lesquels s'arrêtent ou continuent alors qu'ils ne devraient pas. NovaCompte les trouve dans vos opérations ; vous décidez lesquels suivre. L'onglet ne modifie jamais une opération.
+
+### Les paiements réguliers trouvés
+
+La carte "Paiements réguliers trouvés" liste les dépenses qui reviennent au même rythme : chaque semaine, chaque mois, tous les 2 mois, chaque trimestre, tous les 6 mois ou chaque année. Deux sortes de paiements sont reconnues :
+
+- les paiements **au même prix** : une plateforme de films, une assurance, un forfait. Un changement de prix ne coupe pas la série, il est noté comme une augmentation ou une baisse ;
+- les **factures dont le montant change** à chaque fois : l'énergie, l'eau, la cantine. Le prix affiché est alors une moyenne de la dernière année, écrite "env.".
+
+Il faut en général trois paiements au même rythme ; deux suffisent pour un paiement annuel, six sont demandés pour un paiement hebdomadaire. Les virements entre vos comptes et les lignes produites par l'onglet Crédits ne sont pas comptés.
+
+1. Cliquez sur le nom d'un paiement pour voir les opérations trouvées et leur courbe.
+2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé.
+3. "Tout suivre" garde toute la liste d'un coup.
+
+Un magasin où vous allez souvent peut être proposé par erreur : écartez-le.
+
+### Les paiements suivis
+
+En haut, les totaux des paiements suivis : par an, par mois en moyenne, puis par type (abonnements, factures, assurances, autres). Les montants de devises différentes ne sont jamais additionnés : chaque devise a sa ligne.
+
+Le tableau "Paiements suivis" donne pour chacun :
+
+| Colonne | Ce qu'elle dit |
+| --- | --- |
+| Prix | Le dernier prix payé, ou la moyenne de la dernière année pour une facture ("env.") |
+| Par an | Le prix ramené à une année |
+| Évolution | Le dernier changement de prix et sa date ; pour une facture, la dernière année comparée à la précédente |
+| Prochain | La date attendue du prochain paiement |
+| État | "À jour", "En retard" (paiement attendu, pas vu), "Arrêté ?" (plusieurs paiements manqués) ou "Aucun paiement" |
+
+"En retard" ne s'affiche que si le compte a des opérations plus récentes que la date attendue : un relevé pas encore importé n'est pas un paiement manqué.
+
+### Modifier, résilier, ne plus suivre
+
+Cliquez sur le nom d'un paiement suivi. Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple).
+
+- **"Résilié..."** demande la date de résiliation. NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Le paiement sort des totaux et passe dans la carte "Résiliés". Si un paiement passe quand même après cette date, une alerte vous prévient.
+- **"Ne plus suivre"** oublie votre choix : le paiement est de nouveau proposé s'il est toujours régulier.
+- Les cartes repliées "Résiliés" et "Écartés" ont un bouton "Suivre de nouveau".
+
+### Les alertes
+
+Trois alertes s'affichent en haut de l'onglet et dans le bloc "À faire" du tableau de bord : un prix a augmenté (dans les 100 derniers jours), un paiement attendu n'est pas venu, un paiement est passé après une résiliation. "Vu" efface l'alerte ; une nouvelle augmentation en crée une autre. Les alertes ne citent aucun montant : elles restent lisibles quand les montants sont masqués.
+
+### Ajouter un paiement à la main
+
+NovaCompte ne peut pas deviner un abonnement annuel payé une seule fois. Cliquez sur "Ajouter un paiement", cherchez une de ses opérations par son nom, choisissez-la, donnez son rythme, puis cliquez sur "Suivre". Les paiements suivants seront rattachés seuls.
+
+Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant) ne sont pas lus, sauf si vous cochez "Avec les comptes suivis à part".
+
 ## Onglet Bourse
 
 L'onglet "Bourse" vous permet de suivre des valeurs (actions, ETF, indices, cryptomonnaies) et de regarder leurs courbes, comme dans une application de bourse. C'est une liste de surveillance : elle n'a aucun lien avec vos comptes, vos opérations ou votre patrimoine, et vous n'y saisissez ni quantité ni prix d'achat.
@@ -1840,6 +1893,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | lecture | `list_saved_reports` | Liste les états sauvegardés (favoris de l'onglet États) : id, name, config (paramètres du tableau croisé), on_dashboard (true si un bloc du tableau de bord l'affiche). |
 | lecture | `list_securities` | Liste tous les titres enregistrés : id, name, isin, kind (action, etf, fonds, obligation, fonds_euros, autre), symbol (place de cotation Yahoo), quoted_in_percent, accounts (comptes qui l'utilisent), operation_count, income_count, price_count et deletable. |
 | lecture | `list_security_prices` | Cours enregistrés d'un titre (instrument_id), du plus récent au plus ancien : date, price, source (manual = saisi, yahoo = lu en ligne, money = repris de Money). |
+| lecture | `list_subscriptions` | Paiements réguliers de l'onglet Abonnements (abonnements, factures, assurances), calculés depuis les opérations. items : ceux que l'utilisateur suit ; proposals : ceux que NovaCompte a trouvés et qui attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. |
 | lecture | `list_unrecognized_payees` | Liste les libellés (normalisés) des opérations non catégorisées, regroupés : normalized_payee, count, total, last_date et sample_transaction_id, du plus fréquent au moins fréquent. limit (50 par défaut) borne le nombre de groupes. |
 | lecture | `list_watchlist` | Liste de surveillance de l'onglet Bourse (lecture seule) : les valeurs suivies dans l'ordre de l'utilisateur, chacune avec symbol, name, exchange, currency et son cours du jour lu sur Yahoo (quote : price, change_pct en %, fetched_at en secondes epoch), ou error et error_kind (unknown = symbole inconnu ou radié, unavailable = pas de connexion). |
 | lecture | `month_status` | Bilan d'un mois (month au format AAAA-MM, mois en cours par défaut), virements liés exclus : revenus, dépenses, mis de côté (revenus moins dépenses), taux d'épargne, virements du mois vers les comptes d'épargne, top des catégories de dépense et comparaison avec le mois précédent. |
@@ -1882,6 +1936,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `save_report` | Enregistre un état du tableau croisé : le crée (name et params), ou remplace le nom et les paramètres de l'état saved_report_id s'il est donné. params (paramètres d'un état du tableau croisé, tous facultatifs) : period (current_month, previous_month, current_quarter, previous_quarter, year = année en cours, previous_year, last_12_months, all, custom avec date_from et date_to au format AAAA-MM-JJ) ; rows = les lignes (category_tree = catégories et sous-catégories, category, subcategory, report_group, account, person, account_type = type du compte, availability = disponibilité du compte, payee) ; columns (none, month, quarter, year, account, person, account_type, availability) ; compare (none, previous_period, previous_year) ; direction (all, expense, income) ; filtres account_ids, person_ids, category_ids, exclude_category_ids (listes d'ids, une catégorie parente couvre ses sous-catégories), account_types (liste de types de compte tels que list_accounts les donne : courant, epargne, carte, especes, titres...) et availabilities (liste parmi daily, immediate, locked, invested, debt, et none pour les comptes sans disponibilité) : ces filtres de comptes se croisent entre eux ; text (tiers ou mémo), amount_min, amount_max ; exclude_transfers (true par défaut : écarte les virements entre comptes et les montants rangés dans une catégorie de type transfert) ; include_closed_accounts (true par défaut) ; small_threshold_pct (1 par défaut : les lignes pesant moins que ce pourcentage du total de leur section sont regroupées dans la ligne Petite somme, la plus petite d'abord, tant que cette ligne reste elle-même sous ce pourcentage ; 0 pour ne rien regrouper) ; include_securities_gains (false par défaut : ajoute les lignes Plus-values des titres et Moins-values des titres, calculées depuis les cours des titres, sans tenir compte des filtres de catégorie ; ce ne sont pas des opérations) ; include_loan_principal (false par défaut : ajoute aux dépenses la ligne Capital remboursé sous la catégorie des crédits, pour les mensualités payées depuis un compte de l'état ; intérêts et assurance suivent alors le compte qui paie et ne sont comptés qu'une fois ; sans effet si exclude_transfers vaut false). |
 | écriture | `set_loan_schedule` | Remplace le tableau d'amortissement d'un crédit (loan_id) par celui de la banque, lu sur un PDF ou une capture : rows = liste de lignes. |
 | écriture | `set_security_prices` | Enregistre le cours de plusieurs titres à une date (date AAAA-MM-JJ, jamais dans le futur ; prices = liste de {instrument_id, price}), comme "Actualiser tous les cours". |
+| écriture | `track_subscription` | Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. |
 | écriture | `unlink_loan_payment` | Détache un prélèvement d'un crédit (loan_id) : transaction_id est le débit bancaire ou sa contrepartie sur le compte Crédit, ou une échéance déclarée payée ailleurs ou sans relevé (supprimée). |
 | écriture | `update_account` | Modifie un compte (account_id). |
 | écriture | `update_category` | Modifie ou déplace une catégorie (category_id). |
@@ -1891,6 +1946,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `update_portfolio_operation` | Remplace un mouvement du journal des titres (operation_id, voir list_portfolio_operations) : tous ses champs sont réécrits, le mouvement reste dans son compte. kind : buy (achat : le nombre de parts augmente, les espèces du compte baissent de quantity x unit_price + fees), sell (vente : les parts baissent, les espèces montent de quantity x unit_price - fees) ou statement (relevé : fixe le nombre de parts détenu à cette date sans toucher aux espèces, avec cost = coût total facultatif, pour des frais pris en parts, des parts gratuites, un abondement ou une position de départ). |
 | écriture | `update_rule` | Modifie une règle existante (rule_id), par exemple pour la faire viser une autre catégorie pendant un rangement des catégories. |
 | écriture | `update_security` | Modifie un titre existant (instrument_id, voir list_securities) : seuls les champs donnés changent (name, kind, isin, symbol, quoted_in_percent). |
+| écriture | `update_subscription` | Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un paramètre omis ne change pas : name, kind, rhythm, note (texte vide = effacer), status (active, ended = résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). |
 | écriture | `update_transaction` | Corrige directement la catégorie et/ou le mémo d'une opération (transaction_id), à n'utiliser que sur demande explicite de l'utilisateur : pour une simple suggestion, préférer propose_categories. category_id : nouvelle catégorie (non archivée) ; clear_category=True retire la catégorie (jamais avec category_id). memo : nouveau mémo, une chaîne vide l'efface ; absent, le mémo ne change pas. |
 | écriture | `update_transaction_amounts` | Corrige le montant d'une ou plusieurs opérations (corrections : liste de {transaction_id, amount}, 100 au plus par appel), par exemple des centimes perdus ou un montant mal saisi. |
 | écriture | `update_transaction_splits` | Remplace la ventilation d'une opération (transaction_id) : splits est la liste COMPLÈTE des nouvelles parts ({category_id, amount, memo facultatif}), deux au moins. |

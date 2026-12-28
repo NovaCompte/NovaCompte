@@ -533,6 +533,22 @@ flowchart LR
     O --> T[Tableau, graphique, CSV, détail d'une cellule]
 ```
 
+### Abonnements
+
+L'onglet Abonnements ne stocke que des décisions (`subscriptions` : suivi, écarté ou résilié, avec les mots et le montant qui reconnaissent les paiements). Tout le reste est recalculé à chaque lecture depuis les opérations : un import, une correction ou une suppression est donc toujours pris en compte. `services/recurring.py` trouve les séries régulières (fonctions pures, sans base) ; `services/subscriptions_service.py` les rapproche des décisions, puis calcule coûts, dates et alertes. Rien n'écrit dans les opérations.
+
+```mermaid
+flowchart LR
+    T[(transactions)] --> R[recurring.find_streams]
+    R --> S[subscriptions_service.overview]
+    D[(subscriptions : décisions)] --> S
+    S --> P[Paiements proposés]
+    S --> F[Suivis : coût, prochain, évolution]
+    S --> A[Alertes]
+    A --> B[Tableau de bord, bloc À faire]
+    P -- Suivre / Écarter --> D
+```
+
 ### Bourse
 
 L'onglet Bourse est une liste de surveillance : des valeurs suivies (`watchlist_items`), sans quantité ni lien avec les comptes. C'est le seul endroit de l'application qui va sur internet. Tout l'accès à Yahoo Finance tient dans `services/market_data.py` : recherche (`v1/finance/search`) et cours (`v8/finance/chart`), interfaces non officielles, donc isolées pour pouvoir changer de source en ne touchant qu'à ce fichier. Seuls les symboles suivis et le texte recherché sortent de la machine. Les cours ne sont pas stockés : un cache mémoire les garde 120 s (période 1J) ou 900 s (les autres), avec l'heure réelle de lecture (`fetched_at`) ; un échec (panne, délai dépassé) est gardé 60 s pour ne pas réattendre Yahoo à chaque clic. `services/watchlist_service.py` gère la liste et lit les cotations en parallèle ; une valeur que Yahoo ne donne pas porte son erreur et sa sorte (`error_kind` : `unknown` pour un symbole inconnu ou radié, `unavailable` pour une panne) sans faire échouer les autres. Yahoo injoignable donne une erreur 503. `GET /market/watchlist?period=1A` choisit la période des petites courbes de la liste et de leur variation (1J par défaut : variation du jour ; sinon depuis le premier point de la période) ; `GET /market/watchlist?quotes=false` rend la liste seule, sans aller sur internet. L'outil MCP `list_watchlist` lit la liste et ses cours (lecture seule).
@@ -843,6 +859,20 @@ erDiagram
         VARCHAR key PK
         VARCHAR value
     }
+    subscriptions {
+        INTEGER id PK
+        VARCHAR name
+        VARCHAR payee_key
+        FLOAT amount
+        VARCHAR kind
+        VARCHAR rhythm
+        VARCHAR status
+        DATE ended_on
+        DATE seen_until
+        VARCHAR note
+        DATETIME created_at
+        DATETIME updated_at
+    }
     transaction_splits {
         INTEGER id PK
         INTEGER transaction_id FK
@@ -1115,6 +1145,11 @@ Routes générées depuis `backend.main.app` :
 | POST | `/security/unlock` | security |
 | GET | `/settings/{key}` | settings |
 | PUT | `/settings/{key}` | settings |
+| GET | `/subscriptions` | subscriptions |
+| POST | `/subscriptions` | subscriptions |
+| GET | `/subscriptions/alerts` | subscriptions |
+| DELETE | `/subscriptions/{subscription_id}` | subscriptions |
+| PATCH | `/subscriptions/{subscription_id}` | subscriptions |
 | GET | `/suggestions` | suggestions |
 | POST | `/suggestions/accept-all` | suggestions |
 | POST | `/suggestions/{suggestion_id}/accept` | suggestions |
@@ -1207,6 +1242,7 @@ Outils générés depuis le serveur MCP :
 | `list_saved_reports` | lecture | Liste les états sauvegardés (favoris de l'onglet États) : id, name, config (paramètres du tableau croisé), on_dashboard (true si un bloc du tableau de bord l'affiche). |
 | `list_securities` | lecture | Liste tous les titres enregistrés : id, name, isin, kind (action, etf, fonds, obligation, fonds_euros, autre), symbol (place de cotation Yahoo), quoted_in_percent, accounts (comptes qui l'utilisent), operation_count, income_count, price_count et deletable. |
 | `list_security_prices` | lecture | Cours enregistrés d'un titre (instrument_id), du plus récent au plus ancien : date, price, source (manual = saisi, yahoo = lu en ligne, money = repris de Money). |
+| `list_subscriptions` | lecture | Paiements réguliers de l'onglet Abonnements (abonnements, factures, assurances), calculés depuis les opérations. items : ceux que l'utilisateur suit ; proposals : ceux que NovaCompte a trouvés et qui attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. |
 | `list_unrecognized_payees` | lecture | Liste les libellés (normalisés) des opérations non catégorisées, regroupés : normalized_payee, count, total, last_date et sample_transaction_id, du plus fréquent au moins fréquent. limit (50 par défaut) borne le nombre de groupes. |
 | `list_watchlist` | lecture | Liste de surveillance de l'onglet Bourse (lecture seule) : les valeurs suivies dans l'ordre de l'utilisateur, chacune avec symbol, name, exchange, currency et son cours du jour lu sur Yahoo (quote : price, change_pct en %, fetched_at en secondes epoch), ou error et error_kind (unknown = symbole inconnu ou radié, unavailable = pas de connexion). |
 | `merge_category` | écriture | Fusionne une catégorie (source_id) dans une autre (target_id) : les transactions, parts de ventilation, règles, mémoires de libellés (compteurs additionnés) et propositions passent sur la cible, sans marquer les opérations « catégorie manuelle », puis la source est supprimée. |
@@ -1229,6 +1265,7 @@ Outils générés depuis le serveur MCP :
 | `search_transactions` | lecture | Cherche des transactions sur tous les comptes. |
 | `set_loan_schedule` | écriture | Remplace le tableau d'amortissement d'un crédit (loan_id) par celui de la banque, lu sur un PDF ou une capture : rows = liste de lignes. |
 | `set_security_prices` | écriture | Enregistre le cours de plusieurs titres à une date (date AAAA-MM-JJ, jamais dans le futur ; prices = liste de {instrument_id, price}), comme "Actualiser tous les cours". |
+| `track_subscription` | écriture | Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. |
 | `unlink_loan_payment` | écriture | Détache un prélèvement d'un crédit (loan_id) : transaction_id est le débit bancaire ou sa contrepartie sur le compte Crédit, ou une échéance déclarée payée ailleurs ou sans relevé (supprimée). |
 | `update_account` | écriture | Modifie un compte (account_id). |
 | `update_category` | écriture | Modifie ou déplace une catégorie (category_id). |
@@ -1238,6 +1275,7 @@ Outils générés depuis le serveur MCP :
 | `update_portfolio_operation` | écriture | Remplace un mouvement du journal des titres (operation_id, voir list_portfolio_operations) : tous ses champs sont réécrits, le mouvement reste dans son compte. kind : buy (achat : le nombre de parts augmente, les espèces du compte baissent de quantity x unit_price + fees), sell (vente : les parts baissent, les espèces montent de quantity x unit_price - fees) ou statement (relevé : fixe le nombre de parts détenu à cette date sans toucher aux espèces, avec cost = coût total facultatif, pour des frais pris en parts, des parts gratuites, un abondement ou une position de départ). |
 | `update_rule` | écriture | Modifie une règle existante (rule_id), par exemple pour la faire viser une autre catégorie pendant un rangement des catégories. |
 | `update_security` | écriture | Modifie un titre existant (instrument_id, voir list_securities) : seuls les champs donnés changent (name, kind, isin, symbol, quoted_in_percent). |
+| `update_subscription` | écriture | Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un paramètre omis ne change pas : name, kind, rhythm, note (texte vide = effacer), status (active, ended = résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). |
 | `update_transaction` | écriture | Corrige directement la catégorie et/ou le mémo d'une opération (transaction_id), à n'utiliser que sur demande explicite de l'utilisateur : pour une simple suggestion, préférer propose_categories. category_id : nouvelle catégorie (non archivée) ; clear_category=True retire la catégorie (jamais avec category_id). memo : nouveau mémo, une chaîne vide l'efface ; absent, le mémo ne change pas. |
 | `update_transaction_amounts` | écriture | Corrige le montant d'une ou plusieurs opérations (corrections : liste de {transaction_id, amount}, 100 au plus par appel), par exemple des centimes perdus ou un montant mal saisi. |
 | `update_transaction_splits` | écriture | Remplace la ventilation d'une opération (transaction_id) : splits est la liste COMPLÈTE des nouvelles parts ({category_id, amount, memo facultatif}), deux au moins. |

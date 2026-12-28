@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from backend import app_lifecycle, database, platforms, runtime, server_mode
 from backend.database import DatabaseLocked
 from backend.mcp.server import gateway
-from backend.routers import accounts, app_presence, bank_sync, categories, classifier, dashboard, imports, market, mcp_info, payees, loans, persons, portfolio, reports, rules, settings, suggestions, summary, system, transactions, transfers, updates
+from backend.routers import accounts, app_presence, bank_sync, categories, classifier, dashboard, imports, market, mcp_info, payees, loans, persons, portfolio, reports, rules, settings, subscriptions, suggestions, summary, system, transactions, transfers, updates
 from backend.routers import folders as folders_router
 from backend.routers import security as security_router
 from backend.routers import help as help_router
@@ -180,6 +180,7 @@ app.include_router(app_presence.router)
 app.include_router(market.router)
 app.include_router(portfolio.router)
 app.include_router(loans.router)
+app.include_router(subscriptions.router)
 app.include_router(bank_sync.router)
 app.include_router(updates.router)
 

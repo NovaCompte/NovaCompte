@@ -1,0 +1,394 @@
+"""Finds the payments that come back at a regular pace: subscriptions, bills, insurance (pure functions, no database).
+
+A bank label is not stable (reference numbers, dates, city) and one merchant can be both a shop and
+a subscription (a marketplace and its monthly membership). So payments are grouped by the words of
+their label (recurring_key), and a group gives streams in two passes:
+
+1. payments of the same amount at a regular pace: the subscription inside a busy merchant. The
+   stream is then continued across a price change (_continue), which is how an increase is seen;
+2. what is left of the group, when all of it is regular: a bill whose amount changes each time.
+
+Nothing here decides for the user: a stream is only proposed (subscriptions_service).
+"""
+
+import re
+import unicodedata
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from functools import lru_cache
+from statistics import median
+
+
+@dataclass(frozen=True)
+class Rhythm:
+    """A pace: its length in days, how far a payment may stray, and how many payments prove it."""
+
+    code: str
+    days: float
+    tolerance: int
+    proofs: int
+    """Payments needed before proposing: chance makes two payments a month apart, not three."""
+    per_year: float
+
+
+RHYTHMS = {
+    rhythm.code: rhythm
+    for rhythm in (
+        Rhythm("weekly", 7, 2, 6, 52),
+        Rhythm("monthly", 30.44, 6, 3, 12),
+        Rhythm("bimonthly", 60.88, 8, 3, 6),
+        Rhythm("quarterly", 91.31, 10, 3, 4),
+        Rhythm("semiannual", 182.62, 14, 3, 2),
+        Rhythm("yearly", 365.25, 20, 2, 1),
+    )
+}
+
+SIMILAR = 1.5
+"""Largest ratio between two prices of the same subscription, up or down."""
+SKIPS = 3
+"""Periods a stream may skip once in a while: a bill paid in ten months stops for two."""
+
+# Words a bank adds around the name of the payee, and words that tell nothing about it.
+_NOISE = frozenset(
+    "ACHAT AVIS CARTE CB CLIENT COM COMPTE CONTRAT DATE DE DES DU ECH ECHEANCE EUR EUROPE FACT FACTURE FR FRANCE "
+    "ID LA LE LES MANDAT NO NON NUM NUMERO PAIEMENT PAR POUR PRELEVEMENT PRLV PRLVT REF REFERENCE RUM SA SARL SAS SASU "
+    "SEPA SUR THE TRANSMISE VERS VIR VIREMENT VOTRE WEB WWW HTTPS INST INSTANTANE PERMANENT "
+    "JANVIER FEVRIER MARS AVRIL MAI JUIN JUILLET AOUT SEPTEMBRE OCTOBRE NOVEMBRE DECEMBRE "
+    "JANV FEVR AVR JUIL SEPT OCT NOV DEC".split()
+)
+KEY_WORDS = 4
+
+
+@lru_cache(maxsize=20000)
+def recurring_key(payee: str) -> str:
+    """The words that name a payee, without what changes from one payment to the next.
+
+    Accents, words with a digit (reference, phone number, card), one-letter words and the noise of
+    the banks are dropped; the first KEY_WORDS words are kept. "" when nothing is left.
+    """
+    text = unicodedata.normalize("NFKD", payee).encode("ascii", "ignore").decode("ascii").upper()
+    words = [word for word in re.split(r"[^A-Z0-9]+", text) if len(word) > 1 and not re.search(r"\d", word)]
+    useful = [word for word in words if word not in _NOISE]
+    return " ".join((useful or words)[:KEY_WORDS])
+
+
+def related(left: str, right: str) -> bool:
+    """Whether two keys can name the same payee: equal, or one starts with all the words of the other."""
+    if left == right:
+        return True
+    short, long = sorted((left, right), key=len)
+    return len(short) >= 4 and long.startswith(short + " ")
+
+
+@dataclass(frozen=True)
+class Payment:
+    """One expense, its amount positive. ids: operations behind it, several when taken the same day."""
+
+    day: date
+    cents: int
+    key: str
+    payee: str
+    account_id: int
+    category_id: int | None
+    ids: tuple[int, ...]
+    currency: str = "EUR"
+
+
+@dataclass
+class Stream:
+    """Regular payments, oldest first."""
+
+    rhythm: Rhythm
+    payments: list[Payment]
+    steady: bool
+    """True when the price is fixed between two changes, False when each payment has its own amount."""
+
+    @property
+    def last(self) -> Payment:
+        """The most recent payment."""
+        return self.payments[-1]
+
+    @property
+    def key(self) -> str:
+        """Key of the latest label, the one the next payment will most likely carry."""
+        return self.last.key
+
+
+# ---- Pace ----
+
+
+def _periods(gap: int, rhythm: Rhythm) -> int:
+    """How many periods a gap in days makes (1 to SKIPS), 0 when it does not fit the pace."""
+    for count in range(1, SKIPS + 1):
+        if abs(gap - count * rhythm.days) <= rhythm.tolerance:
+            return count
+    return 0
+
+
+def _regular_tail(payments: list[Payment], rhythm: Rhythm) -> list[Payment]:
+    """The longest run of payments at this pace that ends at the last one.
+
+    Skipped periods are allowed for one gap in four: a run made of holes is not a pace.
+    """
+    tail = [payments[-1]]
+    best = 1
+    skipped = 0
+    for payment in reversed(payments[:-1]):
+        count = _periods((tail[-1].day - payment.day).days, rhythm)
+        if count == 0:
+            break
+        skipped += count > 1
+        tail.append(payment)
+        if skipped * 4 <= len(tail) - 1:
+            best = len(tail)
+    return tail[:best][::-1]
+
+
+def _best_tail(payments: list[Payment]) -> tuple[Rhythm, list[Payment]] | None:
+    """The pace that explains the most payments, with enough of them to prove it; None without one."""
+    found = None
+    for rhythm in RHYTHMS.values():
+        tail = _regular_tail(payments, rhythm)
+        if len(tail) >= rhythm.proofs and (found is None or len(tail) > len(found[1])):
+            found = (rhythm, tail)
+    return found
+
+
+def same_day(payments: list[Payment]) -> list[Payment]:
+    """Add up the payments of one day: two phone lines of the same price are one bill of two parts."""
+    days: dict[date, Payment] = {}
+    for payment in payments:
+        known = days.get(payment.day)
+        if known is None:
+            days[payment.day] = payment
+        else:
+            days[payment.day] = Payment(
+                known.day, known.cents + payment.cents, known.key, known.payee, known.account_id,
+                known.category_id, known.ids + payment.ids, known.currency,
+            )
+    return [days[day] for day in sorted(days)]
+
+
+# ---- Streams ----
+
+
+def similar(left: int, right: int) -> bool:
+    """Whether two amounts can be two prices of the same thing."""
+    low, high = sorted((left, right))
+    return low > 0 and high <= low * SIMILAR
+
+
+def _continue(stream: Stream, pool: list[Payment], taken: set[int], forward: bool) -> None:
+    """Extend a steady stream across price changes, with payments of related labels at the expected dates.
+
+    Among the payments that fit the date, the closest amount wins, then the closest date.
+    """
+    while True:
+        end = stream.payments[-1] if forward else stream.payments[0]
+        choices = []
+        for payment in pool:
+            gap = (payment.day - end.day).days if forward else (end.day - payment.day).days
+            if gap <= 0 or taken.intersection(payment.ids) or not similar(payment.cents, end.cents):
+                continue
+            count = _periods(gap, stream.rhythm)
+            if count:
+                choices.append((count, abs(payment.cents - end.cents), abs(gap - count * stream.rhythm.days), payment))
+        if not choices:
+            return
+        payment = min(choices, key=lambda item: item[:3])[3]
+        taken.update(payment.ids)
+        if forward:
+            stream.payments.append(payment)
+        else:
+            stream.payments.insert(0, payment)
+
+
+def find_streams(payments: list[Payment]) -> list[Stream]:
+    """Every regular stream among the expenses, in no particular order."""
+    by_currency: dict[str, list[Payment]] = defaultdict(list)
+    for payment in payments:
+        if payment.key:
+            by_currency[payment.currency].append(payment)
+    return [stream for group in by_currency.values() for stream in _streams_of_currency(group)]
+
+
+def _streams_of_currency(payments: list[Payment]) -> list[Stream]:
+    """find_streams for one currency."""
+    groups: dict[str, list[Payment]] = defaultdict(list)
+    for payment in sorted(payments, key=lambda item: (item.day, item.ids)):
+        groups[payment.key].append(payment)
+    # Labels of a same payee share their first word: only those are compared.
+    families: dict[str, list[str]] = defaultdict(list)
+    for key in groups:
+        families[key.split(" ")[0]].append(key)
+
+    streams: list[Stream] = []
+    for keys in families.values():
+        streams += _streams_of_family({key: groups[key] for key in keys})
+    return streams
+
+
+def _streams_of_family(groups: dict[str, list[Payment]]) -> list[Stream]:
+    """Streams of the labels that share their first word."""
+    seeds: list[Stream] = []
+    for payments in groups.values():
+        amounts: dict[int, list[Payment]] = defaultdict(list)
+        for payment in payments:
+            amounts[payment.cents].append(payment)
+        # A monthly bill that goes 80, 81, 82, 80, 81... also shows 80 every three months: when the
+        # whole label has a shorter pace, that pace is the true one.
+        whole = _best_tail(same_day(payments)) if len(amounts) > 1 else None
+        for same in amounts.values():
+            found = _best_tail(same_day(same)) if len(same) > 1 else None
+            if found and not (whole and found[0].days > whole[0].days and found[1][-1].day >= whole[1][0].day):
+                seeds.append(Stream(found[0], found[1], steady=True))
+
+    # Newest first: an old price is then taken by the stream that follows it, not kept apart.
+    seeds.sort(key=lambda stream: (stream.last.day, len(stream.payments)), reverse=True)
+    taken: set[int] = set()
+    owner = {number: index for index, stream in enumerate(seeds) for item in stream.payments for number in item.ids}
+    streams: list[Stream] = []
+    for index, stream in enumerate(seeds):
+        numbers = {number for item in stream.payments for number in item.ids}
+        if numbers & taken:
+            continue
+        taken |= numbers
+        pool = []
+        for key, payments in groups.items():
+            if related(key, stream.key):
+                pool += [item for item in payments if _free(item, index, owner, seeds, stream)]
+        _continue(stream, pool, taken, forward=False)
+        _continue(stream, pool, taken, forward=True)
+        streams.append(stream)
+
+    for payments in groups.values():
+        left = same_day([item for item in payments if not taken.intersection(item.ids)])
+        found = _best_tail(left) if len(left) > 2 else None
+        if found and found[0].code != "weekly" and _is_bill(*found):
+            streams.append(Stream(found[0], found[1], steady=False))
+    return streams
+
+
+def _free(payment: Payment, index: int, owner: dict[int, int], seeds: list[Stream], stream: Stream) -> bool:
+    """Whether a stream may take this payment: not when it belongs to another one running at the same time."""
+    other = owner.get(payment.ids[0])
+    if other is None or other == index:
+        return True
+    return seeds[other].last.day < stream.payments[0].day
+
+
+def _is_bill(rhythm: Rhythm, payments: list[Payment]) -> bool:
+    """Whether amounts that change stay in one range, as for energy or water: most are near the median.
+
+    Twice a year or less, the pace proves little (a toy shop every December): every amount must then be close.
+    """
+    middle = median(item.cents for item in payments)
+    if rhythm.per_year <= 2:
+        return all(middle * 0.75 <= item.cents <= middle * 1.25 for item in payments)
+    near = sum(middle / 2 <= item.cents <= middle * 2 for item in payments)
+    return near >= 0.7 * len(payments)
+
+
+# ---- What a stream tells ----
+
+
+def add_period(day: date, rhythm: Rhythm, count: int = 1) -> date:
+    """The date count periods later; months keep their day (31 January gives 28 February)."""
+    months = {"monthly": 1, "bimonthly": 2, "quarterly": 3, "semiannual": 6, "yearly": 12}.get(rhythm.code)
+    if months is None:
+        return day + timedelta(days=round(rhythm.days * count))
+    total = day.year * 12 + day.month - 1 + months * count
+    year, month = divmod(total, 12)
+    for number in (day.day, 30, 29, 28):
+        try:
+            return date(year, month + 1, number)
+        except ValueError:
+            continue
+    raise AssertionError("every month has 28 days")
+
+
+def next_payment(stream: Stream) -> date:
+    """Expected date of the next payment, on the usual day of the month.
+
+    The last payment may have been moved by a weekend: the most frequent day of the last payments
+    is used when it is close to it.
+    """
+    due = add_period(stream.last.day, stream.rhythm)
+    if stream.rhythm.code == "weekly":
+        return due
+    usual, seen = Counter(item.day.day for item in stream.payments[-6:]).most_common(1)[0]
+    if seen < 2:
+        return due
+    for number in (usual, 30, 29, 28):
+        try:
+            moved = due.replace(day=number)
+        except ValueError:
+            continue
+        return moved if abs((moved - due).days) <= stream.rhythm.tolerance else due
+    return due
+
+
+def grace_days(rhythm: Rhythm) -> int:
+    """Days after the expected date before a payment is said to be missing."""
+    return rhythm.tolerance + 4
+
+
+def is_stopped(last_day: date, rhythm: Rhythm, as_of: date) -> bool:
+    """Whether the payments have stopped: two periods missed, or a yearly one missed by three months."""
+    limit = rhythm.days + 90 if rhythm.code in ("yearly", "semiannual") else rhythm.days * (SKIPS + 0.2)
+    return (as_of - last_day).days > limit
+
+
+@dataclass(frozen=True)
+class PriceChange:
+    """A new price: the first payment at this price, and the price before."""
+
+    day: date
+    before: int
+    after: int
+
+
+@dataclass
+class StreamFacts:
+    """Figures of a stream, in cents."""
+
+    amount: int
+    """Current price; for a bill, the average of its last year."""
+    yearly: int
+    changes: list[PriceChange] = field(default_factory=list)
+
+
+def price_changes(stream: Stream) -> list[PriceChange]:
+    """Changes of price of a steady stream, oldest first; empty for a bill.
+
+    A single odd payment between two equal ones (a refund, a prorated month) is not a new price. The
+    very last payment counts even alone: waiting a month to say it would be too late to react.
+    """
+    if not stream.steady:
+        return []
+    changes = []
+    price = stream.payments[0].cents
+    for index, payment in enumerate(stream.payments[1:], start=1):
+        if payment.cents == price:
+            continue
+        following = stream.payments[index + 1].cents if index + 1 < len(stream.payments) else None
+        if following is None or following == payment.cents:
+            changes.append(PriceChange(payment.day, price, payment.cents))
+            price = payment.cents
+    return changes
+
+
+def stream_facts(stream: Stream) -> StreamFacts:
+    """Current amount, cost over a year and price changes.
+
+    A fixed price is multiplied by the payments of a year. A bill adds up its real payments of the
+    last twelve months when it has them (a bill paid in ten months is not twelve times its amount).
+    """
+    if stream.steady:
+        price = stream.last.cents
+        return StreamFacts(price, round(price * stream.rhythm.per_year), price_changes(stream))
+    year = [item for item in stream.payments if (stream.last.day - item.day).days < 360]
+    average = round(sum(item.cents for item in year) / len(year))
+    covered = (stream.last.day - stream.payments[0].day).days + stream.rhythm.days >= 360
+    return StreamFacts(average, sum(item.cents for item in year) if covered else round(average * stream.rhythm.per_year))

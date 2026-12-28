@@ -1,0 +1,67 @@
+"""Abonnements tab (frontend/js/subscriptions.js) run in Node: what is drawn and what is sent."""
+
+from tests.js_runner import run_scenario
+
+SETUP = r"""
+const item = (more) => ({ id: 1, key: "NETFLIX", name: "Netflix", kind: "subscription", status: "active", rhythm: "monthly", currency: "EUR",
+    amount: 13.49, yearly: 161.88, monthly: 13.49, steady: true, count: 7, last_date: "2026-07-05", next_date: "2026-08-05", state: "ok",
+    changes: [], evolution: null, accounts: ["Courant"], category: null, payments: [{ date: "2026-07-05", amount: 13.49, payee: "NETFLIX" }], note: null, ended_on: null, alerts: [], ...more });
+const overview = (more) => ({ items: [], proposals: [], ended: [], dismissed: [], totals: [], alerts: [], has_separate: false, ...more });
+let answer = overview({});
+const calls = [];
+const record = (name) => async (...args) => { calls.push([name, ...args]); return answer; };
+let shown = null;
+const page = makePage({
+    onTabShown: (tab, handler) => { shown = handler; },
+    api: { loadPreference() {}, savePreference() {}, listSubscriptions: record("list"), decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
+});
+page.load(`${JS}/ui.js`);
+page.load(`${JS}/subscriptions.js`);
+page.start();
+const open = async (data) => { answer = overview(data); shown(); await flush(); };
+const body = () => page.byId("subscriptions-body");
+const buttons = (node, text) => { const found = []; const walk = (n) => { if (n.tagName === "BUTTON" && n.textContent === text) found.push(n); (n.children ?? []).forEach(walk); }; walk(node); return found; };
+"""
+
+
+def test_an_empty_tab_says_what_to_do():
+    assert "Aucun paiement régulier trouvé" in run_scenario(SETUP + "await open({}); return body().textContent;")
+
+
+def test_proposals_are_followed_or_dismissed():
+    out = run_scenario(SETUP + r"""
+    await open({ proposals: [item({ id: null }), item({ id: null, key: "EDF", name: "EDF", steady: false, kind: "bill" })] });
+    const text = body().textContent;
+    buttons(body(), "Écarter")[0].fire("click"); await flush();
+    await open({ proposals: [item({ id: null }), item({ id: null, key: "EDF", name: "EDF" })] });
+    buttons(body(), "Tout suivre")[0].fire("click"); await flush();
+    return { text, sent: calls.filter((call) => call[0] === "decide"), toasts: page.toasts.map((toast) => toast.message) };
+    """)
+    assert "Paiements réguliers trouvés (2)" in out["text"] and "env. 13,49" in out["text"]
+    assert out["sent"][0][1] == [{"key": "NETFLIX", "amount": 13.49, "rhythm": "monthly", "kind": "subscription", "name": "Netflix", "status": "dismissed"}]
+    assert [row["status"] for row in out["sent"][1][1]] == ["active", "active"]
+    assert out["toasts"] == ["2 paiements suivis."]
+
+
+def test_alerts_have_no_amount_and_can_be_marked_as_seen():
+    out = run_scenario(SETUP + r"""
+    const alerts = [
+        { subscription_id: 1, name: "Netflix", type: "increase", date: "2026-07-05", before: 11.99, after: 13.49 },
+        { subscription_id: 2, name: "Sport", type: "missing", date: "2026-07-01" },
+        { subscription_id: 3, name: "Canal", type: "after_end", date: "2026-07-02", amount: 25 }];
+    await open({ items: [item()], alerts });
+    buttons(body(), "Vu")[0].fire("click"); await flush();
+    return { texts: alerts.map(page.window.subscriptionsUi.alertText), ended: buttons(body(), "Résilié").length, sent: calls.filter((call) => call[0] === "update") };
+    """)
+    assert out["texts"] == ["Netflix a augmenté : +13 % le 05/07/2026.", "Sport : paiement attendu le 01/07/2026, pas encore vu.",
+                            "Canal est noté résilié, mais un paiement est passé le 02/07/2026."]
+    assert out["sent"] == [["update", 1, {"seen": True}, False]]
+
+
+def test_a_failed_load_is_shown_with_a_retry():
+    out = run_scenario(SETUP + r"""
+    page.window.api.listSubscriptions = async () => { throw new Error("coupure"); };
+    shown(); await flush();
+    return body().textContent;
+    """)
+    assert "Impossible de charger les abonnements" in out and "coupure" in out and "essayer" in out

@@ -5496,6 +5496,69 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     color: var(--accent);
 }
 
+/* ---- Pages: Abonnements (regular payments) ---- */
+
+.subscriptions-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+/* A button that reads as the title of its row. */
+.subscription-name {
+    color: var(--fg);
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+}
+
+.subscription-name:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.subscription-change {
+    white-space: nowrap;
+}
+
+.subscription-intro {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.subscription-up {
+    color: var(--warn);
+}
+
+.subscription-choice {
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.subscription-chart {
+    position: relative;
+    height: 180px;
+    margin: 12px 0;
+}
+
+.subscription-payments {
+    max-height: 260px;
+    overflow: auto;
+}
+
+.subscription-results {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    margin: 10px 0;
+    overflow: auto;
+}
+
+:root[data-privacy="on"] :is([id="tab-abonnements"] span.amount, .subscription-dialog span.amount, .subscription-dialog canvas) {
+    filter: blur(0.45em);
+    user-select: none;
+}
+
 /* ---- Pages: Placements (securities held in the accounts) ---- */
 
 .placements-tiles {

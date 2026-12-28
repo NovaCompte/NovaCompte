@@ -340,6 +340,18 @@ Routes `/loans` (`routers/loans.py`), services `loans_service.py` (écritures, g
 
 Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/services/loans_service.py` (écritures), `backend/services/loan_payments.py` (recherche des prélèvements passés compris, I-254), `backend/routers/loans.py` (routes), `backend/mcp/loan_tools.py` (outils MCP), `frontend/js/loans.js` (onglet). Règle de synchronisation : `sync_loan` est idempotente (elle ne crée que les opérations manquantes) et suit chaque écriture ; à la lecture, `sync_once_a_day` ne la lance qu'une fois par jour, repérée par le réglage `loans_synced_on` (rien n'est écrit sans crédit) : `GET /loans`, `GET /loans/{id}`, mais aussi `summary.build_summary`, `net_worth.net_worth_series` et `accounts_service.get_account_balance` / `list_balances`, pour qu'une échéance échue depuis la dernière visite pèse sur les soldes sans ouvrir l'onglet Crédits.
 
+### Abonnements
+
+`services/recurring.py` (détection, sans base) et `services/subscriptions_service.py` (décisions, coûts, alertes), routes `/subscriptions`, outils `backend/mcp/subscription_tools.py`, onglet `frontend/js/subscriptions.js`.
+
+- Un libellé de banque n'est pas stable : `recurring_key` en garde les mots utiles (sans accents, références, dates, ni mots de banque). Deux clés sont parentes (`related`) si l'une commence par tous les mots de l'autre.
+- La détection se fait en deux passes par marchand : d'abord les paiements de même montant à rythme régulier (l'abonnement caché chez un marchand fréquent), prolongés à travers un changement de prix ; ensuite, si tout le reste est régulier, une facture à montant variable.
+- `RHYTHMS` porte la tolérance en jours et le nombre de paiements exigés pour chaque rythme. Une facture d'un rythme de 6 mois ou plus doit avoir des montants proches (à 25 % de la médiane) : sinon les cadeaux de décembre deviennent une facture annuelle.
+- La table ne garde aucun chiffre calculé. Une nouvelle information à afficher se calcule dans `overview`, elle ne se stocke pas.
+- « En retard » compare la date attendue à la dernière opération du compte, pas à la date du jour.
+- Chaque écriture renvoie toute la vue : la page se redessine sans seconde lecture.
+- Essais : `tests/test_recurring.py`, `tests/test_subscriptions.py`, `tests/test_frontend_subscriptions.py`, `tests/e2e/test_e2e_abonnements.py`.
+
 ### Portefeuille de titres
 
 `portfolio_engine.py` (calcul pur) et `portfolio_service.py` (écritures et lecture). Nommé `instrument` et `portfolio` dans le code : `security` y désigne le chiffrement.

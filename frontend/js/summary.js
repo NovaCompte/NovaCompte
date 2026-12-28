@@ -302,7 +302,7 @@ window.summaryBuiltins = {
         body.replaceChildren(grid);
     },
 
-    /** To-do alerts: uncategorized transactions, transfers to confirm, pending transfers. */
+    /** To-do alerts: uncategorized transactions, transfers to confirm, pending transfers, subscriptions. */
     alerts(body, summary) {
         body.classList.add("card-pad");
         const stack = summaryEl("div", "notice-stack");
@@ -335,6 +335,19 @@ window.summaryBuiltins = {
                         label: "Voir ces virements",
                         onClick: () => window.selectTransactionsAccount("all", { pendingOnly: true }),
                     }
+                )
+            );
+        }
+        const subscriptions = summary.subscriptions ?? { alerts: [], proposals: 0 };
+        const showSubscriptions = { label: window.t("Voir les abonnements"), onClick: () => window.activateTab("tab-abonnements") };
+        for (const alert of subscriptions.alerts) {
+            stack.appendChild(summaryNotice(window.subscriptionsUi.alertText(alert), showSubscriptions));
+        }
+        if (subscriptions.proposals > 0) {
+            stack.appendChild(
+                summaryNotice(
+                    window.tn(subscriptions.proposals, "{count} nouveau paiement régulier à examiner", "{count} nouveaux paiements réguliers à examiner"),
+                    showSubscriptions
                 )
             );
         }

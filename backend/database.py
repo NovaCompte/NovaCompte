@@ -981,7 +981,7 @@ def migrate_accounts_precise_types(engine: Engine) -> None:
                              (ACCOUNT_TYPES_MIGRATION_KEY, "done"))
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 """Number of the schema this program writes, kept in the database (PRAGMA user_version).
 
 Add 1 with every changed table, new migration, or change in the meaning of stored data: it is

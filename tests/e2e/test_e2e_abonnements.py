@@ -1,0 +1,83 @@
+"""Abonnements tab in a real browser, on the invented household of the demo base."""
+
+import pytest
+
+from tests.e2e.conftest import open_tab, settled
+
+
+@pytest.fixture
+def subscriptions(page, server):
+    """The tab open, with no decision left by another test, before and after."""
+    client = server["client"]
+
+    def clean():
+        data = client.get("/subscriptions").json()
+        for item in (*data["items"], *data["ended"], *data["dismissed"]):
+            client.delete(f"/subscriptions/{item['id']}")
+
+    clean()
+    open_tab(page, "abonnements")
+    page.wait_for_selector("#subscriptions-proposals")
+    yield page.locator("#tab-abonnements")
+    clean()
+
+
+def test_follow_dismiss_change_and_cancel(page, server, subscriptions):
+    proposals = subscriptions.locator("#subscriptions-proposals")
+    row = proposals.locator("tr", has_text="Streamflix")
+    assert "13,49" in row.inner_text() and "161,88" in row.inner_text()
+    assert subscriptions.locator("#subscriptions-totals").count() == 0
+
+    row.get_by_role("button", name="Suivre").click()
+    followed = subscriptions.locator("#subscriptions-followed")
+    followed.locator("tr", has_text="Streamflix").wait_for()
+    assert "161,88" in subscriptions.locator("#subscriptions-totals").inner_text()
+
+    first = proposals.locator("tbody tr").first
+    name = first.locator(".subscription-name").inner_text()
+    first.get_by_role("button", name="Écarter").click()
+    subscriptions.locator("#subscriptions-dismissed").wait_for()
+    assert proposals.locator(".subscription-name", has_text=name).count() == 0
+
+    followed.locator(".subscription-name", has_text="Streamflix").click()
+    dialog = page.locator("#subscription-dialog")
+    dialog.get_by_label("Nom").fill("Films du soir")
+    assert dialog.locator("canvas").is_visible() and dialog.locator("tbody tr").count() > 6
+    dialog.get_by_role("button", name="Enregistrer").click()
+    followed.locator("tr", has_text="Films du soir").wait_for()
+
+    followed.locator(".subscription-name", has_text="Films du soir").click()
+    dialog.get_by_role("button", name="Résilié...").click()
+    dialog.get_by_label("Résilié le").wait_for()
+    dialog.get_by_role("button", name="Enregistrer").click()
+    subscriptions.locator("#subscriptions-ended").wait_for()
+    assert followed.count() == 0
+
+
+def test_a_payment_is_added_by_hand(page, server, subscriptions):
+    client = server["client"]
+    account = next(row for row in client.get("/accounts").json() if row["type"] == "courant" and not row["is_closed"])
+    client.post("/transactions", json={"account_id": account["id"], "date": "2026-10-02", "amount": -14.4, "payee": "E2E NOM DE DOMAINE"}).raise_for_status()
+    page.click("#subscriptions-add")
+    dialog = page.locator("#subscription-dialog")
+    dialog.get_by_role("button", name="Suivre").click()
+    assert "Choisissez une opération" in dialog.locator(".notice.err").inner_text()
+    dialog.get_by_label("Chercher une dépense").fill("e2e nom de domaine")
+    dialog.locator(".subscription-results label", has_text="E2E NOM DE DOMAINE").first.click()
+    dialog.get_by_role("button", name="Suivre").click()
+    row = page.locator("#subscriptions-followed tr", has_text="Nom Domaine")
+    row.wait_for()
+    assert "Chaque année" in row.inner_text() and "02/10/2027" in row.inner_text()
+
+
+def test_the_dashboard_tells_what_waits(page, server, subscriptions):
+    subscriptions.locator("tr", has_text="Streamflix").get_by_role("button", name="Suivre").click()
+    subscriptions.locator("#subscriptions-followed").wait_for()
+    page.reload()
+    page.wait_for_selector("#app-main")
+    open_tab(page, "summary")
+    settled(page)
+    notice = page.locator("#dashboard-grid .notice", has_text="à examiner")
+    notice.wait_for()
+    notice.get_by_role("button", name="Voir les abonnements").click()
+    assert page.locator("#tab-abonnements").is_visible()

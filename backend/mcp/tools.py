@@ -16,6 +16,7 @@ from sqlmodel import Session, select
 from backend import database, server_mode
 from backend.mcp.loan_tools import register_loan_tools
 from backend.mcp.portfolio_tools import register_portfolio_tools
+from backend.mcp.subscription_tools import register_subscription_tools
 from backend.mcp.session import tool_session
 from backend.models import Account, Category
 from backend.schemas import (
@@ -111,6 +112,9 @@ TOOL_KINDS: dict[str, str] = {
     "get_dashboard": READ,
     "add_dashboard_block": WRITE,
     "list_loans": READ,
+    "list_subscriptions": READ,
+    "track_subscription": WRITE,
+    "update_subscription": WRITE,
     "get_loan": READ,
     "propose_loan_payments": READ,
     "search_loan_payment": READ,
@@ -1786,3 +1790,6 @@ def register_tools(server: MCPServer) -> None:
 
     # ---- Crédits (onglet Crédits) : module à part. ----
     register_loan_tools(server, _run)
+
+    # ---- Paiements réguliers (onglet Abonnements) : module à part. ----
+    register_subscription_tools(server, _run)

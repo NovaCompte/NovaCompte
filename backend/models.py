@@ -341,6 +341,28 @@ class InstrumentPrice(SQLModel, table=True):
     source: str = "manual"  # manual | yahoo | money
 
 
+class Subscription(SQLModel, table=True):
+    """What the user decided about a regular payment (Abonnements tab): followed, cancelled or dismissed.
+
+    payee_key and amount recognize its payments; everything else shown is computed from the operations
+    (subscriptions_service).
+    """
+    __tablename__ = "subscriptions"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    payee_key: str = Field(index=True)  # words of the bank label, see recurring.recurring_key
+    amount: float  # price when it was decided, positive: tells two subscriptions of one merchant apart
+    kind: str  # subscription | bill | insurance | other
+    rhythm: str  # weekly | monthly | bimonthly | quarterly | semiannual | yearly
+    status: str  # active | ended | dismissed
+    ended_on: Optional[date] = None  # day of the cancellation, when ended
+    seen_until: Optional[date] = None  # alerts up to this day were seen by the user
+    note: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class Loan(SQLModel, table=True):
     """Terms of one loan, attached to its own credit account (one loan per account)."""
     __tablename__ = "loans"

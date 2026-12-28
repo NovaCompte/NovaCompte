@@ -372,6 +372,51 @@ async function unlinkTransfer(transactionId) {
     });
 }
 
+// ---- Abonnements tab ----
+
+/** Query string of the /subscriptions routes: whether the accounts tracked separately are read too. */
+function subscriptionQuery(includeSeparate) {
+    return includeSeparate ? "?include_separate=true" : "";
+}
+
+/**
+ * Regular payments: followed, proposed, cancelled, dismissed, with their cost and alerts (GET /subscriptions).
+ * Every write below returns this same overview.
+ * @param {boolean} [includeSeparate=false]
+ * @returns {Promise<{items: object[], proposals: object[], ended: object[], dismissed: object[], totals: object[], alerts: object[], has_separate: boolean}>}
+ */
+async function listSubscriptions(includeSeparate = false) {
+    return request(`/subscriptions${subscriptionQuery(includeSeparate)}`);
+}
+
+/**
+ * Follow or dismiss payments, all or nothing (POST /subscriptions).
+ * @param {object[]} decisions {rhythm, status, name?, kind?, note?} with key and amount (a proposal) or transaction_id
+ * @param {boolean} [includeSeparate=false]
+ */
+async function decideSubscriptions(decisions, includeSeparate = false) {
+    return request(`/subscriptions${subscriptionQuery(includeSeparate)}`, { method: "POST", body: JSON.stringify({ decisions }) });
+}
+
+/**
+ * Change a followed payment (PATCH /subscriptions/{id}): name, kind, rhythm, note, status, ended_on, seen.
+ * @param {number} id
+ * @param {object} changes
+ * @param {boolean} [includeSeparate=false]
+ */
+async function updateSubscription(id, changes, includeSeparate = false) {
+    return request(`/subscriptions/${id}${subscriptionQuery(includeSeparate)}`, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+/**
+ * Drop a decision (DELETE /subscriptions/{id}): the payment is proposed again.
+ * @param {number} id
+ * @param {boolean} [includeSeparate=false]
+ */
+async function forgetSubscription(id, includeSeparate = false) {
+    return request(`/subscriptions/${id}${subscriptionQuery(includeSeparate)}`, { method: "DELETE" });
+}
+
 /**
  * Cross-account search (GET /transactions/search).
  * @param {object} filters text, amount, tolerance, direction (any, expense, income), accountId, dateFrom, dateTo, categoryId,
@@ -1703,6 +1748,10 @@ window.api = {
     listTransferSuggestions,
     linkTransfer,
     dismissTransferSuggestion,
+    listSubscriptions,
+    decideSubscriptions,
+    updateSubscription,
+    forgetSubscription,
     searchTransactions,
     setCleared,
     reconcileState,

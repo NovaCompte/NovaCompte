@@ -15,6 +15,7 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 ### Nouveautés
 
 - **Import des fichiers CSV** de toutes les banques (onglet Import). NovaCompte trouve seul la date, le libellé et le montant, puis vérifie sa lecture en recalculant les soldes écrits dans le fichier. Une carte montre les colonnes et permet de les corriger ; le choix est retenu pour les fichiers suivants. Les lignes illisibles sont citées, jamais écartées en silence. Claude peut aussi analyser un CSV (I-302).
+- **Onglet Abonnements** : NovaCompte trouve les paiements réguliers (abonnements, factures, assurances) dans vos opérations. Vous choisissez ceux à suivre ; l'onglet donne leur coût par mois et par an, leurs changements de prix et la date du prochain paiement. Une alerte, reprise au tableau de bord, prévient d'une augmentation, d'un paiement qui manque ou d'un paiement passé après une résiliation. Claude peut lire et tenir la liste.
 - **Installation Docker plus simple** : NovaCompte se télécharge prêt à l'emploi depuis `ghcr.io/novacompte/novacompte`, pour les processeurs Intel, AMD et ARM 64 bits. Un seul fichier, `compose.yaml`, suffit à l'installer ; `docker compose pull` puis `docker compose up -d` le met à jour, ou le bouton de Portainer ou d'un NAS. Le paquet `NovaCompte-Web` reste disponible, et ses utilisateurs changent de façon sans perdre leurs données.
 
 ## [3.3.0] - 2026-12-27

@@ -39,6 +39,7 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 | **Catégories et règles** | Les catégories sont proposées d'après vos habitudes et vos règles. Vous gardez la main sur chaque proposition. |
 | **États** | Tableaux croisés, graphiques et évolution de votre patrimoine, sur la période de votre choix. |
 | **Placements** | Titres de vos PEA, assurances vie et comptes titres, avec leurs cours, leurs plus-values et leurs rendements. |
+| **Abonnements** | Vos paiements réguliers retrouvés dans les opérations, leur coût par an, et une alerte quand un prix augmente. |
 | **Crédits** (beta) | Emprunts avec leur tableau d'amortissement, contrôlé contre les prélèvements de la banque. |
 | **Assistant IA, si vous le voulez** | Un serveur MCP est intégré, désactivé au départ. Une fois activé, Claude ou un autre assistant répond à vos questions, analyse vos dépenses et repère les problèmes (opérations sans catégorie, doublons, virements à confirmer). À votre demande, il corrige et range vos opérations et vos catégories, prépare et met à jour les règles de classement automatique, et construit vos états. |
 

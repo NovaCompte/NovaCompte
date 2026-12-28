@@ -14,8 +14,8 @@ ENGLISH = check_i18n.load_english()
 
 # Modules and screens whose every text has its English. Written bilingual from the start, or done
 # since: a name never leaves these lists.
-TRANSLATED_MODULES = ["csv-import.js", "theme.js"]
-TRANSLATED_SCREENS = ["page"]
+TRANSLATED_MODULES = ["csv-import.js", "subscriptions.js", "theme.js"]
+TRANSLATED_SCREENS = ["page", "tab-abonnements"]
 
 
 def test_scripts_are_loaded_before_the_modules_that_use_them():

@@ -29,6 +29,7 @@
                 <button type="button" data-tab="tab-etats" title="États"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#chart-column"/></svg><span class="nav-text">États</span></button>
                 <button type="button" data-tab="tab-placements" title="Placements"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#wallet"/></svg><span class="nav-text">Placements</span></button>
                 <button type="button" data-tab="tab-credits" title="Crédits (beta)"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#receipt-text"/></svg><span class="nav-text">Crédits</span><span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span></button>
+                <button type="button" data-tab="tab-abonnements" title="Abonnements"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#calendar"/></svg><span class="nav-text">Abonnements</span></button>
                 <button type="button" data-tab="tab-bourse" title="Bourse"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#chart-line"/></svg><span class="nav-text">Bourse</span></button>
                 <button type="button" data-tab="tab-import" title="Import"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg><span class="nav-text">Import</span></button>
                 <button type="button" data-tab="tab-banques" title="Banques (beta)"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plug"/></svg><span class="nav-text">Banques</span><span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span></button>
@@ -1069,6 +1070,22 @@
         </div>
     </section>
 
+    <section id="tab-abonnements" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Abonnements</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-abonnements" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions">
+                <label class="check" id="subscriptions-separate-label" hidden><input type="checkbox" id="subscriptions-separate"> Avec les comptes suivis à part</label>
+                <button type="button" id="subscriptions-add"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Ajouter un paiement</button>
+            </div>
+        </header>
+        <div class="page-body">
+            <div class="subscriptions-body" id="subscriptions-body"><span class="skeleton"></span></div>
+        </div>
+    </section>
+
     <section id="tab-bourse" class="tab-panel">
         <header class="page-head">
             <div class="page-title">
@@ -2010,6 +2027,7 @@
     </dialog>
 
     <dialog class="dialog dialog-wide" id="placements-dialog" aria-labelledby="placements-dialog-title"></dialog>
+    <dialog class="dialog dialog-wide subscription-dialog" id="subscription-dialog" aria-labelledby="subscription-dialog-title"></dialog>
     <dialog class="dialog dialog-wide credits-dialog" id="credit-dialog" aria-labelledby="credit-dialog-title"></dialog>
     <dialog class="dialog dialog-wide credits-dialog" id="credit-schedule-dialog" aria-labelledby="credit-schedule-dialog-title"></dialog>
     <dialog id="credit-payments-dialog" class="dialog dialog-wide dialog-xwide credits-dialog" aria-labelledby="credit-payments-dialog-title"></dialog>
@@ -2134,6 +2152,7 @@
     <script src="/static/js/dashboard.js"></script>
     <script src="/static/js/placements.js"></script>
     <script src="/static/js/loans.js"></script>
+    <script src="/static/js/subscriptions.js"></script>
     <script src="/static/js/market.js"></script>
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/system.js"></script>

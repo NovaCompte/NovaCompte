@@ -1671,3 +1671,42 @@ class LoanInstallmentHelperRead(BaseModel):
     """The computed monthly installment (insurance excluded)."""
 
     installment: Decimal
+
+
+SubscriptionRhythm = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"]
+SubscriptionKind = Literal["subscription", "bill", "insurance", "other"]
+
+
+class SubscriptionDecision(BaseModel):
+    """Follow or dismiss a regular payment: a proposal (key and amount) or an expense added by hand (transaction_id)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rhythm: SubscriptionRhythm
+    status: Literal["active", "dismissed"]
+    key: Optional[str] = Field(default=None, max_length=200)
+    amount: Optional[float] = Field(default=None, gt=0, le=MAX_MONEY, allow_inf_nan=False)
+    transaction_id: Optional[int] = None
+    name: Optional[str] = Field(default=None, max_length=200)
+    kind: Optional[SubscriptionKind] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+
+class SubscriptionDecisions(BaseModel):
+    """Several decisions at once, all or nothing (POST /subscriptions)."""
+
+    decisions: list[SubscriptionDecision] = Field(min_length=1, max_length=500)
+
+
+class SubscriptionUpdate(BaseModel):
+    """Change of a followed payment; only the fields sent apply (PATCH /subscriptions/{id})."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[str] = Field(default=None, max_length=200)
+    kind: Optional[SubscriptionKind] = None
+    rhythm: Optional[SubscriptionRhythm] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+    status: Optional[Literal["active", "ended", "dismissed"]] = None
+    ended_on: Optional[date] = None
+    seen: bool = False

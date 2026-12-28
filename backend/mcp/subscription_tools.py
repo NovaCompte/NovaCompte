@@ -1,0 +1,95 @@
+"""MCP tools of the Abonnements tab: read the regular payments, follow or dismiss them, update them.
+
+Registered by tools.register_tools. Claude reads and proposes; it follows, dismisses or marks as cancelled
+only at the user's request, and never touches an operation.
+"""
+
+from datetime import date
+from typing import Any, Callable, ContextManager, Literal
+
+from mcp.server import MCPServer
+from sqlmodel import Session
+
+from backend.services import subscriptions_service
+
+Rhythm = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"]
+Kind = Literal["subscription", "bill", "insurance", "other"]
+PAYMENTS_SHOWN = 6
+
+
+def _short(item: dict) -> dict:
+    """A line for Claude: the last payments are enough, search_transactions gives the others."""
+    return {**item, "payments": item["payments"][:PAYMENTS_SHOWN]}
+
+
+def register_subscription_tools(server: MCPServer, run: Callable[[], ContextManager[Session]]) -> None:
+    """Register the subscription tools on the MCP server; run is backend.mcp.tools._run."""
+
+    @server.tool(
+        name="list_subscriptions",
+        description=(
+            "Paiements réguliers de l'onglet Abonnements (abonnements, factures, assurances), calculés depuis les "
+            "opérations. items : ceux que l'utilisateur suit ; proposals : ceux que NovaCompte a trouvés et qui "
+            "attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. Chaque ligne : name, kind "
+            "(subscription, bill, insurance, other), rhythm (weekly, monthly, bimonthly, quarterly, semiannual, "
+            "yearly), amount (prix actuel, ou moyenne si steady est faux), yearly et monthly (coût ramené à l'an et "
+            "au mois), last_date, next_date, state (ok, late = attendu et pas venu, stopped = plus de paiement, "
+            "ended), changes (changements de prix : date, before, after), evolution (variation en % d'une facture "
+            "sur un an), accounts, category, payments (les 6 derniers). totals : coût des paiements suivis, par "
+            "devise et par type. alerts : hausse (increase), paiement manquant (missing), paiement après "
+            "résiliation (after_end). include_separate ajoute les comptes suivis à part. À utiliser pour « combien "
+            "me coûtent mes abonnements », « qu'est-ce qui a augmenté » ou « que puis-je résilier »."
+        ),
+    )
+    def list_subscriptions(include_separate: bool = False) -> dict[str, Any]:
+        """The overview of the tab, with the last payments only."""
+        with run() as session:
+            data = subscriptions_service.overview(session, include_separate)
+        return {
+            key: [_short(item) for item in value] if key in ("items", "proposals", "ended", "dismissed") else value
+            for key, value in data.items()
+        }
+
+    @server.tool(
+        name="track_subscription",
+        description=(
+            "Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. "
+            "Pour une proposition de list_subscriptions : donner sa key, son amount et son rhythm tels quels. Pour "
+            "un paiement que NovaCompte n'a pas trouvé seul : donner transaction_id (une dépense, voir "
+            "search_transactions) et rhythm. Facultatifs : name (nom affiché), kind et note. Ne modifie aucune "
+            "opération. Renvoie {id}."
+        ),
+    )
+    def track_subscription(
+        rhythm: Rhythm, status: Literal["active", "dismissed"] = "active", key: str | None = None, amount: float | None = None,
+        transaction_id: int | None = None, name: str | None = None, kind: Kind | None = None, note: str | None = None,
+    ) -> dict[str, Any]:
+        """Record one decision."""
+        with run() as session:
+            ids = subscriptions_service.decide(session, [{
+                "rhythm": rhythm, "status": status, "key": key, "amount": amount, "transaction_id": transaction_id,
+                "name": name, "kind": kind, "note": note,
+            }])
+            return {"id": ids[0]}
+
+    @server.tool(
+        name="update_subscription",
+        description=(
+            "Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un "
+            "paramètre omis ne change pas : name, kind, rhythm, note (texte vide = effacer), status (active, ended = "
+            "résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement "
+            "pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). Marquer un "
+            "abonnement résilié ne le résilie pas auprès du fournisseur : le rappeler à l'utilisateur. Renvoie {id}."
+        ),
+    )
+    def update_subscription(
+        subscription_id: int, name: str | None = None, kind: Kind | None = None, rhythm: Rhythm | None = None,
+        note: str | None = None, status: Literal["active", "ended", "dismissed"] | None = None,
+        ended_on: date | None = None, seen: bool = False,
+    ) -> dict[str, Any]:
+        """Change a decision; only what was sent."""
+        sent = {"name": name, "kind": kind, "rhythm": rhythm, "note": note, "status": status, "ended_on": ended_on}
+        changes = {field: value for field, value in sent.items() if value is not None}
+        with run() as session:
+            subscriptions_service.update(session, subscription_id, {**changes, "seen": seen})
+            return {"id": subscription_id}
