@@ -50,7 +50,7 @@ const MCP_CLIENT_UI = {
         value: "mcp-desktop-token-value",
         hint: "mcp-desktop-token-hint",
         usage: "mcp-desktop-usage",
-        afterRegenerate: "recollez-le dans les réglages de l'extension NovaCompte, dans Claude Desktop",
+        afterRegenerate: window.t("recollez-le dans les réglages de l'extension NovaCompte, dans Claude Desktop"),
     },
     [CLAUDE_CODE]: {
         label: "Claude Code",
@@ -59,16 +59,16 @@ const MCP_CLIENT_UI = {
         value: "mcp-cc-token-value",
         hint: "mcp-cc-hint",
         usage: "mcp-cc-usage",
-        afterRegenerate: "relancez la commande ou utilisez « Connecter Claude Code »",
+        afterRegenerate: window.t("relancez la commande ou utilisez « Connecter Claude Code »"),
     },
     [OTHER_ASSISTANT]: {
-        label: "votre assistant",
-        tokenLabel: "pour votre assistant",
+        label: window.t("votre assistant"),
+        tokenLabel: window.t("pour votre assistant"),
         button: "mcp-other-token-btn",
         value: "mcp-other-token-value",
         hint: "mcp-other-token-hint",
         usage: "mcp-other-usage",
-        afterRegenerate: "recollez la configuration dans chaque assistant qui l'utilise",
+        afterRegenerate: window.t("recollez la configuration dans chaque assistant qui l'utilise"),
     },
 };
 
@@ -79,7 +79,7 @@ const MCP_CLIENT_UI = {
  * @returns {string} the sentence with a leading space, or an empty text in server mode
  */
 function everyFolderNote() {
-    return document.body.classList.contains("server-mode") ? "" : " L'ancien jeton cessera de marcher dans tous les dossiers.";
+    return document.body.classList.contains("server-mode") ? "" : ` ${window.t("L'ancien jeton cessera de marcher dans tous les dossiers.")}`;
 }
 
 let mcpInfo = null;
@@ -165,11 +165,11 @@ function desktopEntryJson(url, token) {
  */
 const OTHER_FORMAT_HINTS = {
     generic:
-        "Dans LM Studio ou Cursor, ouvrez le fichier mcp.json depuis les réglages MCP. S'il contient déjà des serveurs, ajoutez seulement l'entrée newmoney à l'intérieur de mcpServers.",
+        window.t("Dans LM Studio ou Cursor, ouvrez le fichier mcp.json depuis les réglages MCP. S'il contient déjà des serveurs, ajoutez seulement l'entrée newmoney à l'intérieur de mcpServers."),
     vscode:
-        "Dans VS Code, ouvrez la palette de commandes et cherchez la configuration MCP de l'utilisateur (mcp.json). S'il contient déjà des serveurs, ajoutez seulement l'entrée newmoney à l'intérieur de servers.",
+        window.t("Dans VS Code, ouvrez la palette de commandes et cherchez la configuration MCP de l'utilisateur (mcp.json). S'il contient déjà des serveurs, ajoutez seulement l'entrée newmoney à l'intérieur de servers."),
     manual:
-        "Donnez ces deux valeurs à votre assistant : l'adresse du serveur MCP (type HTTP, dit aussi « streamable HTTP ») et l'en-tête d'autorisation.",
+        window.t("Donnez ces deux valeurs à votre assistant : l'adresse du serveur MCP (type HTTP, dit aussi « streamable HTTP ») et l'en-tête d'autorisation."),
 };
 
 /**
@@ -182,7 +182,7 @@ const OTHER_FORMAT_HINTS = {
 function otherAssistantConfig(format, url, token) {
     const headers = { Authorization: `Bearer ${token}` };
     if (format === "manual") {
-        return `Adresse : ${url}\nEn-tête : Authorization: ${headers.Authorization}`;
+        return window.t("Adresse : {url}\nEn-tête : Authorization: {Authorization}", { url, Authorization: headers.Authorization });
     }
     const config =
         format === "vscode"
@@ -216,9 +216,9 @@ function renderOtherAssistant() {
  */
 async function deleteOtherToken() {
     const confirmed = await window.ui.confirm({
-        title: "Supprimer le jeton pour votre assistant ?",
-        message: `Tous les assistants qui l'utilisent perdent l'accès à NovaCompte. Claude n'est pas touché.${everyFolderNote()}`,
-        confirmLabel: "Supprimer",
+        title: window.t("Supprimer le jeton pour votre assistant ?"),
+        message: window.t("Tous les assistants qui l'utilisent perdent l'accès à NovaCompte. Claude n'est pas touché.{everyFolderNote}", { everyFolderNote: everyFolderNote() }),
+        confirmLabel: window.t("Supprimer"),
         danger: true,
     });
     if (!confirmed) {
@@ -228,7 +228,7 @@ async function deleteOtherToken() {
         await window.api.deleteMcpToken(OTHER_ASSISTANT);
         mcpTokens[OTHER_ASSISTANT] = null;
         await refreshOptionsTab();
-        window.showToast("Jeton pour votre assistant supprimé");
+        window.showToast(window.t("Jeton pour votre assistant supprimé"));
     } catch (error) {
         window.showToast(error.message, true);
     }
@@ -261,14 +261,14 @@ function psQuote(text) {
  * @returns {string}
  */
 function desktopInstallScript(url, token) {
-    return String.raw`# NovaCompte : installe le serveur MCP "newmoney" dans Claude Desktop (Windows).
-# A coller dans une fenetre PowerShell. Les autres serveurs ne sont pas modifies ; le fichier est sauvegarde avant.
+    return String.raw`# ${window.t('NovaCompte : installe le serveur MCP "newmoney" dans Claude Desktop (Windows).')}
+# ${window.t("A coller dans une fenetre PowerShell. Les autres serveurs ne sont pas modifies ; le fichier est sauvegarde avant.")}
 & {
   $ErrorActionPreference = 'Stop'
   $url = ${psQuote(url)}
   $token = ${psQuote(token || "")}
-  if (-not $token) { $token = (Read-Host 'Jeton NovaCompte (Options, Assistants IA)').Trim() }
-  if (-not $token) { throw 'Aucun jeton saisi : installation annulee.' }
+  if (-not $token) { $token = (Read-Host ${psQuote(window.t("Jeton NovaCompte (Options, Assistants IA)"))}).Trim() }
+  if (-not $token) { throw ${psQuote(window.t("Aucun jeton saisi : installation annulee."))} }
 
   $candidates = @()
   if ($env:NEWMONEY_CLAUDE_CONFIG) { $candidates += $env:NEWMONEY_CLAUDE_CONFIG }
@@ -276,16 +276,16 @@ function desktopInstallScript(url, token) {
   $candidates += @(Get-ChildItem "$env:LOCALAPPDATA\Packages\Claude_*\LocalCache\Roaming\Claude\claude_desktop_config.json" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
   $candidates += "$env:APPDATA\Claude\claude_desktop_config.json"
   $cfg = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
-  if (-not $cfg) { throw 'Configuration Claude Desktop introuvable. Dans Claude Desktop : Parametres, Developpeur, Modifier la config (cela cree le fichier), puis relancez ce script.' }
-  Write-Host "Fichier de configuration : $cfg"
+  if (-not $cfg) { throw ${psQuote(window.t("Configuration Claude Desktop introuvable. Dans Claude Desktop : Parametres, Developpeur, Modifier la config (cela cree le fichier), puis relancez ce script."))} }
+  Write-Host "${window.t("Fichier de configuration : {path}", { path: "$cfg" })}"
 
   $raw = [IO.File]::ReadAllText($cfg)
   if ($raw.Trim()) {
-    try { $j = $raw | ConvertFrom-Json } catch { throw "Le fichier n'est pas un JSON valide, rien n'a ete modifie : corrigez-le ou restaurez une sauvegarde ($cfg)." }
+    try { $j = $raw | ConvertFrom-Json } catch { throw "${window.t("Le fichier n'est pas un JSON valide, rien n'a ete modifie : corrigez-le ou restaurez une sauvegarde ({path}).", { path: "$cfg" })}" }
   } else { $j = [pscustomobject]@{} }
   $backup = "$cfg.$(Get-Date -Format yyyyMMdd-HHmmss).bak"
   Copy-Item -LiteralPath $cfg -Destination $backup
-  Write-Host "Sauvegarde : $backup"
+  Write-Host "${window.t("Sauvegarde : {path}", { path: "$backup" })}"
 
   if (-not ($j.PSObject.Properties.Name -contains 'mcpServers') -or $null -eq $j.mcpServers) {
     $j | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) -Force
@@ -300,31 +300,31 @@ function desktopInstallScript(url, token) {
   [IO.File]::WriteAllText($cfg, ($j | ConvertTo-Json -Depth 32), (New-Object Text.UTF8Encoding $false))
 
   $check = [IO.File]::ReadAllText($cfg) | ConvertFrom-Json
-  if ($check.mcpServers.${MCP_SERVER_NAME}.env.AUTH_HEADER -ne "Bearer $token") { throw "Verification echouee : restaurez la sauvegarde $backup." }
-  Write-Host 'Entree "${MCP_SERVER_NAME}" ajoutee.' -ForegroundColor Green
+  if ($check.mcpServers.${MCP_SERVER_NAME}.env.AUTH_HEADER -ne "Bearer $token") { throw "${window.t("Verification echouee : restaurez la sauvegarde {path}.", { path: "$backup" })}" }
+  Write-Host ${psQuote(window.t('Entree "{name}" ajoutee.', { name: MCP_SERVER_NAME }))} -ForegroundColor Green
 
   if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
-    Write-Warning 'Node.js est introuvable (npx) : installez-le depuis https://nodejs.org, sinon Claude Desktop ne pourra pas lancer le serveur.'
+    Write-Warning ${psQuote(window.t("Node.js est introuvable (npx) : installez-le depuis https://nodejs.org, sinon Claude Desktop ne pourra pas lancer le serveur."))}
   }
   $body = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"newmoney-install-script","version":"1"}}}'
   $headers = @{ Authorization = "Bearer $token"; Accept = 'application/json, text/event-stream' }
   try {
     $response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri $url -Headers $headers -ContentType 'application/json' -Body $body
-    Write-Host 'Test du jeton : NovaCompte accepte ce jeton.' -ForegroundColor Green
+    Write-Host ${psQuote(window.t("Test du jeton : NovaCompte accepte ce jeton."))} -ForegroundColor Green
     $session = $response.Headers['mcp-session-id']
     if ($session) { try { Invoke-WebRequest -UseBasicParsing -Method Delete -Uri $url -Headers @{ Authorization = "Bearer $token"; 'mcp-session-id' = "$session" } | Out-Null } catch { } }
   } catch {
     $status = $null
     if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
-    if ($status -eq 401) { Write-Warning 'Test du jeton : NovaCompte refuse ce jeton (regenere depuis ?). Creez un nouveau jeton et recopiez le script.' }
-    elseif ($status -eq 503) { Write-Warning "Test du jeton : l'acces MCP est desactive dans NovaCompte (Options, Assistants IA)." }
-    elseif ($status -eq 423) { Write-Warning 'Test du jeton : NovaCompte est verrouille, deverrouillez-le.' }
-    else { Write-Warning "Test du jeton : NovaCompte ne repond pas sur $url (application lancee ?)." }
+    if ($status -eq 401) { Write-Warning ${psQuote(window.t("Test du jeton : NovaCompte refuse ce jeton (regenere depuis ?). Creez un nouveau jeton et recopiez le script."))} }
+    elseif ($status -eq 503) { Write-Warning "${window.t("Test du jeton : l'acces MCP est desactive dans NovaCompte (Options, Assistants IA).")}" }
+    elseif ($status -eq 423) { Write-Warning ${psQuote(window.t("Test du jeton : NovaCompte est verrouille, deverrouillez-le."))} }
+    else { Write-Warning "${window.t("Test du jeton : NovaCompte ne repond pas sur {url} (application lancee ?).", { url: "$url" })}" }
   }
 
   Write-Host ''
-  Write-Host "Il reste a quitter completement Claude Desktop (icone pres de l'horloge, puis Quitter)," -ForegroundColor Cyan
-  Write-Host 'a le relancer, puis a ouvrir une NOUVELLE conversation.' -ForegroundColor Cyan
+  Write-Host "${window.t("Il reste a quitter completement Claude Desktop (icone pres de l'horloge, puis Quitter),")}" -ForegroundColor Cyan
+  Write-Host ${psQuote(window.t("a le relancer, puis a ouvrir une NOUVELLE conversation."))} -ForegroundColor Cyan
 }`;
 }
 
@@ -343,7 +343,7 @@ async function copyText(text) {
         document.execCommand("copy");
         area.remove();
     }
-    window.showToast("Copié dans le presse-papiers");
+    window.showToast(window.t("Copié dans le presse-papiers"));
 }
 
 /**
@@ -418,8 +418,8 @@ async function showDesktopExtension() {
         setDesktopInstallCommand(result.path);
         if (line) {
             line.textContent = result.opened
-                ? `Fichier : ${result.path}`
-                : `Fichier : ${result.path} (ouvrez ce dossier vous-même).`;
+                ? window.t("Fichier : {path}", { path: result.path })
+                : window.t("Fichier : {path} (ouvrez ce dossier vous-même).", { path: result.path });
         }
     } catch (error) {
         if (line) line.textContent = "";
@@ -452,7 +452,7 @@ function renderMcpStatus(enabled) {
         toggle.checked = enabled;
     }
     if (status) {
-        status.textContent = enabled ? "Active" : "Désactivé";
+        status.textContent = enabled ? window.t("Active") : window.t("Désactivé");
         status.className = "pill " + (enabled ? "ok" : "err");
     }
 }
@@ -481,13 +481,13 @@ function renderMcpSnippets(url) {
  */
 function describeClient(client) {
     if (!client) {
-        return "client inconnu";
+        return window.t("client inconnu");
     }
     if (/Mozilla\//.test(client)) {
-        return "le bouton Tester de cette page";
+        return window.t("le bouton Tester de cette page");
     }
     if (/WindowsPowerShell|PowerShell/.test(client)) {
-        return "le script d'installation Claude Desktop";
+        return window.t("le script d'installation Claude Desktop");
     }
     return client;
 }
@@ -519,12 +519,12 @@ function renderMcpUsage(lastUse, lastRefusal) {
     }
     const parts = [
         lastUse
-            ? `Dernier accès accepté : ${formatUsageTime(lastUse.at)}, ${describeClient(lastUse.client)}.`
-            : "Aucun accès accepté depuis le lancement de NovaCompte.",
+            ? window.t("Dernier accès accepté : {at}, {client}.", { at: formatUsageTime(lastUse.at), client: describeClient(lastUse.client) })
+            : window.t("Aucun accès accepté depuis le lancement de NovaCompte."),
     ];
     if (lastRefusal) {
         parts.push(
-            `Dernier refus : ${formatUsageTime(lastRefusal.at)}, ${describeClient(lastRefusal.client)} (${lastRefusal.detail}).`
+            window.t("Dernier refus : {at}, {client} ({detail}).", { at: formatUsageTime(lastRefusal.at), client: describeClient(lastRefusal.client), detail: lastRefusal.detail })
         );
     }
     usage.textContent = parts.join(" ");
@@ -553,7 +553,9 @@ function renderClientToken(client) {
     const value = document.getElementById(ui.value);
     const hint = document.getElementById(ui.hint);
     if (button) {
-        button.textContent = `${configured ? "Régénérer" : "Créer"} le jeton ${ui.tokenLabel}`;
+        button.textContent = configured
+            ? window.t("Régénérer le jeton {name}", { name: ui.tokenLabel })
+            : window.t("Créer le jeton {name}", { name: ui.tokenLabel });
     }
     if (value) {
         value.hidden = !token;
@@ -561,11 +563,11 @@ function renderClientToken(client) {
     }
     if (hint) {
         if (token) {
-            hint.textContent = `Copiez ce jeton ${ui.tokenLabel} maintenant : il ne sera plus jamais affiché. Il est déjà inséré dans ce qui est à copier pour ${ui.label}.`;
+            hint.textContent = window.t("Copiez ce jeton {tokenLabel} maintenant : il ne sera plus jamais affiché. Il est déjà inséré dans ce qui est à copier pour {label}.", { tokenLabel: ui.tokenLabel, label: ui.label });
         } else if (configured) {
-            hint.textContent = `Un jeton ${ui.tokenLabel} existe, mais il n'est pas réaffichable : remplacez ${MCP_TOKEN_PLACEHOLDER} par ce jeton, ou régénérez-le (seul ${ui.label} est alors à mettre à jour).`;
+            hint.textContent = window.t("Un jeton {tokenLabel} existe, mais il n'est pas réaffichable : remplacez {MCP_TOKEN_PLACEHOLDER} par ce jeton, ou régénérez-le (seul {label} est alors à mettre à jour).", { tokenLabel: ui.tokenLabel, MCP_TOKEN_PLACEHOLDER, label: ui.label });
         } else {
-            hint.textContent = `Aucun jeton ${ui.tokenLabel} : ${ui.label} ne peut pas se connecter tant que vous n'en avez pas créé un.`;
+            hint.textContent = window.t("Aucun jeton {tokenLabel} : {label} ne peut pas se connecter tant que vous n'en avez pas créé un.", { tokenLabel: ui.tokenLabel, label: ui.label });
         }
     }
 }
@@ -581,9 +583,9 @@ function renderClientUsage(client) {
     }
     const use = mcpInfo && mcpInfo.clients ? mcpInfo.clients[client] : null;
     line.textContent = use
-        ? `Dernier accès de ${MCP_CLIENT_UI[client].label} : ${formatUsageTime(use.at)}.`
+        ? window.t("Dernier accès de {label} : {at}.", { label: MCP_CLIENT_UI[client].label, at: formatUsageTime(use.at) })
         : hasToken(client)
-          ? `Aucun accès de ${MCP_CLIENT_UI[client].label} depuis le lancement de NovaCompte.`
+          ? window.t("Aucun accès de {label} depuis le lancement de NovaCompte.", { label: MCP_CLIENT_UI[client].label })
           : "";
 }
 
@@ -613,9 +615,9 @@ async function createClientToken(client) {
     const ui = MCP_CLIENT_UI[client];
     if (hasToken(client)) {
         const confirmed = await window.ui.confirm({
-            title: `Régénérer le jeton ${ui.tokenLabel} ?`,
-            message: `L'ancien jeton ${ui.tokenLabel} cessera de fonctionner : ${ui.afterRegenerate}. Les autres jetons ne sont pas touchés.${everyFolderNote()}`,
-            confirmLabel: "Régénérer",
+            title: window.t("Régénérer le jeton {tokenLabel} ?", { tokenLabel: ui.tokenLabel }),
+            message: window.t("L'ancien jeton {tokenLabel} cessera de fonctionner : {afterRegenerate}. Les autres jetons ne sont pas touchés.{everyFolderNote}", { tokenLabel: ui.tokenLabel, afterRegenerate: ui.afterRegenerate, everyFolderNote: everyFolderNote() }),
+            confirmLabel: window.t("Régénérer"),
             danger: true,
         });
         if (!confirmed) {
@@ -625,7 +627,7 @@ async function createClientToken(client) {
     try {
         const { token } = await window.api.createMcpToken(client);
         rememberToken(client, token);
-        window.showToast(`Jeton ${ui.tokenLabel} créé`);
+        window.showToast(window.t("Jeton {tokenLabel} créé", { tokenLabel: ui.tokenLabel }));
     } catch (error) {
         window.showToast(error.message, true);
     }
@@ -652,15 +654,15 @@ function setClaudeCodeHint(message, kind) {
 async function connectClaudeCode() {
     if (hasToken(CLAUDE_CODE)) {
         const confirmed = await window.ui.confirm({
-            title: "Reconnecter Claude Code ?",
-            message: `Un nouveau jeton Claude Code remplace l'ancien, Claude Desktop n'est pas touché.${everyFolderNote()}`,
-            confirmLabel: "Reconnecter",
+            title: window.t("Reconnecter Claude Code ?"),
+            message: window.t("Un nouveau jeton Claude Code remplace l'ancien, Claude Desktop n'est pas touché.{everyFolderNote}", { everyFolderNote: everyFolderNote() }),
+            confirmLabel: window.t("Reconnecter"),
         });
         if (!confirmed) {
             return;
         }
     }
-    setClaudeCodeHint("Connexion de Claude Code en cours...", "");
+    setClaudeCodeHint(window.t("Connexion de Claude Code en cours..."), "");
     try {
         const result = await window.api.connectClaudeCode();
         if (result.connected) {
@@ -672,13 +674,13 @@ async function connectClaudeCode() {
             renderClientToken(CLAUDE_CODE);
             renderClientUsage(CLAUDE_CODE);
             renderClaudeCodeButtons();
-            setClaudeCodeHint("Claude Code est connecté. Ouvrez une nouvelle session Claude Code, ou Reconnect dans /mcp.", "ok");
-            window.showToast("Claude Code est connecté");
+            setClaudeCodeHint(window.t("Claude Code est connecté. Ouvrez une nouvelle session Claude Code, ou Reconnect dans /mcp."), "ok");
+            window.showToast(window.t("Claude Code est connecté"));
         } else {
             rememberToken(CLAUDE_CODE, result.token);
             renderClaudeCodeButtons();
             setClaudeCodeHint(
-                `Claude Code n'a pas pu être configuré (${result.detail || "erreur inconnue"}). Le jeton est créé : copiez la commande ci-dessous et lancez-la dans un terminal.`,
+                window.t("Claude Code n'a pas pu être configuré ({detail}). Le jeton est créé : copiez la commande ci-dessous et lancez-la dans un terminal.", { detail: result.detail || window.t("erreur inconnue") }),
                 "err"
             );
         }
@@ -693,9 +695,9 @@ async function connectClaudeCode() {
  */
 async function removeClaudeCode() {
     const confirmed = await window.ui.confirm({
-        title: "Retirer NovaCompte de Claude Code ?",
-        message: "Le jeton Claude Code est supprimé et l'entrée newmoney retirée de Claude Code. Claude Desktop n'est pas touché.",
-        confirmLabel: "Retirer",
+        title: window.t("Retirer NovaCompte de Claude Code ?"),
+        message: window.t("Le jeton Claude Code est supprimé et l'entrée newmoney retirée de Claude Code. Claude Desktop n'est pas touché."),
+        confirmLabel: window.t("Retirer"),
         danger: true,
     });
     if (!confirmed) {
@@ -713,8 +715,8 @@ async function removeClaudeCode() {
         renderClaudeCodeButtons();
         setClaudeCodeHint(
             result.removed
-                ? "NovaCompte est retiré de Claude Code."
-                : `Le jeton Claude Code est supprimé, mais Claude Code n'a pas retiré l'entrée (${result.detail || "erreur inconnue"}) : elle sera simplement refusée.`,
+                ? window.t("NovaCompte est retiré de Claude Code.")
+                : window.t("Le jeton Claude Code est supprimé, mais Claude Code n'a pas retiré l'entrée ({detail}) : elle sera simplement refusée.", { detail: result.detail || window.t("erreur inconnue") }),
             result.removed ? "ok" : "err"
         );
     } catch (error) {
@@ -742,7 +744,7 @@ async function refreshOptionsTab() {
     try {
         mcpInfo = await window.api.getMcpInfo();
     } catch (error) {
-        setTestResult(`Impossible de lire l'état MCP : ${error.message}`, "err");
+        setTestResult(window.t("Impossible de lire l'état MCP : {message}", { message: error.message }), "err");
         return;
     }
     renderMcpStatus(mcpInfo.enabled);
@@ -800,21 +802,21 @@ function tokenToTest() {
  * Check from the browser that /mcp answers with the pasted token (or the one created on this page), and show the result.
  */
 async function testMcpConnection() {
-    setTestResult("Test en cours...", "");
+    setTestResult(window.t("Test en cours..."), "");
     await refreshOptionsTab();
     if (!mcpInfo) {
         return;
     }
     if (!mcpInfo.enabled) {
-        setTestResult("L'accès MCP est désactivé : cochez l'interrupteur ci-dessus pour l'activer.", "err");
+        setTestResult(window.t("L'accès MCP est désactivé : cochez l'interrupteur ci-dessus pour l'activer."), "err");
         return;
     }
     const token = tokenToTest();
     if (!token) {
         setTestResult(
             mcpInfo.token_configured
-                ? "Le test a besoin du jeton, qui n'est affiché qu'à sa création : collez celui de votre configuration Claude dans le champ, ou régénérez un jeton."
-                : "Aucun jeton : créez-en un ci-dessous avant de tester.",
+                ? window.t("Le test a besoin du jeton, qui n'est affiché qu'à sa création : collez celui de votre configuration Claude dans le champ, ou régénérez un jeton.")
+                : window.t("Aucun jeton : créez-en un ci-dessous avant de tester."),
             "err"
         );
         return;
@@ -823,21 +825,21 @@ async function testMcpConnection() {
         const response = await pingMcpEndpoint(token);
         if (response.ok) {
             setTestResult(
-                `Le serveur MCP répond sur ${mcpInfo.url} (${mcpInfo.tools.length} outils disponibles).`,
+                window.t("Le serveur MCP répond sur {url} ({count} outils disponibles).", { url: mcpInfo.url, count: mcpInfo.tools.length }),
                 "ok"
             );
         } else if (response.status === 401 || response.status === 423) {
             const body = await response.json().catch(() => ({}));
             const stale =
                 response.status === 401
-                    ? " Si ce jeton vient d'une configuration Claude, il a été régénéré depuis : mettez-la à jour."
+                    ? ` ${window.t("Si ce jeton vient d'une configuration Claude, il a été régénéré depuis : mettez-la à jour.")}`
                     : "";
-            setTestResult(`Le serveur MCP répond mais refuse l'accès : ${body.detail || `HTTP ${response.status}`}.${stale}`, "err");
+            setTestResult(window.t("Le serveur MCP répond mais refuse l'accès : {reason}.", { reason: body.detail || `HTTP ${response.status}` }) + stale, "err");
         } else {
-            setTestResult(`Le serveur MCP a répondu avec une erreur (HTTP ${response.status}).`, "err");
+            setTestResult(window.t("Le serveur MCP a répondu avec une erreur (HTTP {status}).", { status: response.status }), "err");
         }
     } catch (error) {
-        setTestResult(`Le serveur MCP ne répond pas : ${error.message}`, "err");
+        setTestResult(window.t("Le serveur MCP ne répond pas : {message}", { message: error.message }), "err");
     }
     // The ping itself is now the last use or the last refusal: refresh that line.
     try {
@@ -863,7 +865,7 @@ function initOptionsTab() {
             await window.api.setSetting(MCP_ENABLED_KEY, enabled ? "true" : "false");
             renderMcpStatus(enabled);
             setTestResult("", "");
-            window.showToast(enabled ? "Accès MCP activé" : "Accès MCP désactivé");
+            window.showToast(enabled ? window.t("Accès MCP activé") : window.t("Accès MCP désactivé"));
         } catch (error) {
             toggle.checked = !enabled;
             window.showToast(error.message, true);
@@ -907,7 +909,7 @@ function initOptionsTab() {
         if (mcpTokens[CLAUDE_DESKTOP]) {
             copyText(mcpTokens[CLAUDE_DESKTOP]);
         } else {
-            window.showToast("Le jeton Claude Desktop n'est affiché qu'à sa création : régénérez-le pour le copier.", true);
+            window.showToast(window.t("Le jeton Claude Desktop n'est affiché qu'à sa création : régénérez-le pour le copier."), true);
         }
     });
     document.getElementById("mcp-desktop-script-copy")?.addEventListener("click", () => {
@@ -984,25 +986,25 @@ async function checkForUpdates() {
     button.disabled = true;
     result.textContent = "";
     try {
-        const answer = await window.activity.track(window.api.checkUpdates(), "Recherche d'une mise à jour...");
+        const answer = await window.activity.track(window.api.checkUpdates(), window.t("Recherche d'une mise à jour..."));
         if (answer.latest === null) {
-            result.textContent = "Aucune version publiée pour l'instant.";
+            result.textContent = window.t("Aucune version publiée pour l'instant.");
         } else if (answer.newer) {
-            result.textContent = `La version ${answer.latest} est disponible. `;
+            result.textContent = `${window.t("La version {version} est disponible.", { version: answer.latest })} `;
             const link = document.createElement("a");
             link.href = answer.url;
             link.target = "_blank";
             link.rel = "noopener";
-            link.textContent = "Voir la version";
+            link.textContent = window.t("Voir la version");
             result.append(link);
             if (updateCheckServerMode) {
-                result.append(" Mettez à jour l'image du serveur.");
+                result.append(` ${window.t("Mettez à jour l'image du serveur.")}`);
             }
         } else {
-            result.textContent = `Vous avez la dernière version (${answer.current}).`;
+            result.textContent = window.t("Vous avez la dernière version ({current}).", { current: answer.current });
         }
     } catch (error) {
-        result.textContent = error.message || "La vérification a échoué.";
+        result.textContent = error.message || window.t("La vérification a échoué.");
     } finally {
         button.disabled = false;
     }

@@ -98,6 +98,7 @@ const source = fs.readFileSync(process.argv[2], "utf8");
 const status = Number(process.argv[3]);
 const m = source.match(/^async function importMoneyFile\(.*?^}\r?\n/ms);
 const sandbox = {
+    window: { t: (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]) },
     API_BASE: "", lockIfRefused: () => {},
     FormData: class { set() {} },
     fetch: async () => {
@@ -153,7 +154,7 @@ def test_lost_answer_branch_is_guarded_by_the_availability_check():
     assert "takeMoneyImportResult" in block and "La reprise a abouti" in block and "onglet Comptes" in block
     assert handler.index("waitForMoneyImport()") < handler.index("if (state === null || state.running)")
     assert handler.index("if (state === null || state.running)") < handler.index("if (state.available)") < handler.index("// Imported:")
-    assert 'window.activity.track(waitForMoneyImport(), "Reprise du fichier Money...")' in handler
+    assert 'window.activity.track(waitForMoneyImport(), window.t("Reprise du fichier Money..."))' in handler
     assert "fileInput.value" in block
     wait = _function(source, "waitForMoneyImport")
     assert "getMoneyImportAvailability({ background: true })" in wait
@@ -261,6 +262,7 @@ const sandbox = {
     setTimeout: (fn) => setImmediate(fn),
     MONEY_POLL_MS: globalThis.MONEY_POLL_MS, MONEY_WAIT_MS: globalThis.MONEY_WAIT_MS,
     window: {
+        t: (text) => text,
         api: {
             getMoneyImportAvailability: async (options) => {
                 polls += 1;
@@ -468,7 +470,7 @@ def test_money_step_posts_file_and_password_and_can_be_skipped():
     assert "Laissez vide s'il n'y en a pas" in step
     assert "Fermez Money avant de continuer. Votre fichier n'est pas modifié." in step
     assert "Reprendre mon historique" in step
-    assert re.search(r'makeLink\("Passer cette étape", \(\) => finish\(\)\)', step)
+    assert re.search(r'makeLink\(window\.t\("Passer cette étape"\), \(\) => finish\(\)\)', step)
     assert "setupHeaders" not in step, "POST /imports/money is a normal route, it takes no setup token"
     assert "window.activity.track(" in step and '"Reprise du fichier Money..."' in step
     assert "setBusy(submit, true)" in step and "setBusy(submit, false)" in step
@@ -496,7 +498,7 @@ def test_money_step_says_when_java_is_missing():
     assert "La reprise Money n'est pas disponible dans cette installation." in step
     assert "Cette base contient déjà des données : la reprise Money se fait dans un dossier neuf." in step
     assert step.index("info.java") < step.index("info.available") < step.index("Reprendre mon historique")
-    assert 'makeButton("Continuer", "primary")' in step
+    assert 'makeButton(window.t("Continuer"), "primary")' in step
 
 
 
@@ -511,7 +513,7 @@ def test_money_step_lost_answer_recheck_handles_a_lock():
     lost = handler[handler.index("[0, 502, 503, 504]") :]
     recheck = lost.index('call("/imports/money/available", { method: "GET", background: true })')
     assert recheck < lost.index("lockedMeanwhile(again, ") < lost.index("state.available === false")
-    assert 'window.activity.track(waiting, "Reprise du fichier Money...")' in lost
+    assert 'window.activity.track(waiting, window.t("Reprise du fichier Money..."))' in lost
 
 
 def test_money_step_every_failure_branch_ends_somewhere_visible():
@@ -553,7 +555,7 @@ function node(tag, className, text) {
 const log = [];
 const sandbox = {
     document: { createElement: (t) => node(t), createTextNode: (t) => node("#text", "", t) },
-    window: { activity: { track: (p) => p } },
+    window: { t: (text) => text, activity: { track: (p) => p } },
     FormData: class { constructor() { this.d = {}; } set(k, v) { this.d[k] = v; } },
     el: node, nextId: () => "id1",
     buildPanel: () => ({ panel: node("div"), body: node("div") }),

@@ -223,7 +223,7 @@
                                 const index = items[0].dataIndex;
                                 const change = index > 0 ? (data[index].y ?? 0) - (data[index - 1].y ?? 0) : 0;
                                 const cents = Math.round(change * 100) / 100;
-                                return cents === 0 ? "" : `Variation du jour : ${cents > 0 ? "+" : ""}${window.ui.amount(cents)}`;
+                                return cents === 0 ? "" : window.t("Variation du jour : {amount}", { amount: `${cents > 0 ? "+" : ""}${window.ui.amount(cents)}` });
                             },
                         },
                         footerColor: theme.text,
@@ -355,7 +355,7 @@
      */
     function renderOperations(page, query, day) {
         el("networth-operations-title").textContent =
-            `Opérations du ${window.ui.date(query.date_from)} au ${window.ui.date(query.date_to)}`;
+            window.t("Opérations du {date_from} au {date_to}", { date_from: window.ui.date(query.date_from), date_to: window.ui.date(query.date_to) });
         el("networth-initial-balance").textContent = window.ui.money(page.initial_balance, page.currency);
         el("networth-final-balance").textContent = window.ui.money(page.final_balance, page.currency);
         const body = el("networth-operations-tbody");
@@ -375,7 +375,7 @@
         });
         if (rows.length === 0) {
             const tr = document.createElement("tr");
-            const empty = cell("Aucune opération : le solde ne change pas sur cette période.", "pivot-empty");
+            const empty = cell(window.t("Aucune opération : le solde ne change pas sur cette période."), "pivot-empty");
             empty.colSpan = 5;
             tr.appendChild(empty);
             rows.push(tr);
@@ -395,7 +395,7 @@
         if (total <= PAGE_SIZE) return;
         const last = Math.floor((total - 1) / PAGE_SIZE) * PAGE_SIZE;
         const range = document.createElement("span");
-        range.textContent = `${state.offset + 1}-${Math.min(total, state.offset + PAGE_SIZE)} sur ${total.toLocaleString(window.i18n.locale)}`;
+        range.textContent = window.t("{offset}-{total} sur {locale}", { offset: state.offset + 1, total: Math.min(total, state.offset + PAGE_SIZE), locale: total.toLocaleString(window.i18n.locale) });
         const goTo = (icon, label, offset, disabled) => {
             const button = window.ui.iconButton(icon, label);
             button.disabled = disabled;
@@ -409,10 +409,10 @@
         const atEnd = state.offset >= last;
         pager.append(
             range,
-            goTo("chevrons-left", "Première page", 0, atStart),
-            goTo("chevron-left", "Page précédente", state.offset - PAGE_SIZE, atStart),
-            goTo("chevron-right", "Page suivante", state.offset + PAGE_SIZE, atEnd),
-            goTo("chevrons-right", "Dernière page", last, atEnd),
+            goTo("chevrons-left", window.t("Première page"), 0, atStart),
+            goTo("chevron-left", window.t("Page précédente"), state.offset - PAGE_SIZE, atStart),
+            goTo("chevron-right", window.t("Page suivante"), state.offset + PAGE_SIZE, atEnd),
+            goTo("chevrons-right", window.t("Dernière page"), last, atEnd),
         );
     }
 

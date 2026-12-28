@@ -13,7 +13,7 @@
         window.sessionStorage.setItem(RETURN_KEY, window.location.href);
     } catch (error) {
         document.getElementById("retour-banque-message").textContent =
-            "Copiez l'adresse de cette page (barre d'adresse du navigateur) et collez-la dans NovaCompte, onglet Banques.";
+            window.t("Copiez l'adresse de cette page (barre d'adresse du navigateur) et collez-la dans NovaCompte, onglet Banques.");
         return;
     }
     window.location.replace("/");

@@ -88,7 +88,7 @@ def test_waiting_in_vain_offers_a_reload():
     gave_up = wait[wait.index("NovaCompte ne redémarre pas"):]
     assert "reloadActions()" in gave_up
     reload = _function(read(LOCK_JS), "reloadActions")
-    assert 'makeButton("Recharger", "primary")' in reload and "finish()" in reload
+    assert 'makeButton(window.t("Recharger"), "primary")' in reload and "finish()" in reload
 
 
 # ---- Options ----
@@ -199,7 +199,7 @@ def test_deleting_another_folder_reloads_the_card_without_a_restart():
     assert "answer.restart === false" in submit
     after = submit[submit.index("answer.restart === false"):]
     after = after[:after.index("window.newMoneyFolders.waitForFolder(")]
-    assert "dialog.close()" in after and "await loadFolders()" in after and 'window.showToast("Dossier supprimé")' in after
+    assert "dialog.close()" in after and "await loadFolders()" in after and 'window.showToast(window.t("Dossier supprimé"))' in after
     # A folder that is never initialised has no password to type.
     assert "deleteState.needsPassword" in submit
 
@@ -255,7 +255,7 @@ def test_the_locked_screen_lists_the_other_folders_under_the_password():
     """From two folders, the password screen shows the other folders directly (one click to open one)."""
     unlock = _function(read(LOCK_JS), "renderUnlock")
     assert "folder_count >= 2" in unlock
-    assert 'appendFolderList(body, currentStatus, "Ou ouvrez un autre dossier :")' in unlock
+    assert 'appendFolderList(body, currentStatus, window.t("Ou ouvrez un autre dossier :"))' in unlock
     assert unlock.index("body.appendChild(form)") < unlock.index("appendFolderList(")
 
 

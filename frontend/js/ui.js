@@ -87,11 +87,11 @@
     function currencyNote(result) {
         const currency = result.currency ?? "EUR";
         const others = result.other_currencies ?? [];
-        const name = currency === "EUR" ? "euros" : currency;
+        const name = currency === "EUR" ? window.t("euros") : currency;
         if (others.length > 0) {
-            return `Montants en ${name}. Les comptes en ${others.join(", ")} ne sont pas comptés.`;
+            return window.t("Montants en {name}. Les comptes en {list} ne sont pas comptés.", { name, list: others.join(", ") });
         }
-        return currency === "EUR" ? "" : `Montants en ${name}.`;
+        return currency === "EUR" ? "" : window.t("Montants en {name}.", { name });
     }
 
     /**
@@ -147,7 +147,7 @@
     function freshness(lastOperationDate) {
         const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(lastOperationDate ?? ""));
         if (!match) {
-            return { days: null, age: "aucune opération", level: null };
+            return { days: null, age: window.t("aucune opération"), level: null };
         }
         const now = new Date();
         const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -155,16 +155,16 @@
         const days = Math.max(0, Math.round((today - last) / 86400000));
         let age;
         if (days === 0) {
-            age = "aujourd'hui";
+            age = window.t("aujourd'hui");
         } else if (days === 1) {
-            age = "hier";
+            age = window.t("hier");
         } else if (days < 60) {
-            age = `il y a ${days} j`;
+            age = window.t("il y a {days} j", { days });
         } else if (days < 365) {
-            age = `il y a ${Math.floor(days / 30)} mois`;
+            age = window.tn(Math.floor(days / 30), "il y a {count} mois", "il y a {count} mois");
         } else {
             const years = Math.floor(days / 365);
-            age = `il y a ${years} an${years > 1 ? "s" : ""}`;
+            age = window.tn(years, "il y a {count} an", "il y a {count} ans");
         }
         const level = days <= FRESH_OK_DAYS ? "ok" : days <= FRESH_WARN_DAYS ? "warn" : "err";
         return { days, age, level };
@@ -187,13 +187,13 @@
         pill.className = "pill freshness-pill" + (colored ? ` ${info.level}` : "");
         pill.textContent = info.days === null ? "-" : info.age;
         const lines = [
-            info.days === null ? "Aucune opération" : `Dernière opération le ${date(entry.last_operation_date)}`,
+            info.days === null ? window.t("Aucune opération") : window.t("Dernière opération le {last_operation_date}", { last_operation_date: date(entry.last_operation_date) }),
         ];
         if (imported) {
             const when = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(entry.last_import_at) ? entry.last_import_at : `${entry.last_import_at}Z`);
-            lines.push(`Dernier import le ${when.toLocaleDateString(window.i18n.locale)} à ${when.toLocaleTimeString(window.i18n.locale, { hour: "2-digit", minute: "2-digit" })}`);
+            lines.push(window.t("Dernier import le {locale} à {locale2}", { locale: when.toLocaleDateString(window.i18n.locale), locale2: when.toLocaleTimeString(window.i18n.locale, { hour: "2-digit", minute: "2-digit" }) }));
         } else {
-            lines.push("Jamais importé (compte tenu à la main ou repris de Money)");
+            lines.push(window.t("Jamais importé (compte tenu à la main ou repris de Money)"));
         }
         pill.title = lines.join("\n");
         return pill;
@@ -227,9 +227,9 @@
         document.getElementById("app-dialog-title").textContent = options.title;
         message.textContent = options.message || "";
         message.hidden = !options.message;
-        confirmButton.textContent = options.confirmLabel || (options.alert ? "OK" : "Confirmer");
+        confirmButton.textContent = options.confirmLabel || (options.alert ? "OK" : window.t("Confirmer"));
         confirmButton.className = options.danger ? "primary danger" : "primary";
-        cancelButton.textContent = options.cancelLabel || "Annuler";
+        cancelButton.textContent = options.cancelLabel || window.t("Annuler");
         cancelButton.hidden = Boolean(options.alert);
         // Optional text field (promptText): shown only when asked, emptied otherwise.
         const input = document.getElementById("app-dialog-input");
@@ -440,7 +440,7 @@
         }
         const toggle = document.getElementById("sidebar-toggle");
         if (toggle) {
-            const label = state === "collapsed" ? "Agrandir le menu" : "Réduire le menu";
+            const label = state === "collapsed" ? window.t("Agrandir le menu") : window.t("Réduire le menu");
             toggle.setAttribute("aria-expanded", String(state !== "collapsed"));
             toggle.setAttribute("aria-label", label);
             toggle.title = label;
@@ -628,7 +628,7 @@
                 holder.appendChild(input);
             }
             holder.classList.add("has-clear");
-            const button = iconButton("x", "Effacer", "small clear-btn");
+            const button = iconButton("x", window.t("Effacer"), "small clear-btn");
             button.addEventListener("click", () => {
                 input.value = "";
                 input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -789,7 +789,7 @@
         const retry = document.createElement("button");
         retry.type = "button";
         retry.className = "small";
-        retry.textContent = "Réessayer";
+        retry.textContent = window.t("Réessayer");
         retry.addEventListener("click", onRetry);
         notice.appendChild(retry);
         container.replaceChildren(notice);

@@ -19,8 +19,8 @@ function lockIfRefused(response) {
     }
 }
 
-const UNREACHABLE_MESSAGE = "NovaCompte ne répond pas : vérifiez que l'application est lancée";
-const REFUSED_INPUT_MESSAGE = "Saisie refusée : vérifiez les champs et réessayez";
+const UNREACHABLE_MESSAGE = window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée");
+const REFUSED_INPUT_MESSAGE = window.t("Saisie refusée : vérifiez les champs et réessayez");
 
 /**
  * fetch with a French error when the server cannot be reached at all (the browser only says
@@ -49,7 +49,7 @@ async function responseError(response) {
     lockIfRefused(response);
     const body = await response.json().catch(() => null);
     const detail = body && typeof body.detail === "string" ? body.detail : null;
-    const fallback = response.status === 422 ? REFUSED_INPUT_MESSAGE : `Erreur inattendue (code ${response.status})`;
+    const fallback = response.status === 422 ? REFUSED_INPUT_MESSAGE : window.t("Erreur inattendue (code {status})", { status: response.status });
     const error = new Error(detail || fallback);
     error.status = response.status;
     return error;
@@ -585,7 +585,7 @@ async function importMoneyFile(file, password) {
     const formData = new FormData();
     formData.set("file", file);
     formData.set("password", password);
-    const lostMessage = "La connexion avec NovaCompte a été interrompue pendant la reprise.";
+    const lostMessage = window.t("La connexion avec NovaCompte a été interrompue pendant la reprise.");
     let response;
     try {
         response = await fetch(`${API_BASE}/imports/money`, { method: "POST", body: formData });
@@ -600,7 +600,7 @@ async function importMoneyFile(file, password) {
         const detail = body && typeof body.detail === "string" ? body.detail : null;
         const lostAnswer = [502, 503, 504].includes(response.status);
         // A gateway answers with its own page (no JSON detail): the user reads a French text, never the status line.
-        const error = new Error(lostAnswer ? lostMessage : detail || `Erreur inattendue pendant la reprise (code ${response.status}).`);
+        const error = new Error(lostAnswer ? lostMessage : detail || window.t("Erreur inattendue pendant la reprise (code {status}).", { status: response.status }));
         error.status = response.status;
         error.lostAnswer = lostAnswer;
         throw error;
@@ -783,7 +783,7 @@ async function exportPivot(params) {
  */
 function netWorthQuery(params) {
     if (!params.date_from || !params.date_to) {
-        throw new Error("Renseignez les deux dates");
+        throw new Error(window.t("Renseignez les deux dates"));
     }
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
@@ -1588,7 +1588,7 @@ async function folderRequest(path, options = {}) {
         const body = response.status === 204 ? null : await response.json().catch(() => null);
         return { ok: response.ok, status: response.status, body };
     } catch {
-        return { ok: false, status: 0, body: { detail: "NovaCompte ne répond pas : vérifiez que l'application est lancée" } };
+        return { ok: false, status: 0, body: { detail: window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée") } };
     }
 }
 

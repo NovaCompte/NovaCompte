@@ -110,7 +110,7 @@ def test_amounts_travel_as_text():
     # Amounts typed by the user reach the server as decimal text, never through a float.
     assert "parseFloat" not in source
     assert "principal: readNumber(" in source and "nominal_rate: readNumber(" in source
-    assert 'readNumber(remaining, "Capital restant dû")' in source
+    assert 'readNumber(remaining, window.t("Capital restant dû"))' in source
 
 
 def test_installment_is_prefilled_and_a_gap_shown():
@@ -168,7 +168,7 @@ def test_icons_of_the_tab_exist():
 def test_editing_a_credit_account_keeps_its_type_and_availability():
     """A credit account edited in the Comptes tab must send back credit and debt (no 422, no lost Dettes)."""
     source = _get("/static/js/accounts.js").replace("\r\n", "\n")  # the working copy may have CRLF endings
-    assert 'const ACCOUNT_FORM_TEMP_OPTIONS = { type: { credit: "Crédit" }, availability: { debt: "Dettes" } };' in source
+    assert 'const ACCOUNT_FORM_TEMP_OPTIONS = { type: { credit: window.t("Crédit") }, availability: { debt: window.t("Dettes") } };' in source
     helper = source[source.index("function setAccountFormSelect("):source.index("function startEditAccount(")]
     assert "option.dataset.temp = " in helper and "select.appendChild(option)" in helper
     edit = source[source.index("function startEditAccount("):source.index("function renderPersonAccountChoices(")]
@@ -200,7 +200,7 @@ def test_add_account_opener_resets_a_pending_edit():
 def test_terms_show_the_contract_term_and_the_last_recalibration():
     """I3: term_months stays the contract's; the sheet says when the loan was last recalibrated."""
     source = _get("/static/js/loans.js")
-    assert 'line("Durée du contrat", `${loan.term_months} mois`)' in source
+    assert 'line(window.t("Durée du contrat"), window.t("{count} mois", { count: loan.term_months }))' in source
     assert "loan.recalibrated_on" in source and "Dernier recalage" in source
 
 
@@ -223,12 +223,12 @@ def test_a_loan_account_has_its_type_and_availability_locked():
 def test_loan_list_sorts_on_its_headers():
     source = _get("/static/js/loans.js")
     assert "window.sortableTable(node)" in source
-    assert '"Crédits", { sortable: true }' in source
+    assert 'window.t("Crédits"), { sortable: true }' in source
     # Each column sorts on the raw value of the server, not on the French display.
     for field in ("loan.name", "String(loan.remaining)", "String(loan.share)", "String(loan.paid_ratio)",
                   "String(loan.interest_remaining)", 'loan.end_date ?? ""', "String(loan.checks.length)"):
         assert f'"data-sort-value": {field}' in source, field
-    assert '["Fin", "", "date"]' in source
+    assert '[window.t("Fin"), "", "date"]' in source
     page = _get("/")
     assert page.index("/static/js/sortable.js") < page.index("/static/js/loans.js")
 
@@ -261,7 +261,7 @@ def test_payment_window_is_wide_and_names_the_label_doubt():
     assert re.search(r'<dialog[^>]*id="credit-payments-dialog"[^>]*class="[^"]*dialog-xwide', html)
     width = re.search(r"\.dialog\.dialog-xwide \{\s*width: min\((\d+)px", css)
     assert width and int(width.group(1)) >= 1120
-    assert 'payee: "libellé"' in _get("/static/js/loans.js")
+    assert 'payee: window.t("libellé")' in _get("/static/js/loans.js")
 
 
 def test_the_old_confusing_words_are_gone():

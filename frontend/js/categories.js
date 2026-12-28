@@ -4,7 +4,7 @@
  * Names are inserted with textContent, never innerHTML.
  */
 
-const KIND_LABELS = { depense: "Dépenses", revenu: "Revenus", transfert: "Transferts" };
+const KIND_LABELS = { depense: window.t("Dépenses"), revenu: window.t("Revenus"), transfert: window.t("Transferts") };
 
 /** Categories of the last render of the tab, used to fill the merge dialog. */
 let categoriesShown = [];
@@ -52,7 +52,7 @@ async function renderCategoriesTab() {
     try {
         categories = await window.api.listCategories();
     } catch (error) {
-        window.ui.loadError(container, "Les catégories n'ont pas pu être chargées", error, () => renderCategoriesTab());
+        window.ui.loadError(container, window.t("Les catégories n'ont pas pu être chargées"), error, () => renderCategoriesTab());
         return;
     }
     categoriesShown = categories;
@@ -69,11 +69,11 @@ async function renderCategoriesTab() {
                     && (!c.is_archived || String(c.id) === parentSelect.dataset.keep)
             );
             const current = parentSelect.value;
-            const none = categoriesEl("option", null, "(catégorie principale)");
+            const none = categoriesEl("option", null, window.t("(catégorie principale)"));
             none.value = "";
             parentSelect.replaceChildren(none);
             for (const parent of parents) {
-                const option = categoriesEl("option", null, parent.is_archived ? `${parent.name} (archivée)` : parent.name);
+                const option = categoriesEl("option", null, parent.is_archived ? window.t("{name} (archivée)", { name: parent.name }) : parent.name);
                 option.value = String(parent.id);
                 parentSelect.appendChild(option);
             }
@@ -112,8 +112,8 @@ async function renderCategoriesTab() {
     container.replaceChildren();
     if (categories.length === 0) {
         const empty = categoriesEl("div", "card empty");
-        empty.appendChild(categoriesEl("strong", null, "Aucune catégorie."));
-        empty.append("Importez les catégories par défaut ou créez la première avec Ajouter une catégorie.");
+        empty.appendChild(categoriesEl("strong", null, window.t("Aucune catégorie.")));
+        empty.append(window.t("Importez les catégories par défaut ou créez la première avec Ajouter une catégorie."));
         container.appendChild(empty);
         return;
     }
@@ -122,7 +122,7 @@ async function renderCategoriesTab() {
         const head = categoriesEl("header", "list-group-head");
         head.appendChild(categoriesEl("h2", null, KIND_LABELS[kind] ?? kind));
         const count = parents.reduce((sum, parent) => sum + 1 + (childrenByParentId.get(parent.id)?.length ?? 0), 0);
-        head.appendChild(categoriesEl("span", "list-group-count", `${count} catégorie${count > 1 ? "s" : ""}`));
+        head.appendChild(categoriesEl("span", "list-group-count", window.tn(count, "{count} catégorie", "{count} catégories")));
         groupEl.appendChild(head);
 
         const list = categoriesEl("ul", "account-list");
@@ -179,17 +179,17 @@ function renderCategoryRow(category, isChild = false) {
 
     const state = categoriesEl("span", "category-state");
     if (category.is_archived) {
-        state.appendChild(categoriesEl("span", "pill", "archivée"));
+        state.appendChild(categoriesEl("span", "pill", window.t("archivée")));
     }
 
     const actions = categoriesEl("span", "row-actions");
-    const viewButton = window.ui.iconButton("list", `Voir les transactions de ${category.name}`);
+    const viewButton = window.ui.iconButton("list", window.t("Voir les transactions de {name}", { name: category.name }));
     viewButton.addEventListener("click", () => window.selectTransactionsCategory(category.id));
-    const editButton = window.ui.iconButton("pencil", `Modifier ${category.name}`);
+    const editButton = window.ui.iconButton("pencil", window.t("Modifier {name}", { name: category.name }));
     editButton.addEventListener("click", () => startEditCategory(category));
     const archiveButton = window.ui.iconButton(
         category.is_archived ? "archive-restore" : "archive",
-        `${category.is_archived ? "Desarchiver" : "Archiver"} ${category.name}`
+        `${category.is_archived ? window.t("Désarchiver") : window.t("Archiver")} ${category.name}`
     );
     archiveButton.addEventListener("click", async () => {
         try {
@@ -199,9 +199,9 @@ function renderCategoryRow(category, isChild = false) {
             window.showToast(error.message, true);
         }
     });
-    const mergeButton = window.ui.iconButton("merge", `Fusionner ${category.name} dans une autre catégorie`);
+    const mergeButton = window.ui.iconButton("merge", window.t("Fusionner {name} dans une autre catégorie", { name: category.name }));
     mergeButton.addEventListener("click", () => mergeCategoryWithDialog(category));
-    const deleteButton = window.ui.iconButton("trash-2", `Supprimer ${category.name}`, "danger");
+    const deleteButton = window.ui.iconButton("trash-2", window.t("Supprimer {name}", { name: category.name }), "danger");
     deleteButton.addEventListener("click", () => deleteCategoryWithConfirmation(category));
     actions.append(viewButton, editButton, archiveButton, mergeButton, deleteButton);
 
@@ -216,12 +216,11 @@ function renderCategoryRow(category, isChild = false) {
  * @returns {string}
  */
 function seedResultText(result) {
-    let text = `${result.created} catégorie(s) ajoutée(s), ${result.skipped} déjà présente(s)`;
+    let text = window.t("{created} catégorie(s) ajoutée(s), {skipped} déjà présente(s)", { created: result.created, skipped: result.skipped });
     const matched = result.matched || [];
     if (matched.length) {
-        text += `. Rapprochées de vos catégories, sans doublon : ${matched
-            .map((pair) => `${pair.default} = ${pair.existing}`)
-            .join(" ; ")}`;
+        const pairs = matched.map((pair) => `${pair.default} = ${pair.existing}`).join(" ; ");
+        text += `. ${window.t("Rapprochées de vos catégories, sans doublon : {pairs}", { pairs })}`;
     }
     return text;
 }
@@ -233,14 +232,12 @@ function seedResultText(result) {
  */
 function categoryUsageText(usage) {
     const parts = [
-        [usage.transactions, "opération", "opérations"],
-        [usage.splits, "partie de ventilation", "parties de ventilation"],
-        [usage.rules, "règle", "règles"],
-        [usage.memories, "tiers mémorisé", "tiers mémorisés"],
-    ]
-        .filter(([count]) => count > 0)
-        .map(([count, one, many]) => `${count} ${count > 1 ? many : one}`);
-    return parts.length ? `Utilisée par ${parts.join(", ")}.` : "Utilisée par aucune opération.";
+        usage.transactions > 0 && window.tn(usage.transactions, "{count} opération", "{count} opérations"),
+        usage.splits > 0 && window.tn(usage.splits, "{count} partie de ventilation", "{count} parties de ventilation"),
+        usage.rules > 0 && window.tn(usage.rules, "{count} règle", "{count} règles"),
+        usage.memories > 0 && window.tn(usage.memories, "{count} tiers mémorisé", "{count} tiers mémorisés"),
+    ].filter(Boolean);
+    return parts.length ? window.t("Utilisée par {list}.", { list: parts.join(", ") }) : window.t("Utilisée par aucune opération.");
 }
 
 /** Most rules named in a confirmation before "et N autre(s)". */
@@ -253,9 +250,10 @@ const RULES_SHOWN_MAX = 8;
  */
 function categoryRulesText(rules) {
     if (!rules.length) return "";
-    const shown = rules.slice(0, RULES_SHOWN_MAX).map((rule) => `${rule.label} (vers ${rule.category_path})`);
+    const shown = rules.slice(0, RULES_SHOWN_MAX).map((rule) => window.t("{label} (vers {category})", { label: rule.label, category: rule.category_path }));
     const more = rules.length - shown.length;
-    return `Règles concernées : ${shown.join(" ; ")}${more > 0 ? ` ; et ${more} autre(s)` : ""}.`;
+    if (more > 0) shown.push(window.t("et {more} autre(s)", { more }));
+    return window.t("Règles concernées : {list}.", { list: shown.join(" ; ") });
 }
 
 /**
@@ -275,14 +273,14 @@ async function confirmRulesBeforeEdit(original, payload) {
     const rules = await window.api.getCategoryRules(original.id);
     if (!rules.length) return true;
     const what = [
-        original.name !== payload.name ? "le nom" : null,
-        original.kind !== payload.kind ? "le type" : null,
-        (original.parent_id ?? null) !== payload.parent_id ? "la catégorie parente" : null,
+        original.name !== payload.name ? window.t("le nom") : null,
+        original.kind !== payload.kind ? window.t("le type") : null,
+        (original.parent_id ?? null) !== payload.parent_id ? window.t("la catégorie parente") : null,
     ].filter(Boolean).join(", ");
     return window.ui.confirm({
-        title: `${rules.length} règle(s) utilisent "${original.name}"`,
-        message: `Vous changez ${what}. Ces règles classeront leurs opérations dans la catégorie modifiée. ${categoryRulesText(rules)}`,
-        confirmLabel: "Enregistrer quand même",
+        title: window.t("{count} règle(s) utilisent \"{name}\"", { count: rules.length, name: original.name }),
+        message: window.t("Vous changez {what}. Ces règles classeront leurs opérations dans la catégorie modifiée. {rules}", { what, rules: categoryRulesText(rules) }),
+        confirmLabel: window.t("Enregistrer quand même"),
     });
 }
 
@@ -296,8 +294,8 @@ async function confirmRulesBeforeEdit(original, payload) {
 async function mergeCategoryWithDialog(category) {
     if (categoriesShown.some((c) => c.parent_id === category.id)) {
         await window.ui.alert({
-            title: `"${category.name}" a des sous-catégories`,
-            message: "Fusionnez d'abord chacune de ses sous-catégories (ou déplacez-les), puis la catégorie elle-même.",
+            title: window.t("\"{name}\" a des sous-catégories", { name: category.name }),
+            message: window.t("Fusionnez d'abord chacune de ses sous-catégories (ou déplacez-les), puis la catégorie elle-même."),
         });
         return;
     }
@@ -317,7 +315,7 @@ async function mergeCategoryWithDialog(category) {
     const byId = new Map(categoriesShown.map((c) => [c.id, c]));
     const label = (c) => (c.parent_id && byId.has(c.parent_id) ? `${byId.get(c.parent_id).name} > ${c.name}` : c.name);
     const candidates = categoriesShown.filter((c) => c.kind === category.kind && !c.is_archived && c.id !== category.id);
-    const empty = categoriesEl("option", null, "(choisir une catégorie)");
+    const empty = categoriesEl("option", null, window.t("(choisir une catégorie)"));
     empty.value = "";
     select.replaceChildren(empty);
     for (const { category: candidate, depth } of window.ui.orderCategories(candidates)) {
@@ -329,7 +327,7 @@ async function mergeCategoryWithDialog(category) {
     }
     select.value = "";
     window.combo?.sync(select);
-    document.getElementById("category-merge-title").textContent = `Fusionner "${label(category)}"`;
+    document.getElementById("category-merge-title").textContent = window.t("Fusionner \"{category}\"", { category: label(category) });
     document.getElementById("category-merge-usage").textContent =
         [categoryUsageText(usage), categoryRulesText(rules)].filter(Boolean).join(" ");
 
@@ -340,15 +338,17 @@ async function mergeCategoryWithDialog(category) {
     });
     const targetId = Number(select.value);
     if (!confirmed || !targetId) {
-        if (confirmed) window.showToast("Choisissez la catégorie qui remplace celle-ci", true);
+        if (confirmed) window.showToast(window.t("Choisissez la catégorie qui remplace celle-ci"), true);
         return;
     }
     try {
-        const result = await window.activity.track(window.api.mergeCategory(category.id, targetId), "Fusion des catégories...");
+        const result = await window.activity.track(window.api.mergeCategory(category.id, targetId), window.t("Fusion des catégories..."));
         setCategoriesStatus("");
         window.showToast(
-            `"${category.name}" fusionnée dans "${label(byId.get(targetId))}" : ` +
-            `${result.transactions_moved} opération(s), ${result.splits_moved} ventilation(s), ${result.rules_moved} règle(s) déplacées`
+            window.t('"{name}" fusionnée dans "{target}" : {transactions} opération(s), {splits} ventilation(s), {rules} règle(s) déplacées', {
+                name: category.name, target: label(byId.get(targetId)),
+                transactions: result.transactions_moved, splits: result.splits_moved, rules: result.rules_moved,
+            })
         );
         await renderCategoriesTab();
     } catch (error) {
@@ -364,14 +364,14 @@ async function mergeCategoryWithDialog(category) {
  */
 function categoryDeletionText(usage) {
     const parts = [
-        [usage.transactions, "opération", "opérations"],
-        [usage.splits, "partie de ventilation", "parties de ventilation"],
-    ]
-        .filter(([count]) => count > 0)
-        .map(([count, one, many]) => `${count} ${count > 1 ? many : one}`);
-    if (!parts.length) return "Aucune opération ne l'utilise. Cette action est définitive.";
-    const several = usage.transactions + usage.splits > 1;
-    return `${parts.join(" et ")} ${several ? "deviendront" : "deviendra"} sans catégorie. Cette action est définitive.`;
+        usage.transactions > 0 && window.tn(usage.transactions, "{count} opération", "{count} opérations"),
+        usage.splits > 0 && window.tn(usage.splits, "{count} partie de ventilation", "{count} parties de ventilation"),
+    ].filter(Boolean);
+    if (!parts.length) return window.t("Aucune opération ne l'utilise. Cette action est définitive.");
+    const list = parts.join(` ${window.t("et")} `);
+    return usage.transactions + usage.splits > 1
+        ? window.t("{list} deviendront sans catégorie. Cette action est définitive.", { list })
+        : window.t("{list} deviendra sans catégorie. Cette action est définitive.", { list });
 }
 
 /**
@@ -389,9 +389,9 @@ async function deleteCategoryWithConfirmation(category) {
         return;
     }
     const confirmed = await window.ui.confirm({
-        title: `Supprimer la catégorie "${category.name}" ?`,
+        title: window.t("Supprimer la catégorie \"{name}\" ?", { name: category.name }),
         message: categoryDeletionText(usage),
-        confirmLabel: "Supprimer",
+        confirmLabel: window.t("Supprimer"),
         danger: true,
     });
     if (!confirmed) {
@@ -400,7 +400,7 @@ async function deleteCategoryWithConfirmation(category) {
     try {
         await window.api.deleteCategory(category.id);
         setCategoriesStatus("");
-        window.showToast("Catégorie supprimée");
+        window.showToast(window.t("Catégorie supprimée"));
         await renderCategoriesTab();
     } catch (error) {
         setCategoriesStatus(error.message);
@@ -474,7 +474,7 @@ let categoriesImportReport = null;
 async function exportCategoriesFile() {
     const format = document.getElementById("categories-export-format")?.value || "csv";
     try {
-        const blob = await window.activity.track(window.api.exportCategories(format), "Préparation du fichier...");
+        const blob = await window.activity.track(window.api.exportCategories(format), window.t("Préparation du fichier..."));
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
@@ -499,7 +499,7 @@ async function analyzeCategoriesFile() {
     const input = document.getElementById("categories-import-file");
     const file = input?.files?.[0];
     if (!file) {
-        window.showToast("Choisissez d'abord un fichier CSV ou JSON", true);
+        window.showToast(window.t("Choisissez d'abord un fichier CSV ou JSON"), true);
         return;
     }
     try {
@@ -523,7 +523,7 @@ async function analyzeCategoriesFile() {
  */
 function replacementSelect(targets, lostKind) {
     const select = document.createElement("select");
-    const none = categoriesEl("option", null, "Sans catégorie");
+    const none = categoriesEl("option", null, window.t("Sans catégorie"));
     none.value = "";
     select.appendChild(none);
     const kinds = Object.keys(KIND_LABELS).sort((a, b) => (a === lostKind ? -1 : b === lostKind ? 1 : 0));
@@ -562,16 +562,6 @@ function categoriesReportList(title, lines) {
 }
 
 /**
- * Count with its word, plural when above one ("2 nouvelles").
- * @param {number} count
- * @param {string} word singular
- * @returns {string}
- */
-function categoriesPlural(count, word) {
-    return `${count} ${word}${count > 1 ? "s" : ""}`;
-}
-
-/**
  * Show the last analysis: counts, created and updated lists, and the table of lost categories
  * with a replacement per line, check boxes and "Appliquer à la sélection".
  */
@@ -584,45 +574,47 @@ function renderCategoriesImportReport() {
     container.hidden = false;
     container.replaceChildren();
 
-    container.appendChild(categoriesEl("h3", null, "Analyse du fichier"));
+    container.appendChild(categoriesEl("h3", null, window.t("Analyse du fichier")));
     container.appendChild(categoriesEl("p", null,
-        `${categoriesPlural(report.entries.length, "catégorie")} dans le fichier : ` +
-        `${categoriesPlural(report.created.length, "nouvelle")}, ${categoriesPlural(report.updated.length, "modifiée")}, ` +
-        `${categoriesPlural(report.unchanged, "inchangée")}, ${categoriesPlural(report.lost.length, "perdue")}.`));
+        window.t("{total} dans le fichier : {created}, {updated}, {unchanged}, {lost}.", {
+            total: window.tn(report.entries.length, "{count} catégorie", "{count} catégories"),
+            created: window.tn(report.created.length, "{count} nouvelle", "{count} nouvelles"),
+            updated: window.tn(report.updated.length, "{count} modifiée", "{count} modifiées"),
+            unchanged: window.tn(report.unchanged, "{count} inchangée", "{count} inchangées"),
+            lost: window.tn(report.lost.length, "{count} perdue", "{count} perdues"),
+        })));
     if (report.created.length) {
-        container.appendChild(categoriesReportList(`Nouvelles catégories (${report.created.length})`,
+        container.appendChild(categoriesReportList(window.t("Nouvelles catégories ({count})", { count: report.created.length }),
             report.created.map((c) => `${KIND_LABELS[c.kind] ?? c.kind} : ${c.path}`)));
     }
     if (report.updated.length) {
-        container.appendChild(categoriesReportList(`Catégories modifiées (${report.updated.length})`,
+        container.appendChild(categoriesReportList(window.t("Catégories modifiées ({count})", { count: report.updated.length }),
             report.updated.map((c) => `${c.path} (${c.changes.join(", ")})`)));
     }
 
     const selects = new Map();
     if (report.lost.length) {
-        container.appendChild(categoriesEl("h3", null, `Catégories perdues (${report.lost.length})`));
+        container.appendChild(categoriesEl("h3", null, window.t("Catégories perdues ({count})", { count: report.lost.length })));
         container.appendChild(categoriesEl("p", "hint",
-            "Ces catégories sont dans la base mais pas dans le fichier : elles seront supprimées. " +
-            "Choisissez par quoi remplacer chacune. Avec \"Sans catégorie\", ses opérations deviennent " +
-            "non catégorisées et ses règles sont supprimées."));
+            window.t("Ces catégories sont dans la base mais pas dans le fichier : elles seront supprimées. Choisissez par quoi remplacer chacune. Avec \"Sans catégorie\", ses opérations deviennent non catégorisées et ses règles sont supprimées.")));
 
         const bulk = categoriesEl("div", "categories-bulk");
         const bulkSelect = replacementSelect(report.targets);
-        bulkSelect.setAttribute("aria-label", "Remplacement pour les lignes cochées");
-        const bulkButton = categoriesEl("button", null, "Appliquer à la sélection");
+        bulkSelect.setAttribute("aria-label", window.t("Remplacement pour les lignes cochées"));
+        const bulkButton = categoriesEl("button", null, window.t("Appliquer à la sélection"));
         bulkButton.type = "button";
-        bulk.append(categoriesEl("span", null, "Pour les lignes cochées :"), bulkSelect, bulkButton);
+        bulk.append(categoriesEl("span", null, window.t("Pour les lignes cochées :")), bulkSelect, bulkButton);
         container.appendChild(bulk);
 
         const table = document.createElement("table");
         const headRow = document.createElement("tr");
         const allBox = document.createElement("input");
         allBox.type = "checkbox";
-        allBox.setAttribute("aria-label", "Tout cocher");
+        allBox.setAttribute("aria-label", window.t("Tout cocher"));
         const allCell = document.createElement("th");
         allCell.appendChild(allBox);
         headRow.appendChild(allCell);
-        for (const [label, cls] of [["Catégorie perdue", null], ["Type", null], ["Opérations", "num"], ["Règles", "num"], ["Remplacer par", null]]) {
+        for (const [label, cls] of [[window.t("Catégorie perdue"), null], [window.t("Type"), null], [window.t("Opérations"), "num"], [window.t("Règles"), "num"], [window.t("Remplacer par"), null]]) {
             headRow.appendChild(categoriesEl("th", cls, label));
         }
         const head = document.createElement("thead");
@@ -635,16 +627,16 @@ function renderCategoriesImportReport() {
             const box = document.createElement("input");
             box.type = "checkbox";
             box.dataset.id = String(lost.id);
-            box.setAttribute("aria-label", `Cocher ${lost.path}`);
+            box.setAttribute("aria-label", window.t("Cocher {path}", { path: lost.path }));
             boxes.push(box);
             const boxCell = document.createElement("td");
             boxCell.appendChild(box);
             const nameCell = categoriesEl("td", null, lost.path);
             if (lost.is_archived) {
-                nameCell.append(" ", categoriesEl("span", "pill", "archivée"));
+                nameCell.append(" ", categoriesEl("span", "pill", window.t("archivée")));
             }
             const select = replacementSelect(report.targets, lost.kind);
-            select.setAttribute("aria-label", `Remplacer ${lost.path} par`);
+            select.setAttribute("aria-label", window.t("Remplacer {path} par", { path: lost.path }));
             selects.set(String(lost.id), select);
             const selectCell = document.createElement("td");
             selectCell.appendChild(select);
@@ -672,20 +664,20 @@ function renderCategoriesImportReport() {
         bulkButton.addEventListener("click", () => {
             const checked = boxes.filter((box) => box.checked);
             if (checked.length === 0) {
-                window.showToast("Cochez d'abord les catégories à remplacer", true);
+                window.showToast(window.t("Cochez d'abord les catégories à remplacer"), true);
                 return;
             }
             for (const box of checked) {
                 selects.get(box.dataset.id).value = bulkSelect.value;
             }
-            window.showToast(`${checked.length} remplacement(s) mis à jour`);
+            window.showToast(window.t("{count} remplacement(s) mis à jour", { count: checked.length }));
         });
     }
 
     const actions = categoriesEl("div", "form-actions");
-    const applyButton = categoriesEl("button", "primary", "Importer");
+    const applyButton = categoriesEl("button", "primary", window.t("Importer"));
     applyButton.type = "button";
-    const cancelButton = categoriesEl("button", null, "Annuler");
+    const cancelButton = categoriesEl("button", null, window.t("Annuler"));
     cancelButton.type = "button";
     actions.append(applyButton, cancelButton);
     container.appendChild(actions);
@@ -716,11 +708,11 @@ async function applyCategoriesImportReport(selects) {
     }
     const lostCount = report.lost.length;
     const confirmed = await window.ui.confirm({
-        title: "Importer ces catégories ?",
+        title: window.t("Importer ces catégories ?"),
         message: lostCount
-            ? `Les catégories du fichier remplacent celles de la base. ${lostCount} catégorie(s) perdue(s) seront supprimées après le remplacement choisi. Une sauvegarde de la base est faite avant.`
-            : "Les catégories du fichier remplacent celles de la base. Une sauvegarde de la base est faite avant.",
-        confirmLabel: "Importer",
+            ? window.t("Les catégories du fichier remplacent celles de la base. {lostCount} catégorie(s) perdue(s) seront supprimées après le remplacement choisi. Une sauvegarde de la base est faite avant.", { lostCount })
+            : window.t("Les catégories du fichier remplacent celles de la base. Une sauvegarde de la base est faite avant."),
+        confirmLabel: window.t("Importer"),
         danger: lostCount > 0,
     });
     if (!confirmed) {
@@ -739,11 +731,13 @@ async function applyCategoriesImportReport(selects) {
             fileInput.value = "";
         }
         setCategoriesStatus(
-            `Import terminé : ${result.created} créée(s), ${result.updated} modifiée(s), ${result.deleted} supprimée(s), ` +
-            `${result.transactions_moved + result.splits_moved} opération(s) réaffectée(s), ` +
-            `${result.rules_moved} règle(s) déplacée(s), ${result.rules_deleted} règle(s) supprimée(s)`
+            window.t("Import terminé : {created} créée(s), {updated} modifiée(s), {deleted} supprimée(s), {moved} opération(s) réaffectée(s), {rulesMoved} règle(s) déplacée(s), {rulesDeleted} règle(s) supprimée(s)", {
+                created: result.created, updated: result.updated, deleted: result.deleted,
+                moved: result.transactions_moved + result.splits_moved,
+                rulesMoved: result.rules_moved, rulesDeleted: result.rules_deleted,
+            })
         );
-        window.showToast("Catégories importées");
+        window.showToast(window.t("Catégories importées"));
         window.ui.closePanel("categories-transfer-details");
         await renderCategoriesTab();
     } catch (error) {
@@ -782,11 +776,11 @@ function initCategoriesTab() {
                         return;
                     }
                     await window.api.updateCategory(Number(id), payload);
-                    window.showToast("Catégorie mise à jour");
+                    window.showToast(window.t("Catégorie mise à jour"));
                     window.ui.closePanel("category-form-details");
                 } else {
                     await window.api.createCategory(payload);
-                    window.showToast("Catégorie ajoutée");
+                    window.showToast(window.t("Catégorie ajoutée"));
                 }
                 resetCategoryForm();
                 await renderCategoriesTab();

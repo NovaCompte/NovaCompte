@@ -91,22 +91,22 @@ function pivotMakeClickable(cell, onCellClick, rowKey, columnKey, sectionKey) {
  */
 function pivotHeaderRow(result) {
     const row = document.createElement("tr");
-    const labels = ["Libellé", ...result.columns.map((c) => c.label), "Total", "Moy. mensuelle", "Nombre"];
+    const labels = [window.t("Libellé"), ...result.columns.map((c) => c.label), window.t("Total"), window.t("Moy. mensuelle"), window.t("Nombre")];
     if (result.compare) {
-        labels.push("Période comparée", "Écart", "Écart %");
+        labels.push(window.t("Période comparée"), window.t("Écart"), window.t("Écart %"));
     }
     labels.forEach((text, index) => {
         const th = document.createElement("th");
         th.textContent = text;
         th.scope = "col";
-        if (index > 0 && text !== "Nombre") {
+        if (index > 0 && text !== window.t("Nombre")) {
             th.className = "amount";
         }
         // Total and monthly average follow the period columns: marked so the CSS sets them apart.
-        if (text === "Total" || text === "Moy. mensuelle") {
+        if (text === window.t("Total") || text === window.t("Moy. mensuelle")) {
             th.classList.add("pivot-sum");
         }
-        if (text === "Total") {
+        if (text === window.t("Total")) {
             th.classList.add("pivot-total");
         }
         row.appendChild(th);
@@ -136,7 +136,7 @@ function pivotLabelCell(row, sectionKey, hasChildren, onToggle) {
         caret.className = "pivot-caret";
         const expanded = pivotExpandedKeys.has(pivotExpandKey(sectionKey, row.key));
         caret.setAttribute("aria-expanded", String(expanded));
-        caret.setAttribute("aria-label", `${expanded ? "Replier" : "Deplier"} ${row.label}`);
+        caret.setAttribute("aria-label", `${expanded ? window.t("Replier") : window.t("Déplier")} ${row.label}`);
         caret.addEventListener("click", () => onToggle(pivotExpandKey(sectionKey, row.key)));
         cell.appendChild(caret);
     }
@@ -213,7 +213,7 @@ function pivotSectionTotalRow(result, section, onCellClick) {
     tr.className = "pivot-section-total";
     const label = document.createElement("td");
     label.className = "pivot-label level-0";
-    label.textContent = `Total ${section.label}`;
+    label.textContent = window.t("Total {label}", { label: section.label });
     tr.appendChild(label);
     for (const column of result.columns) {
         const cell = pivotAmountCell(section.column_totals[column.key]);
@@ -234,7 +234,7 @@ function pivotBalanceRow(result, onCellClick) {
     tr.className = "pivot-grand-total";
     const label = document.createElement("td");
     label.className = "pivot-label level-0";
-    label.textContent = "Solde";
+    label.textContent = window.t("Solde");
     tr.appendChild(label);
     for (const column of result.columns) {
         const cell = pivotAmountCell(result.column_totals[column.key]);
@@ -310,7 +310,7 @@ function drawPivot(container, result, options) {
         const cell = document.createElement("td");
         cell.className = "pivot-empty";
         cell.colSpan = pivotColumnCount(result);
-        cell.textContent = "Aucune transaction pour ces critères.";
+        cell.textContent = window.t("Aucune transaction pour ces critères.");
         tr.appendChild(cell);
         tbody.appendChild(tr);
         table.appendChild(tbody);

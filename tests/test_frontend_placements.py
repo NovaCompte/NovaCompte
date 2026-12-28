@@ -85,7 +85,7 @@ def test_icons_of_the_tab_exist():
 
 def test_evaluation_and_returns_views():
     source = _get("/static/js/placements.js")
-    assert '["evaluation", "Évaluation"]' in source and '["rendements", "Rendements"]' in source
+    assert '["evaluation", window.t("Évaluation")]' in source and '["rendements", window.t("Rendements")]' in source
     assert "buildEvaluation(portfolio)" in source and "buildReturns(portfolio)" in source
     for key in ("week", "weeks4", "months3", "ytd", "year1", "years3"):
         assert f'["{key}", ' in source
@@ -96,7 +96,7 @@ def test_evaluation_and_returns_views():
 
 def test_home_shows_plus_value_and_returns():
     source = _get("/static/js/placements.js")
-    assert '["Plus-value", "amount"], ["RT tout", "num"], ["Rend. annuel", "num"]' in source
+    assert '[window.t("Plus-value"), "amount"], [window.t("RT tout"), "num"], [window.t("Rend. annuel"), "num"]' in source
     assert "rateCell(account.rt_total" in source and "rateCell(account.rt_annual" in source
 
 
@@ -153,9 +153,9 @@ def test_deleted_security_leaves_the_statement():
 
 def test_gains_view_on_account_and_home():
     source = _get("/static/js/placements.js")
-    assert '["variations", "Variations"]' in source and "buildGains(" in source
+    assert '["variations", window.t("Variations")]' in source and "buildGains(" in source
     assert "Aucune variation sur la période" in source and "À vérifier" in source
-    assert 'button("Variations", ' in source
+    assert 'button(window.t("Variations"), ' in source
 
 
 def test_gains_view_has_its_help():
@@ -180,7 +180,7 @@ def test_security_sheet_keeps_price_shows_source_and_adds_to_bourse():
     """I-165, I-168, I-171: the sheet keeps a checked price, tells each price's source, follows in Bourse."""
     source = _get("/static/js/placements.js")
     assert '"Garder ce cours"' in source and 'setDatedPrices([{ instrument_id: instrument.id' in source
-    assert 'const PRICE_SOURCES = { manual: "Saisi", yahoo: "En ligne", money: "Money" };' in source
+    assert 'const PRICE_SOURCES = { manual: window.t("Saisi"), yahoo: window.t("En ligne"), money: "Money" };' in source
     assert '"Ajouter à Bourse"' in source and "listWatchlist({ quotes: false })" in source
 
 

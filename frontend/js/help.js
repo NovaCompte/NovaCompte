@@ -99,7 +99,7 @@ function loadMermaid() {
             script.onload = () => resolve(window.mermaid);
             script.onerror = () => {
                 mermaidLoading = null;
-                reject(new Error("Mermaid introuvable"));
+                reject(new Error(window.t("Mermaid introuvable")));
             };
             document.head.appendChild(script);
         });
@@ -389,7 +389,7 @@ async function runHelpSearch(query) {
     if (found.length === 0) {
         const empty = document.createElement("p");
         empty.className = "mcp-hint";
-        empty.textContent = "Aucun résultat.";
+        empty.textContent = window.t("Aucun résultat.");
         results.appendChild(empty);
     }
     const list = document.createElement("ul");

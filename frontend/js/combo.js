@@ -206,7 +206,7 @@
         if (current.visible.every((item) => item.kind !== "option")) {
             const empty = document.createElement("div");
             empty.className = "combo-empty";
-            empty.textContent = "Aucun résultat";
+            empty.textContent = window.t("Aucun résultat");
             list.appendChild(empty);
         }
         highlight(current.highlighted);
@@ -367,9 +367,9 @@
         // An aria-label hides the visible label from screen readers: "Choisir" only when there is none.
         const ownLabel = select.getAttribute("aria-label");
         if (ownLabel || !(select.labels && select.labels.length)) {
-            input.setAttribute("aria-label", ownLabel || "Choisir");
+            input.setAttribute("aria-label", ownLabel || window.t("Choisir"));
         }
-        input.placeholder = "Taper pour filtrer";
+        input.placeholder = window.t("Taper pour filtrer");
         if (select.id) {
             input.id = `${select.id}-combo`;
             document.querySelectorAll(`label[for="${select.id}"]`).forEach((label) => {

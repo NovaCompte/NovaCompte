@@ -12,10 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
 ENGLISH = check_i18n.load_english()
 
-# Modules and screens whose every text has its English. Written bilingual from the start, or done
-# since: a name never leaves these lists.
-TRANSLATED_MODULES = ["csv-import.js", "review.js", "subscriptions.js", "theme.js"]
-TRANSLATED_SCREENS = ["page", "tab-abonnements"]
+MODULES = [path.name for path in check_i18n.modules()]
 
 
 def test_scripts_are_loaded_before_the_modules_that_use_them():
@@ -38,21 +35,14 @@ def test_no_french_format_is_left_in_the_modules():
         assert '"fr-FR"' not in path.read_text(encoding="utf-8"), path.name
 
 
-@pytest.mark.parametrize("name", TRANSLATED_MODULES)
-def test_translated_module_has_no_french_left(name):
+@pytest.mark.parametrize("name", MODULES)
+def test_module_has_no_french_left(name):
     found = check_i18n.check_module((check_i18n.JS / name).read_text(encoding="utf-8"), ENGLISH)
     assert found == {"missing": [], "outside": []}
 
 
-@pytest.mark.parametrize("screen", TRANSLATED_SCREENS)
-def test_translated_screen_has_no_french_left(screen):
-    assert check_i18n.untranslated_page(INDEX, ENGLISH).get(screen, []) == []
-
-
-def test_every_translated_call_has_its_english():
-    """A t() written in a module not finished yet must already have its English sentence."""
-    for path in check_i18n.modules():
-        assert check_i18n.check_module(path.read_text(encoding="utf-8"), ENGLISH)["missing"] == [], path.name
+def test_page_has_no_french_left():
+    assert check_i18n.untranslated_page(INDEX, ENGLISH) == {}
 
 
 def test_translations_keep_the_values_of_the_sentence():

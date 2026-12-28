@@ -74,6 +74,17 @@
         return t(text, { count: new Intl.NumberFormat(LOCALES[lang]).format(count), ...params });
     }
 
+    /**
+     * The pieces of a sentence that holds elements (an amount hidden in discreet mode, a button), in the
+     * order of the language: nodes(t("payé {amount} au lieu de {expected}"), { amount: element, expected: element }).
+     * @param {string} text a sentence already translated, its values still as {name}
+     * @param {Object<string, Node|string>} values
+     * @returns {Array<Node|string>} to give to append()
+     */
+    function nodes(text, values) {
+        return text.split(/\{(\w+)\}/).map((piece, index) => (index % 2 ? values[piece] ?? `{${piece}}` : piece)).filter((piece) => piece !== "");
+    }
+
     /** Attributes of the page that a user reads or hears. */
     const TEXT_ATTRIBUTES = ["title", "aria-label", "placeholder", "alt"];
 
@@ -122,7 +133,7 @@
         return next !== lang;
     }
 
-    window.i18n = { lang, locale: LOCALES[lang], COMPLETE, t, tn, applyTranslations, remember };
+    window.i18n = { lang, locale: LOCALES[lang], COMPLETE, t, tn, nodes, applyTranslations, remember };
     window.t = t;
     window.tn = tn;
 

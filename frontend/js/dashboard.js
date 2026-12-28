@@ -9,17 +9,17 @@
  * Every value is inserted with textContent, never innerHTML.
  */
 (function () {
-    const WIDTH_LABELS = { third: "1/3", half: "1/2", full: "Pleine largeur" };
+    const WIDTH_LABELS = { third: "1/3", half: "1/2", full: window.t("Pleine largeur") };
     /** Built-in blocks and their titles; mirrors BUILTIN_BLOCKS of backend/services/dashboard.py. */
     const BUILTIN_LABELS = {
-        net_worth: "Patrimoine",
-        alerts: "À faire",
-        balance_history: "Évolution du solde",
-        top_categories: "Top catégories du mois",
-        by_account: "Par compte",
-        by_person: "Par personne",
+        net_worth: window.t("Patrimoine"),
+        alerts: window.t("À faire"),
+        balance_history: window.t("Évolution du solde"),
+        top_categories: window.t("Top catégories du mois"),
+        by_account: window.t("Par compte"),
+        by_person: window.t("Par personne"),
     };
-    const BUILTIN_HINTS = { balance_history: "12 derniers mois" };
+    const BUILTIN_HINTS = { balance_history: window.t("12 derniers mois") };
     /** Displays that draw one section of the report, so the block offers a section choice. */
     const SECTION_DISPLAYS = ["bars", "line", "area", "donut", "kpi"];
     /**
@@ -124,7 +124,7 @@
     /** Show a load failure inside a block, with a retry button. */
     function blockError(block, body, error) {
         body.className = "dash-body card-pad";
-        window.ui.loadError(body, "Ce bloc n'a pas pu être chargé", error, () => fillBlock(block));
+        window.ui.loadError(body, window.t("Ce bloc n'a pas pu être chargé"), error, () => fillBlock(block));
     }
 
     /**
@@ -203,7 +203,7 @@
             const renderer = window.summaryBuiltins[block.builtin_key];
             if (!renderer) {
                 body.classList.add("card-pad");
-                body.replaceChildren(el("p", "hint", "Bloc inconnu."));
+                body.replaceChildren(el("p", "hint", window.t("Bloc inconnu.")));
                 return;
             }
             const outcome = renderer(body, data) || {};
@@ -215,7 +215,7 @@
         }
         if (!data) {
             body.classList.add("card-pad");
-            body.replaceChildren(el("p", "hint", "L'état de ce bloc n'existe plus. Retirez le bloc."));
+            body.replaceChildren(el("p", "hint", window.t("L'état de ce bloc n'existe plus. Retirez le bloc.")));
             return;
         }
 
@@ -227,7 +227,7 @@
                 el(
                     "p",
                     "hint dash-note",
-                    `Affichage ${window.charts.DISPLAY_LABELS[block.display] || block.display} incompatible avec cet état : tableau affiché.`
+                    window.t("Affichage {display} incompatible avec cet état : tableau affiché.", { display: window.charts.DISPLAY_LABELS[block.display] || block.display })
                 )
             );
         }
@@ -267,7 +267,7 @@
                       section: block.options.section,
                   });
         if (!chart) {
-            wrap.replaceWith(el("p", "hint", "Aucune donnée à dessiner pour cette période."));
+            wrap.replaceWith(el("p", "hint", window.t("Aucune donnée à dessiner pour cette période.")));
         } else {
             state.charts.set(block.id, chart);
         }
@@ -315,7 +315,7 @@
         const expanded = card.classList.contains("is-expanded");
         const overflows = Boolean(scroll) && scroll.scrollHeight > scroll.clientHeight + 1;
         button.hidden = !scroll || (!expanded && !overflows);
-        const label = expanded ? "Réduire le tableau" : "Afficher tout le tableau";
+        const label = expanded ? window.t("Réduire le tableau") : window.t("Afficher tout le tableau");
         button.title = label;
         button.setAttribute("aria-label", label);
         button.setAttribute("aria-expanded", String(expanded));
@@ -358,13 +358,13 @@
      */
     function renderMeta(meta, block, display, data) {
         const currencies = window.ui.currencyNote(data);
-        const dates = `Du ${window.ui.date(data.start)} au ${window.ui.date(data.end)}${currencies ? `. ${currencies}` : ""}`;
+        const dates = window.t("Du {start} au {end}", { start: window.ui.date(data.start), end: window.ui.date(data.end) }) + (currencies ? `. ${currencies}` : "");
         if (!block.options.show_period_total || !PERIOD_TOTAL_DISPLAYS.includes(display)) {
             meta.textContent = dates;
             return;
         }
         const total = data.grand_total ?? 0;
-        const line = el("span", "dash-period-total", `Solde de la période ${total > 0 ? "+" : ""}${window.ui.money(total, data.currency)}`);
+        const line = el("span", "dash-period-total", window.t("Solde de la période {amount}", { amount: `${total > 0 ? "+" : ""}${window.ui.money(total, data.currency)}` }));
         line.classList.toggle("negative", total < 0);
         meta.replaceChildren(el("span", null, dates), line);
     }
@@ -379,17 +379,17 @@
         const notes = [];
         if (result.omitted.length > 0) {
             const items = result.omitted.map((item) => `${item.label} ${window.ui.money(item.amount, result.currency)}`);
-            notes.push({ text: `Non représenté (montant de signe contraire) : ${items.join(", ")}.`, amounts: true });
+            notes.push({ text: window.t("Non représenté (montant de signe contraire) : {list}.", { list: items.join(", ") }), amounts: true });
         }
         if (result.direction === "flow" && result.savings_mode === "remainder") {
             notes.push({
-                text: "Épargne non détaillée : aucun compte n'a une disponibilité d'épargne, ou l'état filtre par catégorie, texte ou montant.",
+                text: window.t("Épargne non détaillée : aucun compte n'a une disponibilité d'épargne, ou l'état filtre par catégorie, texte ou montant."),
                 amounts: false,
             });
         }
         if (result.direction === "flow" && result.unspecified_accounts.length > 0) {
             const names = result.unspecified_accounts.map((account) => account.name);
-            notes.push({ text: `Comptes sans disponibilité renseignée (onglet Comptes) : ${names.join(", ")}.`, amounts: false });
+            notes.push({ text: window.t("Comptes sans disponibilité renseignée (onglet Comptes) : {list}.", { list: names.join(", ") }), amounts: false });
         }
         return notes;
     }
@@ -401,34 +401,34 @@
     /** Fill the edit tools of a card for the current state of its block. */
     function buildTools(block, tools) {
         const nodes = [];
-        const before = window.ui.iconButton("chevron-left", "Déplacer avant", "small");
+        const before = window.ui.iconButton("chevron-left", window.t("Déplacer avant"), "small");
         before.dataset.move = "-1";
         before.addEventListener("click", () => moveBlock(block, -1));
-        const after = window.ui.iconButton("chevron-right", "Déplacer après", "small");
+        const after = window.ui.iconButton("chevron-right", window.t("Déplacer après"), "small");
         after.dataset.move = "1";
         after.addEventListener("click", () => moveBlock(block, 1));
         nodes.push(before, after);
         nodes.push(
-            select("Largeur", Object.entries(WIDTH_LABELS), block.width, (width) => patchBlock(block, { width }, false))
+            select(window.t("Largeur"), Object.entries(WIDTH_LABELS), block.width, (width) => patchBlock(block, { width }, false))
         );
         if (block.kind === "report" && block.report) {
             const displays = block.compatible_displays.map((key) => [key, window.charts.DISPLAY_LABELS[key]]);
             if (!block.compatible_displays.includes(block.display)) {
                 displays.unshift([block.display, `${window.charts.DISPLAY_LABELS[block.display] || block.display} (incompatible)`]);
             }
-            nodes.push(select("Affichage", displays, block.display, (display) => patchBlock(block, { display }, true)));
+            nodes.push(select(window.t("Affichage"), displays, block.display, (display) => patchBlock(block, { display }, true)));
             const display = effectiveDisplay(block);
             if (display === "sankey") {
                 const directions = block.sankey_directions.map((key) => [key, window.charts.SANKEY_DIRECTION_LABELS[key]]);
                 nodes.push(
-                    select("Sens du Sankey", directions, block.options.direction, (direction) =>
+                    select(window.t("Sens du Sankey"), directions, block.options.direction, (direction) =>
                         patchBlock(block, { options: { direction } }, true)
                     ),
                     select(
-                        "Profondeur",
+                        window.t("Profondeur"),
                         [
-                            ["1", "Catégories"],
-                            ["2", "Avec sous-catégories"],
+                            ["1", window.t("Catégories")],
+                            ["2", window.t("Avec sous-catégories")],
                         ],
                         block.options.depth,
                         (depth) => patchBlock(block, { options: { depth: Number(depth) } }, true)
@@ -436,35 +436,35 @@
                 );
             } else if (SECTION_DISPLAYS.includes(display) && block.report.config.direction === "all") {
                 const sections = [
-                    ["expense", "Dépenses"],
-                    ["income", "Revenus"],
+                    ["expense", window.t("Dépenses")],
+                    ["income", window.t("Revenus")],
                 ];
                 if (display === "kpi") {
-                    sections.push(["balance", "Solde"]);
+                    sections.push(["balance", window.t("Solde")]);
                 }
                 if (window.charts.BOTH_DISPLAYS.includes(display)) {
-                    sections.push(["both", "Dépenses et revenus"]);
+                    sections.push(["both", window.t("Dépenses et revenus")]);
                 }
                 nodes.push(
-                    select("Partie de l'état", sections, block.options.section, (section) =>
+                    select(window.t("Partie de l'état"), sections, block.options.section, (section) =>
                         patchBlock(block, { options: { section } }, true)
                     )
                 );
             }
             if (PERIOD_TOTAL_DISPLAYS.includes(display)) {
                 const label = el("label", "check dash-period-check");
-                label.title = "Affiche le solde de toute la période sous les dates";
+                label.title = window.t("Affiche le solde de toute la période sous les dates");
                 const box = document.createElement("input");
                 box.type = "checkbox";
                 box.checked = Boolean(block.options.show_period_total);
                 box.addEventListener("change", () =>
                     patchBlock(block, { options: { show_period_total: box.checked } }, true)
                 );
-                label.append(box, " Solde de la période");
+                label.append(box, ` ${window.t("Solde de la période")}`);
                 nodes.push(label);
             }
         }
-        const remove = window.ui.iconButton("trash-2", "Retirer ce bloc", "small");
+        const remove = window.ui.iconButton("trash-2", window.t("Retirer ce bloc"), "small");
         remove.addEventListener("click", () => removeBlock(block));
         nodes.push(remove);
         tools.replaceChildren(...nodes);
@@ -484,7 +484,7 @@
         if (block.kind === "report" && block.report) {
             const link = el("button", "dash-title-link", block.label);
             link.type = "button";
-            link.title = "Ouvrir cet état dans l'onglet États";
+            link.title = window.t("Ouvrir cet état dans l'onglet États");
             // A visible sign that the title opens the report (I-134: nothing showed it before).
             const icon = window.ui.icon("external-link");
             icon.classList.add("dash-title-icon");
@@ -500,7 +500,7 @@
         }
         head.appendChild(title);
         head.appendChild(el("span", "hint dash-meta", BUILTIN_HINTS[block.builtin_key] || ""));
-        const expand = window.ui.iconButton("chevrons-up-down", "Afficher tout le tableau", "dash-expand");
+        const expand = window.ui.iconButton("chevrons-up-down", window.t("Afficher tout le tableau"), "dash-expand");
         expand.hidden = true;
         expand.addEventListener("click", () => toggleExpanded(block));
         head.appendChild(expand);
@@ -536,7 +536,7 @@
         state.sizeWatcher?.disconnect();
         if (state.blocks.length === 0) {
             container.replaceChildren(
-                el("p", "hint dash-empty", "Le tableau de bord est vide. Utilisez Personnaliser, puis Ajouter un bloc.")
+                el("p", "hint dash-empty", window.t("Le tableau de bord est vide. Utilisez Personnaliser, puis Ajouter un bloc."))
             );
             return;
         }
@@ -570,7 +570,7 @@
                 return;
             }
             state.loading = false;
-            window.ui.loadError(container, "Le tableau de bord n'a pas pu être chargé", error, loadDashboard);
+            window.ui.loadError(container, window.t("Le tableau de bord n'a pas pu être chargé"), error, loadDashboard);
             return;
         }
         if (generation !== state.generation) {
@@ -646,10 +646,10 @@
         const shared = state.blocks.some((item) => item.id !== block.id && item.saved_report_id === block.saved_report_id);
         if (block.kind === "report" && block.report && !shared) {
             deleteReport = await window.ui.confirm({
-                title: `Supprimer aussi l'état "${block.report.name}" ?`,
-                message: "Le bloc est retiré dans les deux cas. Garder l'état le laisse disponible dans l'onglet États.",
-                confirmLabel: "Supprimer l'état",
-                cancelLabel: "Garder l'état",
+                title: window.t("Supprimer aussi l'état \"{name}\" ?", { name: block.report.name }),
+                message: window.t("Le bloc est retiré dans les deux cas. Garder l'état le laisse disponible dans l'onglet États."),
+                confirmLabel: window.t("Supprimer l'état"),
+                cancelLabel: window.t("Garder l'état"),
                 danger: true,
             });
         }
@@ -674,7 +674,7 @@
         } else {
             syncRanks();
         }
-        window.showToast(deleteReport ? "Bloc retiré, état supprimé" : "Bloc retiré");
+        window.showToast(deleteReport ? window.t("Bloc retiré, état supprimé") : window.t("Bloc retiré"));
     }
 
     /** Switch the edit mode on or off. */
@@ -682,7 +682,7 @@
         state.editing = editing;
         grid().classList.toggle("editing", editing);
         const toggle = document.getElementById("dashboard-edit-toggle");
-        toggle.textContent = editing ? "Terminer" : "Personnaliser";
+        toggle.textContent = editing ? window.t("Terminer") : window.t("Personnaliser");
         toggle.classList.toggle("primary", editing);
         document.getElementById("dashboard-add").hidden = !editing;
     }
@@ -797,7 +797,7 @@
             } else {
                 const name = field("dashboard-add-name").value.trim();
                 if (!name) {
-                    window.showToast("Donnez un nom à l'état", true);
+                    window.showToast(window.t("Donnez un nom à l'état"), true);
                     field("dashboard-add-name").focus();
                     return;
                 }
@@ -824,7 +824,7 @@
             fillBlock(block);
         }
         state.cards.get(block.id).scrollIntoView({ block: "nearest", behavior: "smooth" });
-        window.showToast("Bloc ajouté");
+        window.showToast(window.t("Bloc ajouté"));
     }
 
     function initDashboard() {

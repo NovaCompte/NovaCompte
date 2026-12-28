@@ -6,11 +6,11 @@
 let accountsById = {};
 
 const AVAILABILITY_LABELS = {
-    daily: "Compte courant",
-    immediate: "Épargne disponible",
-    locked: "Épargne bloquée",
-    invested: "Investissements",
-    debt: "Dettes",
+    daily: window.t("Compte courant"),
+    immediate: window.t("Épargne disponible"),
+    locked: window.t("Épargne bloquée"),
+    invested: window.t("Investissements"),
+    debt: window.t("Dettes"),
 };
 
 /**
@@ -19,17 +19,17 @@ const AVAILABILITY_LABELS = {
  * checks it). The availability stays editable in the form for a special case.
  */
 const ACCOUNT_TYPES = {
-    courant: { label: "Courant", availability: "daily" },
-    carte: { label: "Carte", availability: "daily" },
-    especes: { label: "Espèces", availability: "daily" },
-    epargne: { label: "Livret / épargne disponible", availability: "immediate" },
-    epargne_bloquee: { label: "Épargne bloquée (PEL, CEL, CAT)", availability: "locked" },
-    assurance_vie: { label: "Assurance vie", availability: "invested" },
+    courant: { label: window.t("Courant"), availability: "daily" },
+    carte: { label: window.t("Carte"), availability: "daily" },
+    especes: { label: window.t("Espèces"), availability: "daily" },
+    epargne: { label: window.t("Livret / épargne disponible"), availability: "immediate" },
+    epargne_bloquee: { label: window.t("Épargne bloquée (PEL, CEL, CAT)"), availability: "locked" },
+    assurance_vie: { label: window.t("Assurance vie"), availability: "invested" },
     pea: { label: "PEA", availability: "invested" },
-    per: { label: "PER (retraite)", availability: "locked" },
-    pee: { label: "PEE / épargne salariale", availability: "locked" },
-    titres: { label: "Compte titres", availability: "invested" },
-    credit: { label: "Crédit", availability: "debt" },
+    per: { label: window.t("PER (retraite)"), availability: "locked" },
+    pee: { label: window.t("PEE / épargne salariale"), availability: "locked" },
+    titres: { label: window.t("Compte titres"), availability: "invested" },
+    credit: { label: window.t("Crédit"), availability: "debt" },
 };
 
 /** Labels of the account types, also read by the "Types de compte" filter of the Etats tab. */
@@ -71,7 +71,7 @@ function applyTypeAvailability(form) {
  * @returns {string}
  */
 function availabilityLabel(value) {
-    return AVAILABILITY_LABELS[value] ?? "Non renseigné";
+    return AVAILABILITY_LABELS[value] ?? window.t("Non renseigné");
 }
 let editingAccount = null;
 /** Person being edited in the person form, or null in add mode. */
@@ -112,12 +112,12 @@ function buildUncategorizedCounter(account, count) {
     const button = accountsEl(
         "button",
         "pill warn account-uncategorized" + (excluded ? " is-excluded" : ""),
-        `${count} à classer`
+        window.t("{count} à classer", { count })
     );
     button.type = "button";
     button.title =
-        `${count} transaction${count > 1 ? "s" : ""} non catégorisée${count > 1 ? "s" : ""} : cliquer pour les afficher` +
-        (excluded ? (account.is_closed ? " (compte clos, hors total)" : " (compte exclu du total)") : "");
+        window.tn(count, "{count} transaction non catégorisée : cliquer pour les afficher", "{count} transactions non catégorisées : cliquer pour les afficher") +
+        (excluded ? ` ${account.is_closed ? window.t("(compte clos, hors total)") : window.t("(compte exclu du total)")}` : "");
     button.addEventListener("click", () => window.selectTransactionsAccount(account.id, { uncategorizedOnly: true }));
     return button;
 }
@@ -139,33 +139,33 @@ function buildAccountRow(account, balance, uncategorizedCount, personName = "", 
 
     const nameButton = accountsEl("button", "account-name-link", account.name + (account.is_closed ? " (clos)" : ""));
     nameButton.type = "button";
-    nameButton.title = "Voir les transactions de ce compte";
+    nameButton.title = window.t("Voir les transactions de ce compte");
     nameButton.addEventListener("click", () => window.selectTransactionsAccount(account.id));
 
     const meta = accountsEl("span", "account-meta");
     meta.appendChild(accountsEl("span", "account-type", ACCOUNT_TYPE_LABELS[account.type] ?? account.type));
     const availability = accountsEl("span", "account-availability", availabilityLabel(account.availability));
-    availability.title = "Disponibilité";
+    availability.title = window.t("Disponibilité");
     meta.appendChild(availability);
     if (account.institution) {
         meta.appendChild(accountsEl("span", "account-institution", account.institution));
     }
     if (account.exclude_from_uncategorized) {
-        const excluded = accountsEl("span", "account-excluded", "Hors total non catégorisées");
-        excluded.title = "Ses opérations non catégorisées ne comptent pas dans le total du tableau de bord";
+        const excluded = accountsEl("span", "account-excluded", window.t("Hors total non catégorisées"));
+        excluded.title = window.t("Ses opérations non catégorisées ne comptent pas dans le total du tableau de bord");
         meta.appendChild(excluded);
     }
     if (account.tracked_separately) {
         // Same pill style as the exclusion mention: both say "this account is set apart".
-        const tracked = accountsEl("span", "account-excluded", "Suivi à part");
-        tracked.title = "Compte suivi sans être à vous (compte commun, compte d'un enfant) : hors patrimoine, hors virements probables et hors épargne disponible. Les états ne changent pas : choisissez les comptes dans leur filtre.";
+        const tracked = accountsEl("span", "account-excluded", window.t("Suivi à part"));
+        tracked.title = window.t("Compte suivi sans être à vous (compte commun, compte d'un enfant) : hors patrimoine, hors virements probables et hors épargne disponible. Les états ne changent pas : choisissez les comptes dans leur filtre.");
         meta.appendChild(tracked);
     }
 
     if (account.has_portfolio) {
-        const portfolio = accountsEl("button", "account-name-link account-portfolio-link", "Voir les titres");
+        const portfolio = accountsEl("button", "account-name-link account-portfolio-link", window.t("Voir les titres"));
         portfolio.type = "button";
-        portfolio.title = "Voir les titres de ce compte dans Placements";
+        portfolio.title = window.t("Voir les titres de ce compte dans Placements");
         portfolio.addEventListener("click", () => window.openPlacementsAccount(account.id));
         meta.appendChild(portfolio);
     }
@@ -175,15 +175,15 @@ function buildAccountRow(account, balance, uncategorizedCount, personName = "", 
 
     const actions = accountsEl("span", "row-actions");
     const starLabel = account.is_favorite
-        ? `Retirer ${account.name} des favoris`
-        : `Mettre ${account.name} en favori (en tête des listes)`;
+        ? window.t("Retirer {name} des favoris", { name: account.name })
+        : window.t("Mettre {name} en favori (en tête des listes)", { name: account.name });
     const starButton = window.ui.iconButton("star", starLabel, "favorite-btn" + (account.is_favorite ? " is-favorite" : ""));
     starButton.setAttribute("aria-pressed", String(Boolean(account.is_favorite)));
     starButton.addEventListener("click", () => toggleFavorite(account));
     actions.appendChild(starButton);
-    const editButton = window.ui.iconButton("pencil", `Modifier le compte ${account.name}`);
+    const editButton = window.ui.iconButton("pencil", window.t("Modifier le compte {name}", { name: account.name }));
     editButton.addEventListener("click", () => startEditAccount(account));
-    const deleteButton = window.ui.iconButton("trash-2", `Supprimer le compte ${account.name}`, "danger");
+    const deleteButton = window.ui.iconButton("trash-2", window.t("Supprimer le compte {name}", { name: account.name }), "danger");
     deleteButton.addEventListener("click", () => deleteAccountWithConfirmation(account));
     actions.append(editButton, deleteButton);
 
@@ -256,9 +256,9 @@ function buildAccountColumns(sortMode) {
     const row = accountsEl("div", "account-item account-row account-columns-row");
     /** [label, ascending mode, descending mode, mode of the first click] */
     const columns = {
-        name: ["Compte", "name", "name-desc", "name"],
-        type: ["Type", "type", "type-desc", "type"],
-        balance: ["Solde", "amount-asc", "amount-desc", "amount-desc"],
+        name: [window.t("Compte"), "name", "name-desc", "name"],
+        type: [window.t("Type"), "type", "type-desc", "type"],
+        balance: [window.t("Solde"), "amount-asc", "amount-desc", "amount-desc"],
     };
     const cells = {};
     for (const [key, [label, asc, desc, first]] of Object.entries(columns)) {
@@ -266,7 +266,9 @@ function buildAccountColumns(sortMode) {
         button.type = "button";
         const order = sortMode === asc ? "asc" : sortMode === desc ? "desc" : "";
         button.dataset.order = order;
-        button.title = `Trier par ${label.toLowerCase()}` + (order ? " (cliquer pour inverser)" : "");
+        button.title = order
+            ? window.t("Trier par {column} (cliquer pour inverser)", { column: label.toLowerCase() })
+            : window.t("Trier par {column}", { column: label.toLowerCase() });
         button.setAttribute("aria-label", button.title);
         button.addEventListener("click", () => {
             const select = document.getElementById("accounts-sort");
@@ -289,9 +291,9 @@ function buildAccountColumns(sortMode) {
         spacer.appendChild(ghost);
     }
     row.setAttribute("role", "row");
-    const freshnessHead = accountsEl("span", "account-column account-column-freshness", "Dernière opération");
+    const freshnessHead = accountsEl("span", "account-column account-column-freshness", window.t("Dernière opération"));
     freshnessHead.setAttribute("role", "columnheader");
-    freshnessHead.title = "Âge de la dernière opération du compte. En couleur pour les comptes alimentés par import : vert jusqu'à 7 jours, orange jusqu'à 30, rouge au-delà.";
+    freshnessHead.title = window.t("Âge de la dernière opération du compte. En couleur pour les comptes alimentés par import : vert jusqu'à 7 jours, orange jusqu'à 30, rouge au-delà.");
     row.append(cells.name, cells.type, accountsEl("span", "account-uncategorized"), freshnessHead, cells.balance, spacer);
     header.appendChild(row);
     return header;
@@ -304,9 +306,9 @@ function buildAccountColumns(sortMode) {
  */
 async function deleteAccountWithConfirmation(account) {
     const confirmed = await window.ui.confirm({
-        title: `Supprimer le compte "${account.name}" ?`,
-        message: 'Cette action est définitive. Pour garder l\'historique, cochez plutôt "Compte clôturé".',
-        confirmLabel: "Supprimer",
+        title: window.t("Supprimer le compte \"{name}\" ?", { name: account.name }),
+        message: window.t('Cette action est définitive. Pour garder l\'historique, cochez plutôt "Compte clôturé".'),
+        confirmLabel: window.t("Supprimer"),
         danger: true,
     });
     if (!confirmed) {
@@ -314,7 +316,7 @@ async function deleteAccountWithConfirmation(account) {
     }
     try {
         await window.api.deleteAccount(account.id);
-        window.showToast("Compte supprimé");
+        window.showToast(window.t("Compte supprimé"));
         await renderComptesTab();
     } catch (error) {
         window.showToast(error.message, true);
@@ -331,7 +333,7 @@ function fillPersonSelect(persons) {
         return;
     }
     const selected = personSelect.value;
-    const none = accountsEl("option", null, "(sans propriétaire)");
+    const none = accountsEl("option", null, window.t("(sans propriétaire)"));
     none.value = "";
     personSelect.replaceChildren(none);
     for (const person of persons) {
@@ -393,7 +395,7 @@ async function renderComptesTab() {
             window.api.listAccountFreshness(),
         ]);
     } catch (error) {
-        window.ui.loadError(container, "Les comptes n'ont pas pu être chargés", error, () => {
+        window.ui.loadError(container, window.t("Les comptes n'ont pas pu être chargés"), error, () => {
             container.setAttribute("aria-busy", "true");
             renderComptesTab();
         });
@@ -425,11 +427,11 @@ async function renderComptesTab() {
     renderPersonAccountChoices();
     if (accounts.length === 0) {
         const empty = accountsEl("div", "card empty");
-        empty.appendChild(accountsEl("strong", null, "Aucun compte."));
+        empty.appendChild(accountsEl("strong", null, window.t("Aucun compte.")));
         empty.append(
             allAccounts.length > 0
-                ? 'Tous les comptes sont clôturés : cochez "Afficher les comptes clôturés" pour les voir.'
-                : "Créez votre premier compte avec Ajouter un compte."
+                ? window.t('Tous les comptes sont clôturés : cochez "Afficher les comptes clôturés" pour les voir.')
+                : window.t("Créez votre premier compte avec Ajouter un compte.")
         );
         container.appendChild(empty);
         return;
@@ -442,12 +444,12 @@ async function renderComptesTab() {
         }
     }
     for (const [personKey, groupAccounts] of groups) {
-        const personName = personKey === "none" ? "Sans propriétaire" : personsById[personKey]?.name ?? "?";
+        const personName = personKey === "none" ? window.t("Sans propriétaire") : personsById[personKey]?.name ?? "?";
         const groupEl = accountsEl("section", "person-group card flush");
         const head = accountsEl("header", "list-group-head");
         head.appendChild(accountsEl("h2", null, personName));
         if (personKey !== "none" && personsById[personKey]) {
-            const editButton = window.ui.iconButton("pencil", `Modifier ${personName}`, "person-edit");
+            const editButton = window.ui.iconButton("pencil", window.t("Modifier {personName}", { personName }), "person-edit");
             editButton.addEventListener("click", () => startEditPerson(personsById[personKey]));
             head.appendChild(editButton);
         }
@@ -456,7 +458,7 @@ async function renderComptesTab() {
 
         const list = accountsEl("ul", "account-list");
         if (groupAccounts.length === 0) {
-            list.appendChild(accountsEl("li", "account-empty", "Aucun compte. Le crayon permet de lui rattacher des comptes."));
+            list.appendChild(accountsEl("li", "account-empty", window.t("Aucun compte. Le crayon permet de lui rattacher des comptes.")));
         }
         for (const account of sortAccounts(groupAccounts, balanceByAccountId, sortMode)) {
             list.appendChild(
@@ -491,7 +493,7 @@ function applyAccountsFilter() {
  * availability "debt") is created with its loan in the Credits tab. Editing one from the
  * Comptes tab still has to send them back, so they are added as temporary options.
  */
-const ACCOUNT_FORM_TEMP_OPTIONS = { type: { credit: "Crédit" }, availability: { debt: "Dettes" } };
+const ACCOUNT_FORM_TEMP_OPTIONS = { type: { credit: window.t("Crédit") }, availability: { debt: window.t("Dettes") } };
 
 /**
  * Remove the temporary options (data-temp) added by setAccountFormSelect, so the form of a new
@@ -556,7 +558,7 @@ function startEditAccount(account) {
     form.elements.exclude_from_uncategorized.checked = account.exclude_from_uncategorized;
     form.elements.tracked_separately.checked = account.tracked_separately;
     form.elements.has_portfolio.checked = Boolean(account.has_portfolio);
-    if (submitButton) submitButton.textContent = "Enregistrer";
+    if (submitButton) submitButton.textContent = window.t("Enregistrer");
     if (cancelButton) cancelButton.style.display = "";
     details.scrollIntoView({ block: "nearest" });
     form.elements.name.focus({ preventScroll: true });
@@ -587,7 +589,7 @@ function renderPersonAccountChoices() {
         container.appendChild(label);
     }
     if (choices.length === 0) {
-        container.appendChild(accountsEl("p", "hint", "Aucun compte sans propriétaire."));
+        container.appendChild(accountsEl("p", "hint", window.t("Aucun compte sans propriétaire.")));
     }
 }
 
@@ -605,7 +607,7 @@ function startEditPerson(person) {
     form.elements.id.value = person.id;
     form.elements.name.value = person.name;
     form.elements.color.value = person.color || "#4753d9";
-    document.getElementById("person-form-submit").textContent = "Enregistrer";
+    document.getElementById("person-form-submit").textContent = window.t("Enregistrer");
     document.getElementById("person-form-cancel").style.display = "";
     renderPersonAccountChoices();
     details.open = true;
@@ -624,7 +626,7 @@ function resetPersonForm() {
     form.reset();
     form.elements.id.value = "";
     editingPerson = null;
-    document.getElementById("person-form-submit").textContent = "Ajouter";
+    document.getElementById("person-form-submit").textContent = window.t("Ajouter");
     document.getElementById("person-form-cancel").style.display = "none";
     renderPersonAccountChoices();
 }
@@ -669,7 +671,7 @@ function resetAccountForm() {
     form.elements.availability.disabled = false;
     form.elements.id.value = "";
     editingAccount = null;
-    if (submitButton) submitButton.textContent = "Ajouter";
+    if (submitButton) submitButton.textContent = window.t("Ajouter");
     if (cancelButton) cancelButton.style.display = "none";
 }
 
@@ -748,8 +750,8 @@ function initAccountsTab() {
                     ? await window.api.updatePerson(editingPerson.id, body)
                     : await window.api.createPerson(body);
                 const changed = await savePersonAccounts(person.id);
-                const verb = editingPerson ? "mise à jour" : "ajoutée";
-                window.showToast(changed > 0 ? `Personne ${verb}, ${changed} compte(s) modifié(s)` : `Personne ${verb}`);
+                const verb = editingPerson ? window.t("mise à jour") : window.t("ajoutée");
+                window.showToast(changed > 0 ? window.t("Personne {verb}, {changed} compte(s) modifié(s)", { verb, changed }) : window.t("Personne {verb}", { verb }));
                 if (editingPerson) {
                     window.ui.closePanel("person-form-details");
                 }
@@ -815,11 +817,11 @@ function initAccountsTab() {
             try {
                 if (id) {
                     await window.api.updateAccount(Number(id), payload);
-                    window.showToast("Compte mis à jour");
+                    window.showToast(window.t("Compte mis à jour"));
                     window.ui.closePanel("account-form-details");
                 } else {
                     await window.api.createAccount(payload);
-                    window.showToast("Compte ajouté");
+                    window.showToast(window.t("Compte ajouté"));
                 }
                 resetAccountForm();
                 await renderComptesTab();
