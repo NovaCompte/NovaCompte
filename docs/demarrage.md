@@ -43,9 +43,11 @@ Le dossier proposé pour vos données est `NovaCompte` dans votre dossier person
 
 ## Installer sur un serveur (Docker)
 
-Le même code se livre en image Docker, pour un service permanent derrière un reverse proxy HTTPS (`Dockerfile`, exemple dans `packaging/docker/`). Voir la section « Installer NovaCompte sur un serveur » du [guide utilisateur](guide-utilisateur.md) et le chapitre « Mode serveur » de la [documentation développeur](developpeur.md).
+Le même code se livre en image Docker, publiée à chaque version sous le nom `ghcr.io/novacompte/novacompte`, pour les processeurs Intel, AMD et ARM 64 bits. Le fichier `packaging/docker/compose.yaml` suffit : `docker compose up -d` télécharge et démarre NovaCompte. La marche à suivre est dans [docs/installation-web.md](installation-web.md).
 
-Pour l'installer chez soi sans le dépôt : `python packaging/build_web.py` construit le paquet `NovaCompte-Web-<version>.zip`, à dézipper sur une machine qui a Docker. La marche à suivre est dans [docs/installation-web.md](installation-web.md), livrée dans le paquet sous le nom `INSTALLATION.md`.
+Pour un service derrière un reverse proxy HTTPS, voir la section « Installer NovaCompte sur un serveur » du [guide utilisateur](guide-utilisateur.md) et le chapitre « Mode serveur » de la [documentation développeur](developpeur.md).
+
+Pour qui préfère construire le programme chez soi, `python packaging/build_web.py` prépare le paquet `NovaCompte-Web-<version>.zip`, avec la même marche à suivre sous le nom `INSTALLATION.md`.
 
 ## Lancer depuis le code source
 

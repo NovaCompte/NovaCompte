@@ -48,17 +48,28 @@ def test_dockerignore_lists_private_folders():
 
 
 def test_compose_example():
-    """The compose example restarts by itself, mounts ./data and holds no secret."""
+    """The compose file works alone: published image, restarts by itself, no secret."""
     text = _read("packaging/docker/compose.yaml")
     assert "unless-stopped" in text
-    assert "newmoney:${NEWMONEY_VERSION}" in text
-    assert "./data:/data" in text
+    assert "image: ghcr.io/novacompte/novacompte:${NEWMONEY_VERSION:-latest}" in text
+    assert "build:" not in text and "env_file" not in text
+    assert "${NEWMONEY_PORT:-8000}:8000" in text
     assert not re.search(r"(?i)password|token|secret", text)
 
 
-def test_env_example_has_no_secret():
-    """The .env example names the three variables and holds no secret."""
+def test_compose_example_takes_over_the_data_of_the_web_package():
+    """Same project, service and volume names as the web package: its users change files and keep their accounts."""
+    files = [_read("packaging/docker/compose.yaml"), _read("packaging/web/compose.yaml")]
+    for text in files:
+        assert re.search(r"(?m)^name: newmoney$", text)
+        assert re.search(r"(?m)^  newmoney:$", text)
+        assert "newmoney-data:/data" in text and "name: newmoney-data" in text
+
+
+def test_env_example_is_optional_and_has_no_secret():
+    """Every setting of the .env example is commented out, and it holds no secret."""
     text = _read("packaging/docker/.env.example")
-    for key in ("NEWMONEY_VERSION", "NEWMONEY_ALLOWED_HOSTS", "NEWMONEY_TRUSTED_PROXIES"):
-        assert key in text
+    for key in ("NEWMONEY_VERSION", "NEWMONEY_PORT", "NEWMONEY_ALLOWED_HOSTS", "NEWMONEY_TRUSTED_PROXIES"):
+        assert f"#{key}=" in text
+    assert all(line.startswith("#") or not line.strip() for line in text.splitlines())
     assert not re.search(r"(?i)password|token|secret", text)

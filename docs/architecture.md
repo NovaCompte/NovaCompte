@@ -371,7 +371,7 @@ La lecture refuse un zip sans manifeste, sans base ou sans fichier de clés, ave
 
 ## Mode serveur
 
-Depuis la 3.0.0, le même code se livre aussi en **image Docker** (`Dockerfile` à la racine, `packaging/docker/compose.yaml` et `.env.example` d'exemple), pour un service permanent derrière un reverse proxy (Nginx Proxy Manager sur le homelab), consulté depuis plusieurs appareils. L'exe n'est pas touché : tout ce qui suit est inactif sans `NEWMONEY_MODE=server`.
+Depuis la 3.0.0, le même code se livre aussi en **image Docker** (`Dockerfile` à la racine, publiée sur `ghcr.io/novacompte/novacompte` à chaque version, `packaging/docker/compose.yaml` et `.env.example` pour l'installer), pour un service permanent derrière un reverse proxy (Nginx Proxy Manager sur le homelab), consulté depuis plusieurs appareils. L'exe n'est pas touché : tout ce qui suit est inactif sans `NEWMONEY_MODE=server`.
 
 ```mermaid
 flowchart LR
@@ -421,6 +421,8 @@ Au démarrage dans l'état `setup` seulement, `backend/security/setup_token.py` 
 ### Image
 
 `Dockerfile` : `python:3.13.17-slim-bookworm` (la version du Python embarqué de l'exe, `$PythonVersion` de `packaging/build.ps1`), dépendances de `requirements.txt` aux versions de `constraints.txt` sauf `pytest`, `playwright`, `pystray` et `pillow` (la roue `sqlcipher3` pour Linux est livrée prête, sans étape de compilation), liste blanche de fichiers du programme (sans `launcher/`), utilisateur non root (uid 1000), volume `/data`, `HEALTHCHECK` sur `GET /health`, un seul processus uvicorn sur `0.0.0.0:8000`. Une première étape `money` (`eclipse-temurin:21.0.13_9-jdk-noble`) prépare le Java de la reprise Money comme `Add-MoneyRuntime` de l'exe : elle télécharge Jackcess, Jackcess-Encrypt et Bouncy Castle sur Maven Central (empreintes SHA-256 contrôlées par `sha256sum -c` avant tout usage), compile `tools/mny/MnyExtract.java`, réduit le JDK par `jlink` ; l'image finale en reprend `/app/money/jre`, `/app/money/lib`, `/app/money/MnyExtract.jar` et `/app/licenses/`, la disposition que lit `mny_extract.find_runtime`. L'image n'a pas encore été construite ni essayée.
+
+Chaque repère `vX.Y.Z` publie l'image pour `linux/amd64` et `linux/arm64` (`.github/workflows/image.yml`) ; voir [Publier l'image](developpeur.md#publier-l-image).
 
 Le **paquet web** (`packaging/build_web.py`, `NovaCompte-Web-<version>.zip`) livre ce même `Dockerfile` et ses fichiers à quelqu'un qui n'a pas le dépôt, avec un `compose.yaml` qui construit l'image sur place (modèles dans `packaging/web/`) et la procédure `docs/installation-web.md` ; voir la [documentation développeur](developpeur.md#paquet-web-a-donner).
 

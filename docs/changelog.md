@@ -12,6 +12,10 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 
 ## [3.4.0] - en cours
 
+### Nouveautés
+
+- **Installation Docker plus simple** : NovaCompte se télécharge prêt à l'emploi depuis `ghcr.io/novacompte/novacompte`, pour les processeurs Intel, AMD et ARM 64 bits. Un seul fichier, `compose.yaml`, suffit à l'installer ; `docker compose pull` puis `docker compose up -d` le met à jour, ou le bouton de Portainer ou d'un NAS. Le paquet `NovaCompte-Web` reste disponible, et ses utilisateurs changent de façon sans perdre leurs données.
+
 ## [3.3.0] - 2026-12-27
 
 Le patrimoine se suit jour par jour, avec les filtres du tableau croisé, et NovaCompte arrive sur Mac en bêta. La base ne change pas.

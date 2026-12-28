@@ -1,0 +1,82 @@
+# Publishes the Docker image on ghcr.io, the registry of GitHub, for each version tag (v3.4.0, v3.4.0-beta.1).
+# Each processor gets its image built and tried on a real machine of its kind; nothing is public if one fails.
+# By hand (Actions, Image Docker, Run workflow): with a tag, publishes that version; without, only builds and tries.
+# Only actions made by GitHub, and the Docker already on the machine: nobody else sees the publishing token.
+name: Image Docker
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to publish, such as v3.4.0 (empty: build and try only)"
+        default: ""
+
+permissions:
+  contents: read
+
+# One publication at a time: two of them would fight over the "latest" tag.
+concurrency:
+  group: image-docker
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/novacompte/novacompte
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+
+jobs:
+  image:
+    strategy:
+      matrix:
+        include:
+          - { processor: amd64, machine: ubuntu-24.04 }
+          - { processor: arm64, machine: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: Construire
+        run: |
+          if [ -n "$TAG" ]; then python3 packaging/build_image.py --tags "$TAG"; fi
+          python3 packaging/build_image.py --image "$IMAGE:essai" --ref "${TAG:-HEAD}"
+      - name: Essayer
+        run: python3 packaging/docker/check_image.py "$IMAGE:essai" "${TAG#v}"
+      - name: Envoyer
+        if: env.TAG != ''
+        env: { TOKEN: "${{ github.token }}", PROCESSOR: "${{ matrix.processor }}" }
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE:essai" "$IMAGE:${TAG#v}-$PROCESSOR"
+          docker push "$IMAGE:${TAG#v}-$PROCESSOR"
+
+  publier:
+    # One name for both processors: Docker then picks the right image by itself.
+    needs: image
+    if: github.event_name == 'push' || inputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: Publier
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          tags=$(python3 packaging/build_image.py --tags "$TAG")
+          for tag in $tags; do
+            docker buildx imagetools create --tag "$IMAGE:$tag" "$IMAGE:${TAG#v}-amd64" "$IMAGE:${TAG#v}-arm64"
+          done
+          docker logout ghcr.io
+      - name: Vérifier que tout le monde peut la télécharger
+        run: |
+          docker buildx imagetools inspect "$IMAGE:${TAG#v}" && exit 0
+          echo "::error::L'image est envoyée mais pas publique : page du paquet sur GitHub, Package settings, Change visibility, Public (une seule fois)"
+          exit 1

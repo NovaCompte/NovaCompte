@@ -128,12 +128,14 @@ Cette section s'adresse à qui veut NovaCompte en service permanent sur un serve
 
 ### Ce qu'il faut
 
-Pour une installation simple à la maison, sans reverse proxy, le paquet `NovaCompte-Web-<version>.zip` contient tout le nécessaire et sa procédure pas à pas, `INSTALLATION.md` : une seule commande construit et démarre NovaCompte, qui répond alors en HTTP sur le réseau local, et les données vont dans un volume Docker. Le reste de cette section décrit l'installation derrière un reverse proxy HTTPS.
+NovaCompte se télécharge prêt à l'emploi : un seul fichier, `compose.yaml`, suffit à Docker pour l'installer et le mettre à jour. La [procédure pas à pas](https://github.com/novacompte/novacompte/blob/main/docs/installation-web.md) couvre l'installation simple à la maison, sans reverse proxy : NovaCompte répond alors en HTTP sur le réseau local. Le reste de cette section décrit l'installation derrière un reverse proxy HTTPS.
 
-- Une machine qui fait tourner Docker, et l'image `newmoney:<version>` (voir `packaging/docker/compose.yaml` et son `.env.example`).
+- Une machine qui fait tourner Docker (processeur Intel, AMD ou ARM 64 bits), et le fichier [compose.yaml](https://github.com/novacompte/novacompte/blob/main/packaging/docker/compose.yaml) avec son `.env.example`.
 - Un reverse proxy en HTTPS devant NovaCompte (par exemple Nginx Proxy Manager), qui transmet les en-têtes `X-Forwarded-For` et `X-Forwarded-Proto`.
 - Dans le fichier `.env` : `NEWMONEY_ALLOWED_HOSTS` (le nom du site, par exemple `money.exemple.fr`) et `NEWMONEY_TRUSTED_PROXIES` (l'adresse exacte du reverse proxy, par exemple `192.168.1.10`, sans `/24`). Quand l'adresse du proxy est renseignée, il est seul à pouvoir parler à NovaCompte : tout accès direct est refusé, y compris depuis le réseau local.
-- Un dossier `data` à côté de `compose.yaml`, créé **avant** le premier démarrage et confié à l'utilisateur 1000 du conteneur : `mkdir -p data && chown 1000:1000 data`. Sinon Docker le crée au nom de root et NovaCompte ne peut pas y écrire.
+- Rien à préparer pour les données : elles vont dans le volume Docker `newmoney-data`. Si vous préférez un dossier de la machine (`./data:/data` dans `compose.yaml`), créez-le **avant** le premier démarrage et confiez-le à l'utilisateur 1000 du conteneur : `mkdir -p data && chown 1000:1000 data`. Sinon Docker le crée au nom de root et NovaCompte ne peut pas y écrire.
+
+Pour mettre à jour : faites un export complet, puis `docker compose pull` et `docker compose up -d`, ou le bouton équivalent de Portainer ou de votre NAS. NovaCompte est ensuite verrouillé jusqu'à ce que vous saisissiez le mot de passe.
 
 Un conteneur n'a qu'**un seul dossier de comptes** : celui du volume. La liste des dossiers, la carte "Dossiers de comptes" et le lien "Changer de dossier" n'existent pas en mode serveur, et les jetons de Claude restent dans la base. Pour deux dossiers séparés, lancez deux conteneurs avec chacun son volume (voir [Plusieurs dossiers de comptes](#plusieurs-dossiers-de-comptes)).
 

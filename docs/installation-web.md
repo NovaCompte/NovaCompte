@@ -4,14 +4,14 @@ Cette procédure installe NovaCompte comme un site, sur une machine de la maison
 
 Vos données restent chez vous : elles sont chiffrées par votre mot de passe et ne quittent pas la machine.
 
-## Contenu du paquet
+## Deux façons d'installer
 
-| Fichier | Rôle |
-| --- | --- |
-| `INSTALLATION.md` | Cette procédure. |
-| `compose.yaml` | La description du service pour Docker. Rien à y modifier. |
-| `.env.example` | Les réglages facultatifs (port, nom du site, reverse proxy). |
-| `app/` | Le programme et son `Dockerfile`. Rien à y modifier. |
+| Façon | Pour qui | Mise à jour |
+| --- | --- | --- |
+| **L'image prête à l'emploi** (conseillée) | Tout le monde. Un seul fichier à prendre, `compose.yaml` ; Docker télécharge NovaCompte déjà construit. | Deux commandes, ou le bouton de votre outil Docker. |
+| **Le paquet** `NovaCompte-Web-<version>.zip` | Qui préfère construire le programme sur sa machine, depuis les sources. Voir [Construire soi-même avec le paquet](#construire-soi-meme-avec-le-paquet). | Un nouveau paquet à chaque version. |
+
+Les deux donnent le même logiciel et rangent les données au même endroit : vous pouvez passer de l'une à l'autre.
 
 ## Ce qu'il faut
 
@@ -21,18 +21,20 @@ Vos données restent chez vous : elles sont chiffrées par votre mot de passe et
 docker compose version
 ```
 
-- Un accès à internet le jour de l'installation : Docker télécharge Python et les bibliothèques pour construire le programme, ainsi que Java et trois bibliothèques de lecture des fichiers Microsoft Money (image Eclipse Temurin et Maven Central, contrôlées par empreinte). Ensuite, NovaCompte fonctionne sans internet (seuls les cours de bourse en ligne en ont besoin).
-- Un processeur 64 bits, Intel ou AMD. Un processeur ARM 64 bits (Raspberry Pi 4 ou 5 avec un système 64 bits, Mac récent) est prévu mais n'a pas été essayé.
+- Un accès à internet le jour de l'installation, pour télécharger NovaCompte. Ensuite, il fonctionne sans internet (seuls les cours de bourse en ligne et la connexion bancaire en ont besoin).
+- Un processeur 64 bits : Intel, AMD, ou ARM 64 bits (Raspberry Pi 4 ou 5 avec un système 64 bits, certains NAS, Mac récent). Docker choisit la bonne image tout seul.
 
 ## Installer
 
-1. Dézippez le paquet à l'endroit où il restera, par exemple `C:\Docker\NovaCompte-Web-<version>` ou `/opt/NovaCompte-Web-<version>`.
-2. Ouvrez un terminal dans ce dossier (celui qui contient `compose.yaml`).
-3. Construisez et démarrez NovaCompte. La première fois, comptez quelques minutes :
+1. Créez un dossier pour NovaCompte, par exemple `C:\Docker\NovaCompte` ou `/opt/novacompte`.
+2. Enregistrez-y le fichier [compose.yaml](https://raw.githubusercontent.com/novacompte/novacompte/main/packaging/docker/compose.yaml), sous ce nom exact.
+3. Ouvrez un terminal dans ce dossier, puis téléchargez et démarrez NovaCompte :
 
 ```
-docker compose up -d --build
+docker compose up -d
 ```
+
+   Avec Portainer ou l'interface Docker d'un NAS, créez plutôt un projet (ou une pile, « stack ») nommé `newmoney` et collez-y le contenu de `compose.yaml`.
 
 4. Attendez que le service soit prêt : la colonne STATUS doit indiquer `healthy`.
 
@@ -71,7 +73,7 @@ Si un autre appareil n'obtient aucune réponse alors que `http://localhost:8000`
 
 Sans fichier `.env`, NovaCompte utilise le port 8000 et n'accepte que l'adresse IP. Pour changer un réglage :
 
-1. Copiez `.env.example` sous le nom `.env`, dans le même dossier.
+1. Enregistrez [.env.example](https://raw.githubusercontent.com/novacompte/novacompte/main/packaging/docker/.env.example) sous le nom `.env`, à côté de `compose.yaml` (dans le paquet, le fichier est déjà là : copiez-le).
 2. Retirez le `#` devant la ligne voulue et adaptez la valeur.
 3. Appliquez :
 
@@ -81,6 +83,7 @@ docker compose up -d
 
 | Variable | Rôle |
 | --- | --- |
+| `NEWMONEY_VERSION` | Version à utiliser, avec l'image prête à l'emploi (la dernière version stable par défaut). |
 | `NEWMONEY_PORT` | Port de la machine sur lequel NovaCompte répond (8000 par défaut). |
 | `NEWMONEY_ALLOWED_HOSTS` | Noms acceptés dans l'adresse du site, séparés par des virgules. |
 | `NEWMONEY_TRUSTED_PROXIES` | Adresse IP exacte du reverse proxy HTTPS. |
@@ -114,7 +117,7 @@ Une base d'avant la version 2.0.0, non chiffrée, doit d'abord être convertie d
 
 ## Sauvegarder
 
-Les données ne sont pas dans le dossier du paquet : elles sont dans un volume Docker nommé `newmoney-data`, sur la même machine. NovaCompte y range aussi ses sauvegardes automatiques. Elles ne protègent donc pas d'une panne du disque.
+Les données ne sont pas dans le dossier de `compose.yaml` : elles sont dans un volume Docker nommé `newmoney-data`, sur la même machine. NovaCompte y range aussi ses sauvegardes automatiques. Elles ne protègent donc pas d'une panne du disque.
 
 - **Le plus simple** : de temps en temps, onglet Options, carte « Export complet ». Le navigateur télécharge un seul fichier, chiffré par votre mot de passe, à ranger sur un autre support.
 - **Copie du volume**, service arrêté pour que la base soit complète :
@@ -129,19 +132,43 @@ Le dossier `copie-data` contient la base et son fichier de clés, tous deux chif
 
 ## Mettre à jour
 
-Une nouvelle version arrive sous la forme d'un nouveau paquet.
+1. Faites un export complet (voir ci-dessus) : une mise à niveau de la base par la nouvelle version ne se défait pas.
+2. Dans le dossier de `compose.yaml`, téléchargez la dernière version, puis redémarrez :
 
-1. Par précaution, faites un export complet (voir ci-dessus) : une mise à niveau de la base par la nouvelle version ne se défait pas.
-2. Dézippez le nouveau paquet à côté de l'ancien.
-3. Si vous aviez un fichier `.env`, copiez-le dans le nouveau dossier.
-4. Dans le nouveau dossier :
+```
+docker compose pull
+docker compose up -d
+```
+
+3. Rouvrez le site et saisissez le mot de passe. Vos données sont là : elles sont dans le volume `newmoney-data`, que la mise à jour ne touche pas.
+
+Portainer et la plupart des NAS font l'étape 2 avec un bouton (télécharger à nouveau l'image et redéployer). L'export complet reste à faire avant, et le mot de passe à saisir après. Pour la même raison, évitez les outils qui mettent à jour sans rien demander.
+
+Pour rester sur une version précise, écrivez son numéro dans `.env` : `NEWMONEY_VERSION=3.4.0`. Les versions publiées sont sur la [page des versions](https://github.com/novacompte/novacompte/releases). Ne revenez pas à une version plus ancienne que celle qui a ouvert vos données.
+
+## Construire soi-même avec le paquet
+
+Le paquet `NovaCompte-Web-<version>.zip`, sur la [page des versions](https://github.com/novacompte/novacompte/releases), contient les sources du programme. Votre machine construit NovaCompte au lieu de le télécharger.
+
+| Fichier du paquet | Rôle |
+| --- | --- |
+| `INSTALLATION.md` | Cette procédure. |
+| `compose.yaml` | La description du service pour Docker. Rien à y modifier. |
+| `.env.example` | Les réglages facultatifs (port, nom du site, reverse proxy). |
+| `app/` | Le programme et son `Dockerfile`. Rien à y modifier. |
+
+1. Dézippez le paquet, par exemple dans `/opt/NovaCompte-Web-<version>`, et ouvrez un terminal dans ce dossier.
+2. Construisez et démarrez. Comptez quelques minutes : Docker télécharge Python, Java et les bibliothèques (contrôlées par empreinte pour la lecture des fichiers Microsoft Money).
 
 ```
 docker compose up -d --build
 ```
 
-5. Rouvrez le site et saisissez le mot de passe. Vos données sont là : le volume `newmoney-data` porte le même nom quel que soit le dossier.
-6. Supprimez l'ancien dossier quand tout va bien.
+3. Continuez à l'étape 4 de [Installer](#installer).
+
+Pour mettre à jour : faites un export complet, dézippez le nouveau paquet à côté de l'ancien, copiez-y votre fichier `.env` si vous en aviez un, puis lancez la même commande dans le nouveau dossier.
+
+**Passer du paquet à l'image prête à l'emploi** : faites un export complet, puis remplacez le `compose.yaml` du paquet par [celui de l'image](https://raw.githubusercontent.com/novacompte/novacompte/main/packaging/docker/compose.yaml) et lancez `docker compose pull` puis `docker compose up -d`. Vos données restent en place.
 
 ## Arrêter, relancer, désinstaller
 
@@ -161,6 +188,6 @@ NovaCompte redémarre tout seul avec la machine. La dernière commande efface le
 - **« Adresse non autorisée »** : le nom tapé dans le navigateur n'est pas dans `NEWMONEY_ALLOWED_HOSTS`. Utilisez l'adresse IP, ou déclarez le nom.
 - **« Accès direct refusé »** : `NEWMONEY_TRUSTED_PROXIES` est renseigné et la demande ne vient pas de cette adresse (voir [Accès en HTTPS par un reverse proxy](#acces-en-https-par-un-reverse-proxy)).
 - **Le service redémarre en boucle** : le journal donne la raison, en français, par exemple une valeur illisible dans `.env`.
-- **La construction échoue pendant le téléchargement** : vérifiez l'accès à internet, puis relancez la même commande.
+- **Le téléchargement ou la construction échoue** : vérifiez l'accès à internet, puis relancez la même commande.
 - **Le site demande le mot de passe après chaque redémarrage** : c'est voulu, la base est verrouillée tant que personne ne l'a ouverte.
 - **Mot de passe oublié** : sur l'écran de verrouillage, « Mot de passe oublié ? » demande la clé de secours puis un nouveau mot de passe. Sans cette clé, les données ne peuvent pas être récupérées.

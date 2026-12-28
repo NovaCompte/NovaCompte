@@ -795,7 +795,7 @@ L'image se construit depuis une exportation propre du commit, pour que `data/`, 
 git archive HEAD | docker build -t newmoney:$(Get-Content VERSION) -
 ```
 
-La construction télécharge l'image `eclipse-temurin:21.0.13_9-jdk-noble` et trois `.jar` sur Maven Central (étape `money` du `Dockerfile`, qui reprend les étapes et la liste de modules de `Add-MoneyRuntime`). Chaque `.jar` est contrôlé par `sha256sum -c` avant usage : une empreinte différente arrête la construction. Le résultat est copié en `/app/money` et `/app/licenses` (root, lisibles et exécutables par l'utilisateur 1000). `jlink` n'utilise pas `--strip-debug`, qui demande `objcopy` sous Linux. Cette étape n'a pas encore été construite ni essayée (Docker Desktop est en panne sur le poste de développement).
+La construction télécharge l'image `eclipse-temurin:21.0.13_9-jdk-noble` et trois `.jar` sur Maven Central (étape `money` du `Dockerfile`, qui reprend les étapes et la liste de modules de `Add-MoneyRuntime`). Chaque `.jar` est contrôlé par `sha256sum -c` avant usage : une empreinte différente arrête la construction. Le résultat est copié en `/app/money` et `/app/licenses` (root, lisibles et exécutables par l'utilisateur 1000). `jlink` n'utilise pas `--strip-debug`, qui demande `objcopy` sous Linux.
 
 Essai local, comme derrière le proxy (le pair de confiance est l'adresse du pont Docker ou de l'hôte) :
 
@@ -807,11 +807,34 @@ docker logs nm-essai   # cherche « Jeton d'installation NovaCompte »
 
 `--restart unless-stopped` est indispensable : après une restauration ou un changement qui demande un redémarrage, le processus s'arrête et Docker le relance. Un volume nommé (comme `nm-essai-data`) appartient déjà à l'utilisateur 1000 de l'image ; un dossier monté de l'hôte (`./data:/data`) doit exister avant le premier démarrage et lui appartenir : `mkdir -p data && chown 1000:1000 data`, sinon Docker le crée au nom de root et `backend.serve` refuse de démarrer (code 2, message avec la commande).
 
-Contrôles faits à la livraison : jeton dans `docker logs`, création du mot de passe avec `X-Setup-Token` (200), base verrouillée après `docker restart` avec les données présentes, 403 pour un pair qui n'est pas le proxy alors que le conteneur reste `healthy`. `packaging/docker/compose.yaml` et `.env.example` montrent le déploiement (volume `./data:/data`, `restart: unless-stopped`).
+Contrôles faits à la livraison : jeton dans `docker logs`, création du mot de passe avec `X-Setup-Token` (200), base verrouillée après `docker restart` avec les données présentes, 403 pour un pair qui n'est pas le proxy alors que le conteneur reste `healthy`. `python packaging/docker/check_image.py <image>` refait seul les contrôles sans proxy, dans un conteneur et un volume jetables.
+
+### Publier l'image
+
+`.github/workflows/image.yml` publie `ghcr.io/novacompte/novacompte` à chaque repère `v*` poussé. Rien à lancer à la main pour une version.
+
+```mermaid
+flowchart LR
+    T["Repère vX.Y.Z"] --> A["Machine Intel : construire, essayer"]
+    T --> B["Machine ARM : construire, essayer"]
+    A --> P["Un seul nom pour les deux processeurs : X.Y.Z, latest"]
+    B --> P
+    P --> V["Vérifier le téléchargement sans compte"]
+```
+
+- `packaging/build_image.py` construit depuis le commit, avec la liste de fichiers et le contrôle de données personnelles du paquet web. Un repère stable doit viser un commit dont `VERSION` porte le même numéro ; un repère `-beta.N` écrit son numéro dans l'image.
+- `packaging/docker/check_image.py` se sert de l'image : jeton, mot de passe, catégorie, Java, puis nouveau conteneur sur le même volume, comme une mise à jour. Un échec sur un processeur bloque la publication pour les deux.
+- `latest` suit la plus récente version stable : jamais une beta, ni une ancienne version corrigée après coup.
+- Le registre garde aussi `X.Y.Z-amd64` et `X.Y.Z-arm64`, les deux moitiés de l'image : ne pas les supprimer.
+- À la main (Actions, Image Docker, Run workflow) : sans repère, la tâche construit et essaie sans rien publier ; avec un repère existant, elle publie cette version.
+- **Première publication seulement** : GitHub crée le paquet privé. Le rendre public dans la page du paquet, Package settings, Change visibility. Tant que ce n'est pas fait, la dernière étape échoue et le dit.
+- La tâche n'utilise que des actions écrites par GitHub, car elle tient un jeton qui peut publier. `tests/test_packaging_image.py` le vérifie.
+
+Le `compose.yaml` publié (`packaging/docker/`) garde le nom de projet, de service et de volume de celui du paquet web : ne pas les changer, sinon les utilisateurs ne retrouvent plus leurs données.
 
 ### Paquet web à donner
 
-Pour qui veut la version web chez lui sans le dépôt : `python packaging/build_web.py` construit `NovaCompte-Web-<version>.zip` et son `.sha256`. Le zip contient un seul dossier, `NovaCompte-Web-<version>` : `INSTALLATION.md` (copie de `docs/installation-web.md`), `compose.yaml` et `.env.example` (modèles de `packaging/web/`), et `app/` (le `Dockerfile`, `.dockerignore`, `requirements.txt` et les fichiers que le `Dockerfile` copie, dont `tools/mny/MnyExtract.java` et `packaging/licenses` pour l'étape Java). Le destinataire a donc besoin d'internet à la construction. L'image n'est pas dans le zip : elle est construite chez le destinataire par `docker compose up -d --build`, ce qui garde le zip petit (quelques Mo) et valable pour tout processeur.
+Pour qui veut construire la version web chez lui sans le dépôt : `python packaging/build_web.py` construit `NovaCompte-Web-<version>.zip` et son `.sha256`. Le zip contient un seul dossier, `NovaCompte-Web-<version>` : `INSTALLATION.md` (copie de `docs/installation-web.md`), `compose.yaml` et `.env.example` (modèles de `packaging/web/`), et `app/` (le `Dockerfile`, `.dockerignore`, `requirements.txt` et les fichiers que le `Dockerfile` copie, dont `tools/mny/MnyExtract.java` et `packaging/licenses` pour l'étape Java). Le destinataire a donc besoin d'internet à la construction. L'image n'est pas dans le zip : elle est construite chez le destinataire par `docker compose up -d --build`, ce qui garde le zip petit (quelques Mo) et valable pour tout processeur.
 
 ```powershell
 python packaging/build_web.py                         # HEAD, version du fichier VERSION
@@ -821,7 +844,7 @@ python packaging/build_web.py --ref <commit>          # un autre commit, branche
 
 - Comme `packaging/build.ps1`, tout vient du commit (`git archive`, sans conversion des fins de ligne), jamais du dossier de travail : la commande liste les fichiers modifiés ou non suivis qui ne partent pas. Le dossier préparé passe par `packaging/check_clean.py` avant d'être zippé.
 - Sortie : `%LOCALAPPDATA%\NewMoney-build\dist`, ou `dist\beta` du dépôt pour une version beta, ou `<dossier>\dist` avec `--out-dir <dossier>`.
-- Le `compose.yaml` du paquet diffère de l'exemple `packaging/docker/compose.yaml` : il construit l'image (`build: ./app`), fixe le nom du projet (`name: newmoney`) et range les données dans un volume nommé `newmoney-data` au lieu d'un dossier monté. Le volume appartient déjà à l'utilisateur 1000 (pas de `chown`), évite une base SQLite sur un dossier Windows partagé avec Docker Desktop, et garde son nom quand une nouvelle version est dézippée dans un autre dossier. Les deux variables sont lues dans `.env` par interpolation, avec une valeur vide par défaut : sans `.env`, le service répond en HTTP direct, par l'adresse IP.
+- Le `compose.yaml` du paquet diffère de `packaging/docker/compose.yaml` sur un point : il construit l'image (`build: ./app`) au lieu de la télécharger. Les deux fixent le nom du projet (`name: newmoney`) et rangent les données dans un volume nommé `newmoney-data` au lieu d'un dossier monté. Le volume appartient déjà à l'utilisateur 1000 (pas de `chown`), évite une base SQLite sur un dossier Windows partagé avec Docker Desktop, et garde son nom quand une nouvelle version est dézippée dans un autre dossier. Les deux variables sont lues dans `.env` par interpolation, avec une valeur vide par défaut : sans `.env`, le service répond en HTTP direct, par l'adresse IP.
 - La commande pose le repère local `deploye/web` sur le commit empaqueté (voir la fin de [Mettre à jour le serveur](#mettre-a-jour-le-serveur)).
 - `tests/test_packaging_web.py` construit le paquet depuis un dépôt d'essai (contenu, version, fins de ligne, refus d'une base) et vérifie que `APP_FILES` couvre chaque `COPY` du `Dockerfile` : un fichier ajouté à l'image doit l'être aussi au paquet. Aucun test ne demande Docker ; la construction de l'image depuis le zip s'essaie à la main.
 

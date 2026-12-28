@@ -82,7 +82,8 @@ Le logiciel n'est pas encore signé. À la première ouverture de l'installateur
 | --- | --- |
 | Installer NovaCompte sur un PC Windows (conseillé) | `NovaCompte-Setup-<version>.exe` |
 | Le lancer depuis un dossier, sans l'installer | `NovaCompte-<version>.zip` |
-| L'installer sur un serveur chez vous, avec Docker | `NovaCompte-Web-<version>.zip` |
+| L'installer sur un serveur ou un NAS chez vous, avec Docker | [La procédure Docker](docs/installation-web.md) : rien à télécharger ici |
+| La même chose, en construisant le programme vous-même | `NovaCompte-Web-<version>.zip` |
 
 Pour mettre à jour, lancez le nouvel installateur par-dessus l'ancien : vos données restent. Le [document de démarrage](docs/demarrage.md) détaille l'installation, le dossier des données, les sauvegardes et le lancement depuis le code source.
 
