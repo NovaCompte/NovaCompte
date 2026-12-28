@@ -125,7 +125,8 @@ def test_loans_of_the_period(session):  # noqa: F811
     row = data["loans"]["items"][0]
     assert row["name"] == "Pret piscine" and row["repaid"] > 0 and row["interest"] > 0
     assert data["loans"]["remaining"] == pytest.approx(row["remaining"] * float(loan.share), abs=0.01)
-    assert review(session, date(2024, 1, 1), date(2024, 2, 1))["loans"]["items"] is not None
+    # Before the loan existed: nothing to list.
+    assert review(session, date(2015, 1, 1), date(2015, 12, 31))["loans"] == {"items": [], "remaining": 0}
 
 
 def test_followed_payments_of_the_accounts_only(session):  # noqa: F811
@@ -151,3 +152,19 @@ def test_route(session):  # noqa: F811
         assert client.get("/reports/review", params={"date_from": "2026-02-01", "date_to": "2026-01-01"}).status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_followed_payments_as_they_stood_and_without_the_other_accounts(session):  # noqa: F811
+    mine = _account(session, "Courant")
+    other = _account(session, "Commun", tracked_separately=True)
+    for month in range(1, 13):
+        for account in (mine, other):
+            session.add(Transaction(account_id=account.id, date=date(2025, month, 5), amount=-30.0, payee="ORANGE", raw_payee="ORANGE"))
+    session.commit()
+    number = subscriptions_service.decide(session, [{"key": "ORANGE", "amount": 30, "rhythm": "monthly", "status": "active"}])[0]
+    past = review(session, date(2025, 1, 1), date(2025, 12, 31))["subscriptions"]
+    assert [(item["amount"], item["yearly"]) for item in past["items"]] == [(30.0, 360.0)] and past["totals"][0]["yearly"] == 360.0
+    # Cancelled since: still part of the review of that year, not of the next one.
+    subscriptions_service.update(session, number, {"status": "ended", "ended_on": date(2026, 3, 31)})
+    assert review(session, date(2025, 1, 1), date(2025, 12, 31))["subscriptions"] == past
+    assert review(session, date(2026, 1, 1), date(2026, 6, 30))["subscriptions"]["items"] == []

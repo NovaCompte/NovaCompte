@@ -767,5 +767,7 @@ window.I18N_MESSAGES.en = {
     "Nom de l'état": "Name of the report",
     "Largeur": "Width",
     "Pleine largeur": "Full width",
-    "Les autres réglages de l'état (filtres, comparaison) se font ensuite dans l'onglet États.": "The other settings of the report (filters, comparison) are then made in the Reports tab."
+    "Les autres réglages de l'état (filtres, comparaison) se font ensuite dans l'onglet États.": "The other settings of the report (filters, comparison) are then made in the Reports tab.",
+    "Colonne du sens (D ou C)": "Direction column (D or C)",
+    "Toutes les opérations lues sont des recettes. Si ce relevé contient des dépenses, choisissez la colonne du sens (débit ou crédit), ou cochez « Inverser les signes ».": "Every transaction read is income. If this statement contains expenses, choose the direction column (debit or credit), or tick \"Reverse the signs\"."
 };

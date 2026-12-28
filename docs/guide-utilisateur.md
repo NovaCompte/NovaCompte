@@ -1250,7 +1250,7 @@ Un fichier OFX ou QIF ne doit contenir qu'un seul compte : un fichier de plusieu
 
 ### Fichier CSV
 
-Toutes les banques proposent un export CSV, mais chacune à sa façon. NovaCompte cherche seul les colonnes : la date, le libellé, le montant (en une colonne, ou en débit et crédit), le solde et le commentaire. Il lit les fichiers séparés par des points-virgules, des virgules ou des tabulations, avec ou sans ligne de titres, et ignore les lignes d'informations que la banque écrit au-dessus ou au-dessous du tableau.
+Toutes les banques proposent un export CSV, mais chacune à sa façon. NovaCompte cherche seul les colonnes : la date, le libellé, le montant (en une colonne, en débit et crédit, ou sans signe avec une colonne qui dit D ou C), le solde et le commentaire. Il lit les fichiers séparés par des points-virgules, des virgules ou des tabulations, avec ou sans ligne de titres, et ignore les lignes d'informations que la banque écrit au-dessus ou au-dessous du tableau.
 
 **La vérification par le solde.** Quand le fichier donne le solde du compte, NovaCompte refait le calcul : chaque solde doit être le précédent plus l'opération. Si tout se recalcule, un message vert « Lecture vérifiée » s'affiche et vous pouvez importer sans crainte. Si le solde ne suit pas à une date, un message la cite : une opération manque peut-être dans le fichier.
 

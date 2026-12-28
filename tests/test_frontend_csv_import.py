@@ -87,7 +87,7 @@ def test_unknown_columns_wait_for_the_choice_then_show_the_preview():
     """)
     assert out["waiting"]["open"] and out["waiting"]["cancel"] and not out["waiting"]["preview"]
     assert out["refused"] == ["Choisir la colonne de la date"]
-    assert out["sent"] == [["t1", {"invert": True, "date_order": None, "date": 0, "label": 1, "amount": None, "debit": 2, "credit": 3,
+    assert out["sent"] == [["t1", {"invert": True, "date_order": None, "date": 0, "label": 1, "amount": None, "debit": 2, "credit": 3, "direction": None,
                                    "balance": None, "memo": None, "account": None, "account_value": None}]]
     assert out["after"]["preview"] and out["discarded"] == []
 

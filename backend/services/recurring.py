@@ -5,7 +5,7 @@ a subscription (a marketplace and its monthly membership). So payments are group
 their label (recurring_key), and a group gives streams in two passes:
 
 1. payments of the same amount at a regular pace: the subscription inside a busy merchant. The
-   stream is then continued across a price change (_continue), which is how an increase is seen;
+   stream is then continued across a price change (extend), which is how an increase is seen;
 2. what is left of the group, when all of it is regular: a bill whose amount changes each time.
 
 Nothing here decides for the user: a stream is only proposed (subscriptions_service).
@@ -46,6 +46,8 @@ RHYTHMS = {
 
 SIMILAR = 1.5
 """Largest ratio between two prices of the same subscription, up or down."""
+JUMP = 3
+"""The same, when several payments prove each of the two prices (end of a promotion)."""
 SKIPS = 3
 """Periods a stream may skip once in a while: a bill paid in ten months stops for two."""
 
@@ -179,7 +181,7 @@ def similar(left: int, right: int) -> bool:
     return low > 0 and high <= low * SIMILAR
 
 
-def _continue(stream: Stream, pool: list[Payment], taken: set[int], forward: bool) -> None:
+def extend(stream: Stream, pool: list[Payment], taken: set[int], forward: bool) -> None:
     """Extend a steady stream across price changes, with payments of related labels at the expected dates.
 
     Among the payments that fit the date, the closest amount wins, then the closest date.
@@ -258,9 +260,10 @@ def _streams_of_family(groups: dict[str, list[Payment]]) -> list[Stream]:
         for key, payments in groups.items():
             if related(key, stream.key):
                 pool += [item for item in payments if _free(item, index, owner, seeds, stream)]
-        _continue(stream, pool, taken, forward=False)
-        _continue(stream, pool, taken, forward=True)
+        extend(stream, pool, taken, forward=False)
+        extend(stream, pool, taken, forward=True)
         streams.append(stream)
+    streams = _join_jumps(streams)
 
     for payments in groups.values():
         left = same_day([item for item in payments if not taken.intersection(item.ids)])
@@ -268,6 +271,31 @@ def _streams_of_family(groups: dict[str, list[Payment]]) -> list[Stream]:
         if found and found[0].code != "weekly" and _is_bill(*found):
             streams.append(Stream(found[0], found[1], steady=False))
     return streams
+
+
+def _join_jumps(streams: list[Stream]) -> list[Stream]:
+    """Put together a steady stream that stops and the one that takes over at the very next due date.
+
+    extend refuses a new price far from the old one (the end of a promotion: 19.99 then 39.99), since one
+    payment could be anything. Here both prices are proven by several payments, so a wider jump is accepted.
+    """
+    joined: list[Stream] = []
+    for stream in sorted(streams, key=lambda item: item.payments[0].day):
+        previous = next(
+            (
+                item for item in joined
+                if item.rhythm is stream.rhythm
+                and related(item.key, stream.key)
+                and _periods((stream.payments[0].day - item.last.day).days, stream.rhythm) == 1
+                and max(item.last.cents, stream.payments[0].cents) <= JUMP * min(item.last.cents, stream.payments[0].cents)
+            ),
+            None,
+        )
+        if previous is None:
+            joined.append(stream)
+        else:
+            previous.payments += stream.payments
+    return joined
 
 
 def _free(payment: Payment, index: int, owner: dict[int, int], seeds: list[Stream], stream: Stream) -> bool:

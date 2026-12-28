@@ -155,3 +155,14 @@ def test_a_long_history_is_read_quickly():
     start = time.perf_counter()
     find_streams(payments)
     assert time.perf_counter() - start < 5
+
+
+def test_the_end_of_a_promotion_is_an_increase_once_the_new_price_is_proven():
+    payments = monthly("PRLV FREE", [19.99] * 12 + [39.99] * 3, date(2025, 1, 5))
+    stream = only(payments)
+    facts = stream_facts(stream)
+    assert len(stream.payments) == 15 and facts.amount == 3999
+    assert [(change.before, change.after) for change in facts.changes] == [(1999, 3999)]
+    # Another price that starts long after is another subscription.
+    later = monthly("PRLV FREE", [19.99] * 6, date(2025, 1, 5)) + monthly("PRLV FREE", [39.99] * 4, date(2025, 11, 5))
+    assert len(find_streams(later)) == 2

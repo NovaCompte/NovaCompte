@@ -6,7 +6,7 @@
  */
 
 /** Fields of the form that hold a column number; "" means no column. */
-const CSV_COLUMN_FIELDS = ["date", "label", "amount", "debit", "credit", "balance", "memo", "account"];
+const CSV_COLUMN_FIELDS = ["date", "label", "amount", "debit", "credit", "direction", "balance", "memo", "account"];
 /** Columns that must be chosen; the others offer "(aucune)". */
 const CSV_REQUIRED_FIELDS = ["date", "label", "amount"];
 /** Longest example shown next to a column name. */
@@ -74,6 +74,7 @@ function syncCsvAmountMode() {
     csvElement("amount-field").hidden = two;
     csvElement("debit-field").hidden = !two;
     csvElement("credit-field").hidden = !two;
+    csvElement("direction-field").hidden = two;
 }
 
 /**
@@ -99,7 +100,7 @@ function fillCsvForm(csv) {
  */
 function readCsvForm() {
     const two = csvElement("mode").value === "two";
-    const unused = two ? ["amount"] : ["debit", "credit"];
+    const unused = two ? ["amount", "direction"] : ["debit", "credit"];
     const mapping = { invert: csvElement("invert").checked, date_order: csvElement("date-order").value || null };
     for (const field of CSV_COLUMN_FIELDS) {
         const value = csvElement(field).value;
@@ -173,6 +174,9 @@ function csvNotices(csv) {
         notices.push(csvNotice("warn", window.t("La colonne « Solde » choisie ne correspond pas aux montants. Vérifiez les colonnes, ou choisissez « (aucune) » pour le solde.")));
     } else if (csv.origin === "doubtful") {
         notices.push(csvNotice("warn", window.t("NovaCompte a deviné les colonnes sans pouvoir les vérifier. Contrôlez-les ci-dessous et dans l'aperçu avant d'importer.")));
+    }
+    if (csv.only_income && !check?.proven) {
+        notices.push(csvNotice("warn", window.t("Toutes les opérations lues sont des recettes. Si ce relevé contient des dépenses, choisissez la colonne du sens (débit ou crédit), ou cochez « Inverser les signes ».")));
     }
     if (csv.unread_count > 0) {
         const lines = csv.unread.map((row) => window.t("Ligne {line} : {text}", row));

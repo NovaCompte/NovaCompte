@@ -70,6 +70,8 @@ class CsvMapping(BaseModel):
     amount: int | None = Field(default=None, ge=0)
     debit: int | None = Field(default=None, ge=0)
     credit: int | None = Field(default=None, ge=0)
+    # Column that says D or C (debit, credit) beside an amount without a sign.
+    direction: int | None = Field(default=None, ge=0)
     balance: int | None = Field(default=None, ge=0)
     memo: int | None = Field(default=None, ge=0)
     # Column naming the account, when the file mixes several, and the one to read.
@@ -84,7 +86,9 @@ class CsvMapping(BaseModel):
     def _check_amount(self) -> "CsvMapping":
         if (self.amount is None) == (self.debit is None and self.credit is None):
             raise ValueError("Choisir une colonne Montant, ou des colonnes Débit et Crédit.")
-        used = [self.date, self.label, self.amount, self.debit, self.credit, self.balance]
+        if self.direction is not None and self.amount is None:
+            raise ValueError("La colonne du sens va avec une seule colonne Montant.")
+        used = [self.date, self.label, self.amount, self.debit, self.credit, self.direction, self.balance]
         chosen = [index for index in used if index is not None]
         if len(set(chosen)) != len(chosen):
             raise ValueError("La même colonne est choisie deux fois.")
@@ -92,7 +96,9 @@ class CsvMapping(BaseModel):
 
     def columns(self) -> list[int]:
         """Every column the mapping reads."""
-        values = (self.date, self.label, self.amount, self.debit, self.credit, self.balance, self.memo, self.account)
+        values = (
+            self.date, self.label, self.amount, self.debit, self.credit, self.direction, self.balance, self.memo, self.account,
+        )
         return [index for index in values if index is not None]
 
 
@@ -277,8 +283,11 @@ def read_table(raw_bytes: bytes) -> CsvTable | None:
     """The table of a CSV statement, None when the file has no row with a date and a number.
 
     The delimiter is the one that shows the most operations. The header is the last row above the
-    first operation with as many cells and neither date nor number; what the bank writes above it
+    operations with as many cells and neither date nor number; what the bank writes above it
     (account number, period) is left out. Some banks give no header at all.
+
+    The first operations may have another width than the rest: a delimiter inside a label, or an
+    empty last cell left out. They stay in the table, to be read or reported by read_operations.
     """
     text, encoding = _decode(raw_bytes)
     if "\x00" in text:
@@ -293,22 +302,38 @@ def read_table(raw_bytes: bytes) -> CsvTable | None:
                 best = (count, width, delimiter, rows)
     if best is None:
         return None
-    _, width, delimiter, rows = best
+    count, width, delimiter, rows = best
     first = next(i for i, (_, cells) in enumerate(rows) if len(cells) == width and _is_operation(cells))
-    header = None
+    # A row of titles that names a date is the header, even below a line that looks like an operation (a balance).
+    above = next(
+        (
+            i for i, (_, cells) in enumerate(rows[:-1])
+            if _is_header(cells, width) and any(re.search(r"\bdate", _plain(cell)) for cell in cells)
+        ),
+        None,
+    )
+    if above is None or 2 * sum(_is_operation(cells) for _, cells in rows[above + 1:]) < count:
+        above = first - 1
+        while above >= 0 and _has_value(rows[above][1]):
+            above -= 1
+    if above >= 0 and _is_header(rows[above][1], width):
+        header = rows[above][1]
+        # When the bank leaves out the empty last cells, the header knows the real width.
+        return CsvTable(encoding, delimiter, header, rows[above + 1:], max(width, len(header)))
     start = first
-    if first > 0:
-        above = rows[first - 1][1]
-        titles = [cell for cell in above if cell]
-        if (
-            abs(len(above) - width) <= 1
-            and len(titles) >= 3
-            and not any(canonical_date(cell) or _bare_number(cell) is not None for cell in titles)
-        ):
-            header = above
-    else:
-        start = 0
-    return CsvTable(encoding=encoding, delimiter=delimiter, header=header, rows=rows[start:], width=width)
+    while start > 0 and len(rows[start - 1][1]) >= width - 1 and _is_operation(rows[start - 1][1]):
+        start -= 1
+    return CsvTable(encoding, delimiter, None, rows[start:], width)
+
+
+def _is_header(cells: list[str], width: int) -> bool:
+    """Whether a row can be the titles of a table of this width."""
+    return abs(len(cells) - width) <= 1 and sum(map(bool, cells)) >= 3 and not _has_value(cells)
+
+
+def _has_value(cells: list[str]) -> bool:
+    """Whether a row holds a date or a number, which a header never does."""
+    return any(canonical_date(cell) or _bare_number(cell) is not None for cell in cells if cell)
 
 
 def is_csv(raw_bytes: bytes) -> bool:
@@ -407,6 +432,23 @@ def _label_score(column: _Column, table: CsvTable) -> float:
     return score + min(sum(map(len, values)) / len(values), 60) / 10 + 2 * variety + 0.01
 
 
+def _side(cell: str) -> int:
+    """-1 for a debit, 1 for a credit ("D", "C", "Débit", "CR", "-"...), 0 when the cell says neither."""
+    word = _plain(cell).strip(" .") or cell.strip()
+    if word in ("d", "db", "dr", "debit", "-"):
+        return -1
+    return 1 if word in ("c", "cr", "credit", "+") else 0
+
+
+def _direction(table: CsvTable, columns: list[_Column]) -> int | None:
+    """The column that says debit or credit on every operation, None without one."""
+    for column in columns:
+        cells = table.column(column.index)
+        if column.kind == "text" and cells and all(_side(cell) for cell in cells):
+            return column.index
+    return None
+
+
 def _amounts(table: CsvTable, mapping: CsvMapping) -> list[float | None]:
     """Signed amount of each row, None when the row has none or it cannot be read."""
     def numbers(index: int | None) -> list[float | None]:
@@ -418,7 +460,12 @@ def _amounts(table: CsvTable, mapping: CsvMapping) -> list[float | None]:
 
     sign = -1 if mapping.invert else 1
     if mapping.amount is not None:
-        return [None if value is None else sign * value for value in numbers(mapping.amount)]
+        amounts = numbers(mapping.amount)
+        if mapping.direction is not None:
+            sides = [_side(cells[mapping.direction]) if mapping.direction < len(cells) else 0 for _, cells in table.rows]
+            # A row that says neither debit nor credit cannot be signed: it is reported, not guessed.
+            amounts = [abs(value) * side if value is not None and side else None for value, side in zip(amounts, sides)]
+        return [None if value is None else sign * value for value in amounts]
     debits, credits = numbers(mapping.debit), numbers(mapping.credit)
     # Some banks sign the debits, others not: the column says which.
     spent = [value for value in debits if value]
@@ -513,9 +560,10 @@ def guess_mapping(table: CsvTable) -> tuple[CsvMapping | None, bool]:
         "account": account.index if account else None,
     }
 
+    direction = _direction(table, columns)
     ways: list[tuple[int, dict]] = []  # (trust given by the names, how to read the amount)
-    debit = next((column for column in columns if _named(column, "debit") and column.kind != "text"), None)
-    credit = next((column for column in columns if _named(column, "credit") and column.kind != "text"), None)
+    debit = next((column for column in columns if _named(column, "debit") and column.kind in ("money", "number", "empty")), None)
+    credit = next((column for column in columns if _named(column, "credit") and column.kind in ("money", "number", "empty")), None)
     if debit and credit and debit.index != credit.index and "money" in (debit.kind, credit.kind):
         ways.append((3, {"debit": debit.index, "credit": credit.index}))
     else:
@@ -525,7 +573,8 @@ def guess_mapping(table: CsvTable) -> tuple[CsvMapping | None, bool]:
     for column in money:
         trust = 3 if _named(column, "montant", "amount", "somme") else 0 if _named(column, "solde", "balance") else 1
         if column.filled >= 0.9:
-            ways.append((trust, {"amount": column.index}))
+            signed = any((value or 0) < 0 for value in _amounts(table, CsvMapping(**base, amount=column.index)))
+            ways.append((trust, {"amount": column.index, "direction": None if signed else direction}))
 
     best: tuple[tuple, CsvMapping, bool] | None = None
     for trust, way in ways:
@@ -541,6 +590,9 @@ def guess_mapping(table: CsvTable) -> tuple[CsvMapping | None, bool]:
     if best is None or (not best[2] and best[0][1] == 0):
         return None, False
     rank, mapping, proven = best
+    if not proven and mapping.amount is not None and all((value or 0) >= 0 for value in _amounts(table, mapping)):
+        # Only income: possible, but it is also what a statement without signs looks like.
+        return mapping, False
     rivals = sum(trust == rank[1] for trust, _ in ways)
     return mapping, proven or (rank[1] == 3 and rivals == 1) or len(ways) == 1
 
@@ -656,6 +708,7 @@ def describe(table: CsvTable, mapping: CsvMapping | None, reading: CsvReading | 
             "proven": _proven(check),
             "gaps": [day.isoformat() for day in check["gaps"][:UNREAD_SHOWN]],
         },
+        "only_income": reading is not None and len(reading.records) > 0 and all(row["amount"] >= 0 for row in reading.records),
         "unread_count": len(reading.unread) if reading else 0,
         "unread": reading.unread[:UNREAD_SHOWN] if reading else [],
     }

@@ -79,7 +79,7 @@ def build_review(
         "net_worth": worth,
         "cashflow": cashflow,
         "largest": _largest(session, date_from, end, ids),
-        "subscriptions": _subscriptions(session, end, accounts, choice),
+        "subscriptions": _subscriptions(session, end, set(ids)),
         "placements": _placements(session, end, accounts, gains),
         "loans": _loans(session, date_from, end, set(ids)),
     }
@@ -184,11 +184,14 @@ def _largest(session: Session, start: date, end: date, ids: list[int]) -> list[d
     return result
 
 
-def _subscriptions(session: Session, end: date, accounts: list[Account], choice: AccountChoice) -> dict:
-    """Payments the user follows, taken from the accounts of the review, as they stood at the end of the period."""
-    names = {account.name for account in accounts}
-    data = subscriptions_service.overview(session, include_separate=True, today=end)
-    items = [item for item in data["items"] if item["state"] in ("ok", "late") and names.intersection(item["accounts"])]
+def _subscriptions(session: Session, end: date, ids: set[int]) -> dict:
+    """Payments the user follows, taken from the accounts of the review, as they stood at the end of the period.
+
+    One cancelled since was still running then: it is part of a review of that time.
+    """
+    data = subscriptions_service.overview(session, today=end, account_ids=ids)
+    items = [item for item in [*data["items"], *data["ended"]] if item["state"] in ("ok", "late")]
+    items.sort(key=lambda item: (-item["yearly"], item["name"]))
     fields = ("name", "kind", "rhythm", "currency", "amount", "yearly", "steady", "evolution", "next_date")
     return {
         "items": [
@@ -233,7 +236,7 @@ def _loans(session: Session, start: date, end: date, ids: set[int]) -> dict:
     """
     rows = []
     for loan in session.exec(select(Loan).order_by(Loan.id)).all():
-        if loan.account_id not in ids:
+        if loan.account_id not in ids or session.get(Account, loan.account_id).opening_date > end:
             continue
         due = session.exec(
             select(LoanInstallment).where(

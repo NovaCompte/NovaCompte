@@ -24,6 +24,8 @@ HISTORY_DAYS = 5 * 366
 """Operations read: enough to see a yearly payment several times."""
 INCREASE_DAYS = 100
 """An increase older than this is no longer an alert; it stays in the detail of the subscription."""
+IDLE_DAYS = 100
+"""An account this far behind the others is no longer used: its payments have stopped, they are not just unknown."""
 
 _INSURANCE = frozenset(
     "AESIO ALAN ALLIANZ APRIL ASSUR ASSURANCE ASSURANCES AXA CARDIF CNP GAN GENERALI GMF GROUPAMA HARMONIE MAAF MACIF MAIF MALAKOFF "
@@ -52,15 +54,16 @@ class _Context:
     categories: dict[int, Category]
 
 
-def _load(session: Session, today: date, include_separate: bool) -> _Context:
+def _load(session: Session, today: date, include_separate: bool, account_ids: set[int] | None = None) -> _Context:
     """Expenses of the last years, without transfers (savings, linked loan payments) nor generated loan lines.
 
     Accounts tracked separately hold someone else's money: read only when include_separate is true.
+    account_ids, when given, says exactly which accounts are read.
     """
     accounts = {
         account.id: account
         for account in session.exec(select(Account)).all()
-        if include_separate or not account.tracked_separately
+        if (account.id in account_ids if account_ids is not None else include_separate or not account.tracked_separately)
     }
     rows = session.exec(
         select(
@@ -119,16 +122,40 @@ def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stre
 
 
 def _by_hand(record: Subscription, payments: list[Payment], taken: set[int]) -> Stream | None:
-    """Payments of a decision that no stream explains: added by hand after one payment, or irregular dates."""
+    """Payments of a decision that no stream explains: added by hand after one payment, or irregular dates.
+
+    Those of the very amount of the decision, whatever their dates, then others of a near price at the expected
+    dates only: the merchant may also be a shop, whose purchases are not this payment.
+    """
     cents = round(record.amount * 100)
-    chosen = [
+    # The label may gain a word later; a shorter one ("AMAZON" for "AMAZON PRIME") names the shop.
+    pool = [
         item for item in payments
-        if related(record.payee_key, item.key) and recurring.similar(item.cents, cents) and not taken.intersection(item.ids)
+        if (item.key == record.payee_key or item.key.startswith(f"{record.payee_key} ")) and not taken.intersection(item.ids)
     ]
+    chosen = [item for item in pool if item.cents == cents]
     if not chosen:
         return None
     chosen.sort(key=lambda item: (item.day, item.ids))
-    return Stream(RHYTHMS[record.rhythm], recurring.same_day(chosen), steady=True)
+    stream = Stream(RHYTHMS[record.rhythm], recurring.same_day(chosen), steady=True)
+    known = {number for item in chosen for number in item.ids}
+    recurring.extend(stream, pool, known, forward=False)
+    recurring.extend(stream, pool, known, forward=True)
+    return stream
+
+
+def _reference(context: _Context, account_id: int) -> date:
+    """The day up to which the account is known: its last operation, since a statement may not be imported yet.
+
+    A closed account, or one the others have left far behind, gives no more news: waiting for it would keep its
+    payments running for ever.
+    """
+    account = context.accounts[account_id]
+    last = context.latest.get(account_id, context.today)
+    newest = max((context.latest[number] for number in context.accounts if number in context.latest), default=last)
+    if account.is_closed:
+        return context.today
+    return newest if (newest - last).days > IDLE_DAYS else last
 
 
 # ---- What is shown ----
@@ -185,9 +212,9 @@ def _item(context: _Context, stream: Stream | None, record: Subscription | None)
     last = stream.last
     category = context.categories.get(last.category_id)
     path = category_path(category, context.categories) if category else None
-    reference = min(context.today, context.latest.get(last.account_id, context.today))
+    reference = _reference(context, last.account_id)
     due = recurring.next_payment(stream)
-    if record is not None and record.status == "ended":
+    if record is not None and record.status == "ended" and not (record.ended_on and record.ended_on > context.today):
         state = "ended"
     elif recurring.is_stopped(last.day, stream.rhythm, reference):
         state = "stopped"
@@ -266,14 +293,21 @@ def totals(items: list[dict]) -> list[dict]:
     return result
 
 
-def overview(session: Session, include_separate: bool = False, today: date | None = None) -> dict:
+def overview(
+    session: Session,
+    include_separate: bool = False,
+    today: date | None = None,
+    account_ids: set[int] | None = None,
+) -> dict:
     """Everything the tab shows.
 
     {"items": followed, "proposals": regular payments without a decision, still running, "ended", "dismissed",
     "totals": cost by currency, "alerts": [{subscription_id, name, type, date, ...}], "has_separate": whether some
     accounts are left out}. Each list is sorted by cost over a year, the highest first.
+
+    today and account_ids serve the printable review: a past day, and exactly these accounts.
     """
-    context = _load(session, today or date.today(), include_separate)
+    context = _load(session, today or date.today(), include_separate, account_ids)
     records = list(session.exec(select(Subscription).order_by(Subscription.id)).all())
     streams = recurring.find_streams(context.payments)
     matched = _match(records, streams)

@@ -237,3 +237,42 @@ def test_mcp_tools_read_follow_and_update(session):
     assert ended["ended_on"] == "2026-01-02"
     assert call("update_subscription", {"subscription_id": 99}).is_error
     assert call("track_subscription", {"rhythm": "monthly"}).is_error
+
+
+def test_the_payments_of_a_closed_or_abandoned_account_have_stopped(session):
+    session.add(Account(id=3, name="Ancien", type="courant", opening_date=date(2020, 1, 1)))
+    session.commit()
+    add(session, "NETFLIX", [13.49] * 12, date(2023, 1, 5), account=3)
+    assert view(session)["proposals"][0]["state"] == "ok"  # no other account to tell that time has passed
+    fresh(session)
+    assert view(session)["proposals"] == []
+    number = service.decide(session, [{"key": "NETFLIX", "amount": 13.49, "rhythm": "monthly", "status": "active"}])[0]
+    data = view(session)
+    assert (data["items"][0]["id"], data["items"][0]["state"], data["totals"]) == (number, "stopped", [])
+    # Closed: even when it is the only one.
+    session.get(Account, 3).is_closed = True
+    session.commit()
+    assert view(session, account_ids={3})["items"][0]["state"] == "stopped"
+
+
+def test_a_payment_added_by_hand_leaves_the_other_purchases_of_the_shop(session):
+    first = add(session, "AMAZON PRIME", [69.90], date(2025, 3, 1))[0]
+    for day, amount in ((date(2025, 2, 10), 55), (date(2025, 7, 19), 81.5), (date(2025, 11, 30), 99)):
+        add(session, "AMAZON", [amount], day)
+        add(session, "AMAZON PRIME VIDEO", [amount], day)
+    service.decide(session, [{"transaction_id": first.id, "rhythm": "yearly", "status": "active"}])
+    item = view(session)["items"][0]
+    assert (item["amount"], item["count"], item["yearly"]) == (69.9, 1, 69.9)
+    # The next one, a year later and a little dearer, is recognized.
+    add(session, "AMAZON PRIME", [79.90], date(2026, 3, 2))
+    item = view(session)["items"][0]
+    assert (item["amount"], item["count"], [alert["type"] for alert in item["alerts"]]) == (79.9, 2, ["increase"])
+
+
+def test_a_followed_payment_that_doubles_keeps_its_line(session):
+    add(session, "PRLV FREE", [19.99] * 12, date(2025, 2, 5))
+    follow_id = service.decide(session, [{"key": "FREE", "amount": 19.99, "rhythm": "monthly", "status": "active"}])[0]
+    add(session, "PRLV FREE", [39.99] * 6, date(2026, 2, 5))
+    data = view(session)
+    assert data["proposals"] == [] and [(item["id"], item["amount"], item["state"]) for item in data["items"]] == [(follow_id, 39.99, "ok")]
+    assert data["totals"][0]["yearly"] == 479.88

@@ -380,6 +380,9 @@
         const { who } = state.options;
         const choice = who.startsWith("person:") ? { person_ids: [Number(who.slice(7))] } : { tracked: who };
         sheet.setAttribute("aria-busy", "true");
+        // The sheet on screen keeps its figures and its titles while waiting: a box ticked meanwhile must
+        // not draw the old figures under the new choice.
+        state.data = null;
         try {
             const data = await window.activity.track(window.api.review({ date_from: from, date_to: to, ...choice }), t("Calcul du bilan..."));
             if (seq !== state.seq) return;

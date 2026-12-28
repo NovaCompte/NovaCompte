@@ -278,3 +278,47 @@ def test_the_memory_keeps_the_latest_layouts_only(session, monkeypatch):
         csv_statement.remember_mapping(session, table, CsvMapping(date=0, label=1, amount=2))
     session.commit()
     assert [csv_statement.remembered_mapping(session, table) is not None for table in tables] == [False, True, True]
+
+
+@pytest.mark.parametrize(("text", "amounts", "unread"), [
+    # A delimiter inside the label of the very first operation.
+    ("Date;Libelle;Montant\n28/12/2026;LOYER; DECEMBRE;-800,00\n20/12/2026;EDF;-60,00\n15/12/2026;SFR;-20,00\n", [-60, -20], 1),
+    # The empty last cell is left out on every debit.
+    ("Date;Libelle;Debit;Credit\n28/12/2026;LOYER;800,00\n20/12/2026;EDF;60,00\n15/12/2026;PAIE;;2000,00\n10/12/2026;SFR;20,00\n",
+     [-800, -60, 2000, -20], 0),
+    # Without a header.
+    ("28/12/2026;LOYER; DECEMBRE;-800,00\n20/12/2026;EDF;-60,00\n15/12/2026;SFR;-20,00\n", [-60, -20], 1),
+])
+def test_the_first_operations_are_never_dropped_in_silence(text, amounts, unread):
+    _, _, reading = _read(text.encode())
+    assert _amounts(reading) == amounts and len(reading.unread) == unread
+
+
+def test_what_the_bank_writes_above_the_header_stays_out():
+    raw = "Compte;00012345678;EUR\nSolde au;28/12/2026;1 234,56\nDate;Libelle;Montant\n28/12/2026;EDF;-60,00\n20/12/2026;SFR;-20,00\n"
+    _, sure, reading = _read(raw.encode())
+    assert sure and _amounts(reading) == [-60, -20] and reading.unread == []
+
+
+def test_amounts_without_a_sign_are_read_with_the_direction_or_left_to_the_user():
+    rows = "28/12/2026;LOYER;800,00;D\n20/12/2026;EDF;60,00;D\n15/12/2026;PAIE;2000,00;C\n"
+    mapping, sure, reading = _read(f"Date;Libelle;Montant;Sens\n{rows}".encode())
+    assert mapping.direction == 3 and sure and _amounts(reading) == [-800, -60, 2000]
+    # A direction that says nothing: reported.
+    table = csv_statement.read_table(f"Date;Libelle;Montant;Sens\n{rows}14/12/2026;SFR;20,00;?\n".encode())
+    reading = csv_statement.read_operations(table, mapping)
+    assert _amounts(reading) == [-800, -60, 2000] and len(reading.unread) == 1
+    # A card statement: nothing says that these are expenses.
+    mapping, sure, reading = _read("Date;Libelle;Montant\n28/12/2026;RESTO;30,00\n20/12/2026;LIVRES;12,50\n".encode())
+    assert mapping.amount == 2 and not sure
+    described = csv_statement.describe(csv_statement.read_table(b"Date;L;M\n28/12/2026;RESTO;30,00\n"), mapping, reading, "doubtful")
+    assert described["only_income"] is True
+
+
+def test_a_date_of_debit_is_not_the_column_of_the_debits():
+    raw = (
+        "Date operation;Date de debit;Libelle;Montant;Credit restant\n"
+        "28/12/2026;31/12/2026;RESTO;-30,00;970,00\n20/12/2026;31/12/2026;LIVRES;-12,50;1000,00\n"
+    )
+    mapping, _, reading = _read(raw.encode())
+    assert mapping.debit is None and _amounts(reading) == [-30, -12.5]
