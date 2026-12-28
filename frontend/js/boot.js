@@ -3,6 +3,8 @@
 // Applied before first paint so the page never flashes the wrong theme or sidebar width.
 (function () {
     var root = document.documentElement;
+    // Language of the interface (frontend/js/i18n.js): French unless English was chosen.
+    root.setAttribute("lang", localStorage.getItem("language") === "en" ? "en" : "fr");
     var theme = localStorage.getItem("theme");
     if (theme !== "light" && theme !== "dark") {
         theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

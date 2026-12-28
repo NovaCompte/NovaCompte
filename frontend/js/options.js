@@ -502,7 +502,7 @@ function formatUsageTime(at) {
     if (Number.isNaN(date.getTime())) {
         return at;
     }
-    return date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+    return date.toLocaleString(window.i18n.locale, { dateStyle: "short", timeStyle: "short" });
 }
 
 /**

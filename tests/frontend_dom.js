@@ -7,6 +7,10 @@
 "use strict";
 const vm = require("vm");
 const fs = require("fs");
+const path = require("path");
+
+/** Loaded first in every page, as index.html does: the other modules read window.i18n while they load. */
+const I18N = ["i18n/en.js", "i18n.js"].map((name) => path.join(__dirname, "..", "frontend", "js", name));
 
 const flush = async () => {
     for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
@@ -110,8 +114,9 @@ function makeElements() {
  * Build a page: a document whose elements appear on demand, and a window where the given stubs
  * are globals. load(path) runs a real frontend file in it; start() fires DOMContentLoaded.
  * @param {object} globals extra globals (api, fetch...)
+ * @param {{language?: string}} [options] language remembered by the browser before the page loads
  */
-function makePage(globals = {}) {
+function makePage(globals = {}, options = {}) {
     const byId = new Map();
     const selectors = new Map();
     const document = new Element("document");
@@ -132,10 +137,12 @@ function makePage(globals = {}) {
         createElement: (tag) => new Element(tag),
         createElementNS: (ns, tag) => new Element(tag),
         createTextNode: (text) => String(text),
+        // The markup of the page is not loaded here: nothing for i18n.js to translate.
+        createTreeWalker: () => ({ nextNode: () => null }),
         querySelector: (selector) => selectors.get(selector)?.[0] ?? null,
         querySelectorAll: (selector) => selectors.get(selector) ?? [],
     });
-    const stored = new Map();
+    const stored = new Map(options.language ? [["language", options.language]] : []);
     const storage = {
         getItem: (key) => stored.get(key) ?? null,
         setItem: (key, value) => stored.set(key, String(value)),
@@ -166,6 +173,7 @@ function makePage(globals = {}) {
         Intl,
         Event: class { constructor(type) { this.type = type; } },
         MutationObserver: class { observe() {} disconnect() {} },
+        NodeFilter: { SHOW_TEXT: 4 },
         Option: class extends Element {
             constructor(text, value) { super("option"); this.textContent = text; this.value = value ?? text; }
         },
@@ -173,6 +181,7 @@ function makePage(globals = {}) {
     };
     window.window = window;
     vm.createContext(window);
+    I18N.forEach((file) => vm.runInContext(fs.readFileSync(file, "utf8"), window, { filename: file }));
     return {
         window,
         document,

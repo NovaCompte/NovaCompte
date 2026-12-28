@@ -38,7 +38,7 @@ function summaryMonthLabel(monthKey, style = "short") {
         return monthKey;
     }
     const date = new Date(Number(match[1]), Number(match[2]) - 1, 1);
-    return new Intl.DateTimeFormat("fr-FR", {
+    return new Intl.DateTimeFormat(window.i18n.locale, {
         month: "short",
         year: style === "long" ? "numeric" : "2-digit",
     }).format(date);

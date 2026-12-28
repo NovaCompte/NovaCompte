@@ -9,6 +9,10 @@
 "use strict";
 const vm = require("vm");
 const fs = require("fs");
+const path = require("path");
+
+/** Loaded first in every page, as index.html does: the other modules read window.i18n while they load. */
+const I18N = ["i18n/en.js", "i18n.js"].map((name) => path.join(__dirname, "..", "frontend", "js", name));
 
 class Node {
     constructor() { this.childNodes = []; this.parentNode = null; }
@@ -266,6 +270,7 @@ function makeEnv(extra = {}) {
     };
     sandbox.window = sandbox;
     vm.createContext(sandbox);
+    I18N.forEach((file) => vm.runInContext(fs.readFileSync(file, "utf8"), sandbox, { filename: file }));
     return {
         window: sandbox,
         document,

@@ -739,7 +739,7 @@ function renderTransactionsPager(total) {
     sizeLabel.appendChild(sizeSelect);
 
     const range = document.createElement("span");
-    range.textContent = `${from}-${to} sur ${total.toLocaleString("fr-FR")}`;
+    range.textContent = `${from}-${to} sur ${total.toLocaleString(window.i18n.locale)}`;
     const goTo = (iconName, label, id, target, disabled) => {
         const button = window.ui.iconButton(iconName, label);
         button.id = id;

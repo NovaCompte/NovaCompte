@@ -20,7 +20,7 @@ function formatBackupSize(bytes) {
         value /= 1024;
         unit += 1;
     }
-    return `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ${units[unit]}`;
+    return `${value.toLocaleString(window.i18n.locale, { maximumFractionDigits: 1 })} ${units[unit]}`;
 }
 
 /**

@@ -64,7 +64,7 @@ async function responseError(response) {
  */
 async function request(path, options = {}) {
     const response = await send(path, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept-Language": window.i18n.lang },
         ...options,
     });
     if (!response.ok) {

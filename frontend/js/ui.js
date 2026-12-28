@@ -48,11 +48,12 @@
 
     // ---- Formats ----
 
-    const amountFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const compactFormat = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
+    const amountFormat = new Intl.NumberFormat(window.i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const compactFormat = new Intl.NumberFormat(window.i18n.locale, { notation: "compact", maximumFractionDigits: 1 });
 
     /**
-     * Format an amount the French way with two decimals: 1234.5 becomes "1 234,50".
+     * Format an amount with two decimals, in the language of the interface: 1234.5 becomes
+     * "1 234,50" in French and "1,234.50" in English.
      * @param {number|null|undefined} value
      * @returns {string} "" when the value is not a finite number
      */
@@ -103,12 +104,14 @@
     }
 
     /**
-     * Parse an amount typed by the user: accepts "1 234,50", "1234.5", "-12,3", "+5".
+     * Parse an amount typed by the user: accepts "1 234,50", "1234.5", "-12,3", "+5". In English a
+     * comma followed by three digits separates thousands ("1,234.50"); a comma alone stays decimal.
      * @param {string} text
      * @returns {number|null} null when the text is not a number
      */
     function parseAmount(text) {
-        const cleaned = String(text ?? "")
+        const typed = window.i18n.lang === "en" ? String(text ?? "").replace(/,(?=\d{3}(\D|$))/g, "") : String(text ?? "");
+        const cleaned = typed
             .replace(/[\s  ]/g, "")
             .replace("−", "-")
             .replace(",", ".");
@@ -188,7 +191,7 @@
         ];
         if (imported) {
             const when = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(entry.last_import_at) ? entry.last_import_at : `${entry.last_import_at}Z`);
-            lines.push(`Dernier import le ${when.toLocaleDateString("fr-FR")} à ${when.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`);
+            lines.push(`Dernier import le ${when.toLocaleDateString(window.i18n.locale)} à ${when.toLocaleTimeString(window.i18n.locale, { hour: "2-digit", minute: "2-digit" })}`);
         } else {
             lines.push("Jamais importé (compte tenu à la main ou repris de Money)");
         }

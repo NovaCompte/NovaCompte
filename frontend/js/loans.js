@@ -416,7 +416,7 @@
 
     /** "octobre 2021" for an ISO date. */
     function monthOf(iso) {
-        return new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(new Date(`${iso}T00:00:00`));
+        return new Intl.DateTimeFormat(window.i18n.locale, { month: "long", year: "numeric" }).format(new Date(`${iso}T00:00:00`));
     }
 
     /** "octobre 2021, novembre 2021 et 4 de plus": the months of installments, six at most. */

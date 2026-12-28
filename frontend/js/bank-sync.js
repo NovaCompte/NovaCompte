@@ -120,7 +120,7 @@
     function formatDate(iso) {
         if (!iso) return "";
         const date = new Date(iso);
-        return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("fr-FR");
+        return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(window.i18n.locale);
     }
 
     /**
@@ -131,7 +131,7 @@
     function formatDateTime(iso) {
         if (!iso) return "Jamais";
         const date = new Date(iso);
-        return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+        return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(window.i18n.locale, { dateStyle: "short", timeStyle: "short" });
     }
 
     /**

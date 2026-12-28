@@ -181,9 +181,9 @@ def test_page_loads_the_indicator_before_any_server_call():
     assert '<div class="activity-bar" id="activity-bar"></div>' in page
     assert 'id="activity-label" role="status" aria-live="polite"' in page
     # activity.js wraps window.fetch: it must come before every script that calls the server.
-    # boot.js (theme, in <head>) makes no server call and is left aside.
-    scripts = page.replace('<script src="/static/js/boot.js"></script>', "").split('<script src="/static/js/')
-    assert scripts[1].startswith("activity.js")
+    # boot.js (theme, in <head>) and the language (i18n) make no server call and are left aside.
+    scripts = [part.split('"')[0] for part in page.split('<script src="/static/js/')[1:]]
+    assert [name for name in scripts if name != "boot.js" and "i18n" not in name][0] == "activity.js"
 
 
 def test_styles_of_the_indicator():

@@ -331,7 +331,7 @@
 
     /** Share of a loan as a percentage: 0.335 gives "33,5 %". */
     function sharePercent(share) {
-        return `${(share * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+        return `${(share * 100).toLocaleString(window.i18n.locale, { maximumFractionDigits: 2 })} %`;
     }
 
     /** Text cell. */
@@ -395,7 +395,7 @@
         if (total <= PAGE_SIZE) return;
         const last = Math.floor((total - 1) / PAGE_SIZE) * PAGE_SIZE;
         const range = document.createElement("span");
-        range.textContent = `${state.offset + 1}-${Math.min(total, state.offset + PAGE_SIZE)} sur ${total.toLocaleString("fr-FR")}`;
+        range.textContent = `${state.offset + 1}-${Math.min(total, state.offset + PAGE_SIZE)} sur ${total.toLocaleString(window.i18n.locale)}`;
         const goTo = (icon, label, offset, disabled) => {
             const button = window.ui.iconButton(icon, label);
             button.disabled = disabled;

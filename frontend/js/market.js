@@ -48,7 +48,7 @@
         }
         const digits = Math.abs(value) < 10 ? 4 : 2;
         if (!numberFormats.has(digits)) {
-            numberFormats.set(digits, new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: digits }));
+            numberFormats.set(digits, new Intl.NumberFormat(window.i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: digits }));
         }
         return numberFormats.get(digits).format(value);
     }
@@ -62,7 +62,7 @@
         if (typeof value !== "number" || !Number.isFinite(value)) {
             return "-";
         }
-        const text = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
+        const text = new Intl.NumberFormat(window.i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
         return `${value < 0 ? "-" : "+"}${text} %`;
     }
 
@@ -139,7 +139,7 @@
             el("market-updated").textContent = "";
             return;
         }
-        const time = new Date(Math.min(...stamps) * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+        const time = new Date(Math.min(...stamps) * 1000).toLocaleTimeString(window.i18n.locale, { hour: "2-digit", minute: "2-digit" });
         el("market-updated").textContent = `Mis à jour à ${time} · cours différés`;
     }
 
@@ -517,9 +517,9 @@
     function pointLabel(seconds) {
         const date = new Date(seconds * 1000);
         if (state.lastChart?.period === "1J" || state.lastChart?.period === "1S") {
-            return date.toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+            return date.toLocaleString(window.i18n.locale, { weekday: "short", hour: "2-digit", minute: "2-digit" });
         }
-        return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+        return date.toLocaleDateString(window.i18n.locale, { day: "2-digit", month: "short", year: "numeric" });
     }
 
     /**

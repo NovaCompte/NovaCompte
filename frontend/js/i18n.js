@@ -1,0 +1,133 @@
+/**
+ * Language of the interface, exposed as window.i18n (and window.t, window.tn).
+ *
+ * The French sentence is its own key, as with gettext: the page and the modules keep their
+ * French text, and frontend/js/i18n/en.js gives the English of each sentence. A sentence without
+ * a translation is shown in French, never as a technical key.
+ *
+ * Loaded before every other module: they build their number and date formats from i18n.locale
+ * while they load. Changing the language reloads the page, so no screen has to redraw itself.
+ */
+(function () {
+    "use strict";
+
+    const LANGUAGES = ["fr", "en"];
+    const LOCALES = { fr: "fr-FR", en: "en-GB" };
+
+    /**
+     * Whether every screen is translated. While false, Options > Affichage does not offer the
+     * choice of the language and no browser is switched to English on its own: a half translated
+     * interface would be worse than a French one.
+     */
+    const COMPLETE = false;
+
+    /** Language remembered by this browser; French without a choice. boot.js applies the same rule. */
+    function rememberedLanguage() {
+        let saved = null;
+        try {
+            saved = localStorage.getItem("language");
+        } catch {
+            // Storage unavailable: French.
+        }
+        return LANGUAGES.includes(saved) ? saved : "fr";
+    }
+
+    const lang = rememberedLanguage();
+    const messages = (window.I18N_MESSAGES ?? {})[lang] ?? {};
+    const plurals = new Intl.PluralRules(LOCALES[lang]);
+    const frenchPlurals = new Intl.PluralRules("fr-FR");
+
+    /** One space for each run of white space: the page wraps its sentences over several lines. */
+    function normalize(text) {
+        return text.replace(/\s+/g, " ").trim();
+    }
+
+    /** Put the values in a sentence: fill("{n} lignes", { n: 3 }) is "3 lignes". An unknown name stays as written. */
+    function fill(text, params) {
+        return params ? text.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? String(params[name]) : whole)) : text;
+    }
+
+    /**
+     * Sentence in the language of the interface.
+     * @param {string} text the French sentence, with its values as {name}; never a concatenation
+     * @param {object} [params] values of the sentence
+     * @returns {string}
+     */
+    function t(text, params) {
+        return fill(messages[text] ?? text, params);
+    }
+
+    /**
+     * Sentence that depends on a number. Each language picks its own form: 0 is singular in
+     * French ("0 opération") and plural in English ("0 operations"). {count} is filled in, written
+     * in the format of the language.
+     * @param {number} count
+     * @param {string} one French singular, e.g. "{count} opération"
+     * @param {string} other French plural, e.g. "{count} opérations"
+     * @param {object} [params] other values of the sentence
+     * @returns {string}
+     */
+    function tn(count, one, other, params) {
+        const rules = lang === "fr" ? frenchPlurals : plurals;
+        // French also has a "many" form (1 000 000 d'opérations): the plural says it well enough.
+        const text = rules.select(Math.abs(count)) === "one" ? one : other;
+        return t(text, { count: new Intl.NumberFormat(LOCALES[lang]).format(count), ...params });
+    }
+
+    /** Attributes of the page that a user reads or hears. */
+    const TEXT_ATTRIBUTES = ["title", "aria-label", "placeholder", "alt"];
+
+    /**
+     * Translate the texts already present under root: text nodes and TEXT_ATTRIBUTES. Meant for the
+     * markup of index.html, once, before any user data is drawn: a category that happens to be
+     * called like a label must not be translated. Does nothing in French.
+     * @param {Element} root
+     */
+    function applyTranslations(root) {
+        if (lang === "fr" || !root) {
+            return;
+        }
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const translated = messages[normalize(node.data)];
+            if (translated !== undefined) {
+                // The spaces around the text separate it from an icon or a tag: they stay.
+                node.data = node.data.match(/^\s*/)[0] + translated + node.data.match(/\s*$/)[0];
+            }
+        }
+        for (const name of TEXT_ATTRIBUTES) {
+            for (const element of root.querySelectorAll(`[${name}]`)) {
+                const translated = messages[normalize(element.getAttribute(name))];
+                if (translated !== undefined) {
+                    element.setAttribute(name, translated);
+                }
+            }
+        }
+    }
+
+    /**
+     * Remember a language in this browser (boot.js reads it before the page is drawn).
+     * @param {"fr"|"en"} next
+     * @returns {boolean} whether the page must be reloaded to show it
+     */
+    function remember(next) {
+        if (!LANGUAGES.includes(next)) {
+            return false;
+        }
+        try {
+            localStorage.setItem("language", next);
+        } catch {
+            return false; // Not remembered: reloading would change nothing, again and again.
+        }
+        return next !== lang;
+    }
+
+    window.i18n = { lang, locale: LOCALES[lang], COMPLETE, t, tn, applyTranslations, remember };
+    window.t = t;
+    window.tn = tn;
+
+    // The scripts are at the end of the body: the markup is there, and no module has drawn yet.
+    if (document.body) {
+        applyTranslations(document.body);
+    }
+})();

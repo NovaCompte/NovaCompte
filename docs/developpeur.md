@@ -454,6 +454,26 @@ Norme : **toute opération qui peut dépasser une seconde se voit**. Sans signe,
 
 Tests : `tests/test_frontend_activity.py` (comportement sous Node avec une horloge simulée, plus les libellés attendus).
 
+### Traduction de l'interface
+
+Le français est la langue de référence et **la phrase française est sa propre clé**, comme avec gettext. `frontend/js/i18n/en.js` donne l'anglais de chaque phrase ; une phrase absente s'affiche en français. `frontend/js/i18n.js` est chargé avant tous les autres modules, qui construisent leurs formats avec `window.i18n.locale` (`fr-FR` ou `en-GB`).
+
+```mermaid
+flowchart LR
+    html["Textes de index.html"] -->|au chargement| page["Page traduite"]
+    js["t(phrase, valeurs) et tn(nombre, singulier, pluriel)"] --> page
+    en["i18n/en.js"] --> html
+    en --> js
+```
+
+- **Dans `index.html`** : rien à marquer. Au chargement, les textes et les attributs `title`, `aria-label`, `placeholder` et `alt` sont remplacés s'ils ont leur anglais.
+- **Dans un module** : `t("Compte {name} créé", { name })`. Jamais de phrase construite par morceaux : l'ordre des mots change d'une langue à l'autre. Un nombre passe par `tn(n, "{count} opération", "{count} opérations")` : zéro est au singulier en français, au pluriel en anglais.
+- **Les données de l'utilisateur** (comptes, catégories, libellés) ne passent jamais par `t()`.
+- **Nouvel écran** : écrit dans les deux langues dès le départ, puis ajouté à `TRANSLATED_MODULES` et `TRANSLATED_SCREENS` de `tests/test_frontend_i18n.py`, qui exigent alors zéro texte oublié.
+- **Ce qui reste** : `python scripts/check_i18n.py`, et `--detail loans.js` ou `--detail tab-etats` pour la liste. Le compteur repère les accents et les mots français courants : un mot seul sans accent (« Date ») écrit hors de `t()` lui échappe.
+
+Le choix de la langue (Options > Affichage) reste caché tant que `COMPLETE` vaut `false` dans `i18n.js`. Pour essayer : `localStorage.setItem("language", "en")` dans la console du navigateur, puis recharger. Le réglage `language` est gardé dans la base et dans le navigateur, que l'écran de verrouillage lit avant l'ouverture de la base.
+
 ### Listes filtrables et tableaux triables
 
 - **`frontend/js/combo.js`** : tout `<select data-combo>` reçoit un champ de saisie qui filtre ses options sur n'importe quelle partie du libellé (`window.ui.fold`). Le `<select>`, masqué, reste la source de vérité : le code qui remplit les options, lit `.value` ou écoute `change` ne change pas, et une affectation `select.value = ...` met le champ à jour. Les options portent `data-depth` (1 = sous-catégorie, en retrait) et `data-name` (nom court) ; un `<optgroup>` devient un titre de groupe. Les selects ajoutés plus tard (lignes de tableau) sont équipés automatiquement par un `MutationObserver`.

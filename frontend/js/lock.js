@@ -1618,7 +1618,7 @@
         const sheet = el("div", "lock-print-sheet");
         sheet.append(
             el("h1", "", "NovaCompte : clé de secours"),
-            el("p", "lock-print-date", `Créée le ${new Date().toLocaleDateString("fr-FR")}`),
+            el("p", "lock-print-date", `Créée le ${new Date().toLocaleDateString(window.i18n.locale)}`),
             buildKeyBlock(key),
             el(
                 "p",
@@ -1638,7 +1638,7 @@
         const content = [
             "NovaCompte : clé de secours",
             "",
-            `Créée le ${new Date().toLocaleDateString("fr-FR")}`,
+            `Créée le ${new Date().toLocaleDateString(window.i18n.locale)}`,
             "",
             `Clé : ${key}`,
             "",
