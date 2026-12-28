@@ -115,7 +115,7 @@ def test_import_tab_has_ledger_balance_container_and_accepts_ofx():
     client = TestClient(app)
     body = client.get("/").text
     assert 'id="import-ledger-balance"' in body
-    assert 'accept=".qif,.ofx"' in body
+    assert 'accept=".ofx,.qif,.csv,.tsv"' in body
 
 
 def test_chart_js_asset_is_served():

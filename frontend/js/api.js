@@ -477,6 +477,19 @@ async function analyzeImport(accountId, file) {
 }
 
 /**
+ * Read an analyzed CSV again with other columns (POST /imports/analysis/{token}/columns).
+ * @param {string} token token of the analysis, kept by the answer
+ * @param {object} mapping column numbers: date, label, amount or debit and credit, balance, memo, account...
+ * @returns {Promise<object>} same shape as analyzeImport
+ */
+async function rereadCsv(token, mapping) {
+    return request(`/imports/analysis/${encodeURIComponent(token)}/columns`, {
+        method: "POST",
+        body: JSON.stringify(mapping),
+    });
+}
+
+/**
  * Forget an analysis that will not be committed: the server deletes its cached file
  * (DELETE /imports/analysis/{token}). Harmless for an unknown or committed token.
  * @param {string} token token of the analysis
@@ -1697,6 +1710,7 @@ window.api = {
     listTransactionSplits,
     setTransactionSplits,
     analyzeImport,
+    rereadCsv,
     commitImport,
     discardImportAnalysis,
     getMoneyImportAvailability,

@@ -197,10 +197,31 @@ def test_import_analyze_rejects_directory(db, account, tmp_path, cache_dir):
 
 
 def test_import_analyze_rejects_wrong_extension(db, account, tmp_path, cache_dir):
-    path = write(tmp_path, "export.csv", BANK_QIF)
+    path = write(tmp_path, "export.pdf", BANK_QIF)
     message = fails("import_analyze", {"file_path": str(path), "account_id": account.id})
-    assert ".qif" in message and ".ofx" in message
+    assert ".qif" in message and ".ofx" in message and ".csv" in message
     assert cache_is_empty(cache_dir)
+
+
+CSV = "Date;Libelle;Detail;Montant\n14/06/2026;CB;CAFE DES ARTS;3,00\n15/06/2026;CB;LIBRAIRIE;4,00\n".encode()
+
+
+def test_import_analyze_reads_a_csv_and_takes_corrected_columns(db, account, tmp_path):
+    path = write(tmp_path, "carte.csv", CSV)
+    first = ok("import_analyze", {"file_path": str(path), "account_id": account.id})
+    assert first["format"] == "csv" and first["csv"]["mapping"]["amount"] == 3
+    assert [column["name"] for column in first["csv"]["columns"]] == ["Date", "Libelle", "Detail", "Montant"]
+
+    mapping = {"date": 0, "label": 2, "amount": 3, "invert": True}
+    second = ok("import_analyze", {"file_path": str(path), "account_id": account.id, "csv_mapping": mapping})
+    assert second["csv"]["origin"] == "chosen" and second["sample"][0]["amount"] == -3
+    ok("import_commit", {"token": second["token"]})
+    assert [t.payee for t in db.exec(select(Transaction)).all()] == ["CAFE DES ARTS", "LIBRAIRIE"]
+
+
+def test_import_analyze_refuses_columns_that_make_no_sense(db, account, tmp_path):
+    path = write(tmp_path, "carte.csv", CSV)
+    fails("import_analyze", {"file_path": str(path), "account_id": account.id, "csv_mapping": {"date": 0, "label": 1}})
 
 
 def test_import_analyze_rejects_over_10mb(db, account, tmp_path, cache_dir):

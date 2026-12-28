@@ -1,6 +1,6 @@
 """Single entry point for imports: picks the right importer for a file and a token.
 
-Three formats exist: OFX, bank QIF and the QIF exported by Microsoft Money. Analysis
+Four formats exist: OFX, CSV, bank QIF and the QIF exported by Microsoft Money. Analysis
 caches the parsed file and returns a token; commit replays that token.
 """
 
@@ -13,8 +13,9 @@ import time
 from sqlmodel import Session
 
 from backend import database
-from backend.services import bank_import, qif_money_import
+from backend.services import bank_import, csv_statement, qif_money_import
 from backend.services.backup import create_backup
+from backend.services.csv_statement import CsvMapping
 from backend.services.errors import ValidationError
 from backend.services.locale_detect import MONTH_FIRST, BankFileError, detect_encoding
 from backend.services.ofx_parser import is_ofx
@@ -49,11 +50,14 @@ def is_money_dialect(raw_bytes: bytes) -> bool:
     return bool(records) and records[0]["is_opening_balance"]
 
 
-def analyze_import(session: Session, account_id: int, filename: str, raw_bytes: bytes) -> dict:
+def analyze_import(
+    session: Session, account_id: int, filename: str, raw_bytes: bytes, csv_mapping: CsvMapping | None = None
+) -> dict:
     """Parse an uploaded file and return its import preview, without writing transactions.
 
-    OFX goes to bank_import, Money QIF to qif_money_import, any other QIF to bank_import.
-    The returned dict carries the token that commit_import expects.
+    OFX and CSV go to bank_import, Money QIF to qif_money_import, any other QIF to bank_import.
+    The returned dict carries the token that commit_import expects. csv_mapping gives the columns of
+    a CSV; without it they are remembered or guessed, and the answer says how ("csv" key).
     A file the parsers cannot read (a date written month first, an unknown date shape, a
     malformed amount...) raises ValueError deep in the parsers; it is turned into a
     ValidationError (422 with a message) because it is a fault of the file, not of the server.
@@ -61,6 +65,11 @@ def analyze_import(session: Session, account_id: int, filename: str, raw_bytes: 
     try:
         if is_ofx(raw_bytes):
             return bank_import.analyze_bank_import(session, account_id, filename, raw_bytes)
+        csv_statement.refuse_unreadable(filename or "", raw_bytes)
+        if csv_statement.is_csv(raw_bytes):
+            return _with_date_notice(
+                bank_import.analyze_bank_import(session, account_id, filename, raw_bytes, csv_mapping)
+            )
         if is_money_dialect(raw_bytes):
             result = qif_money_import.analyze_money_import(session, account_id, filename, raw_bytes)
         else:
@@ -79,6 +88,21 @@ def analyze_import(session: Session, account_id: int, filename: str, raw_bytes: 
         raise ValidationError(detail, detail) from exc
 
 
+def analyze_csv_columns(session: Session, token: str, mapping: CsvMapping) -> dict:
+    """Read an analyzed CSV again with the columns chosen by the user (bank_import.analyze_csv_columns)."""
+    try:
+        return _with_date_notice(bank_import.analyze_csv_columns(session, token, mapping))
+    except ValueError as exc:
+        detail = f"Fichier illisible : {exc}"
+        raise ValidationError(detail, detail) from exc
+
+
+def _with_date_notice(analysis: dict) -> dict:
+    """Turn how the dates of a CSV were read into the notice of the preview."""
+    order, ambiguous = analysis.pop("date_order"), analysis.pop("dates_ambiguous")
+    return {**analysis, "date_notice": _date_notice(order, ambiguous)}
+
+
 def qif_date_notice(raw_bytes: bytes) -> str | None:
     """French notice for the import preview about how the dates of a QIF file were read.
 
@@ -87,7 +111,11 @@ def qif_date_notice(raw_bytes: bytes) -> str | None:
     first, and the notice asks the user to check the dates of the preview before importing,
     since a wrong guess swaps day and month without any error.
     """
-    order, ambiguous = qif_date_order(raw_bytes.decode(detect_encoding(raw_bytes)))
+    return _date_notice(*qif_date_order(raw_bytes.decode(detect_encoding(raw_bytes))))
+
+
+def _date_notice(order: str | None, ambiguous: bool) -> str | None:
+    """The sentence for dates read month first, or readable both ways; None when there is nothing to check."""
     if order == MONTH_FIRST:
         return "Dates lues mois en premier (MM/JJ/AAAA, format américain) : vérifiez-les dans l'aperçu."
     if ambiguous:
@@ -152,7 +180,7 @@ def discard_analysis(token: str) -> int:
     """Delete the cached files of an analysis that will not be committed; return how many were removed.
 
     Called by the Annuler button of the Import page and when a new analysis replaces the one on
-    screen. Every file named <token>.* goes: the uploaded statement (.ofx or .qif) and its .json
+    screen. Every file named <token>.* goes: the uploaded statement (.ofx, .qif or .csv) and its .json
     meta. A malformed token removes nothing (it could otherwise build a path outside the folder);
     an unknown or already committed token removes nothing either, which is not an error.
     """

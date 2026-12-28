@@ -92,3 +92,44 @@ def test_transfer_chosen_in_the_preview_is_imported_as_a_transfer(page, server, 
     assert bookshop["transfer_state"] == "pending"
     assert bookshop["transfer_account_id"] == target["id"]
     assert by_payee["E2E BOULANGERIE DU COIN"]["is_transfer"] is False
+
+
+CSV_CARD = (
+    "Date achat;Reference;Enseigne;Montant\r\n"
+    "14/06/2026;0001;E2E CAFE DES ARTS;3,00\r\n"
+    "15/06/2026;0002;E2E LIBRAIRIE;41,50\r\n"
+)
+
+
+def test_csv_with_corrected_columns_is_imported(page, server, tmp_path):
+    """A card statement writes its purchases without a sign: the user opens the card and reverses them."""
+    client = server["client"]
+    account = client.post("/accounts", json={
+        "name": "E2E import csv", "type": "courant", "currency": "EUR",
+        "opening_balance": 0.0, "opening_date": "2026-01-01",
+    }).json()
+    statement = tmp_path / "carte.csv"
+    statement.write_text(CSV_CARD, encoding="cp1252", newline="")
+    page.reload()
+    page.wait_for_selector("#app-main")
+
+    open_tab(page, "import")
+    page.select_option("#import-account-select", str(account["id"]))
+    page.set_input_files("#import-file-input", str(statement))
+    page.click("#import-analyze-button")
+    row = page.locator("#import-preview-tbody tr", has_text="E2E LIBRAIRIE")
+    row.wait_for()
+    assert "41,50" in row.inner_text()
+
+    if not page.evaluate("document.getElementById('csv-card').open"):
+        page.click("#csv-card > summary")
+    assert page.locator("#csv-debit-field").is_hidden()
+    page.check("#csv-invert")
+    page.click("#csv-reread")
+    page.locator("#import-preview-tbody tr .negative, #import-preview-tbody tr td.negative").first.wait_for()
+    page.click("#import-commit-button")
+    page.wait_for_selector("#import-show-imported")
+    assert page.locator("#csv-card").is_hidden()
+
+    amounts = {t["payee"]: t["amount"] for t in client.get(f"/accounts/{account['id']}/transactions").json()}
+    assert amounts == {"E2E CAFE DES ARTS": -3.0, "E2E LIBRAIRIE": -41.5}

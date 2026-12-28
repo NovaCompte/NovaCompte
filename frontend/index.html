@@ -1228,10 +1228,73 @@
 
             <div class="card toolbar">
                 <select id="import-account-select" aria-label="Compte de destination"></select>
-                <input type="file" id="import-file-input" accept=".qif,.ofx" aria-label="Fichier QIF ou OFX">
+                <input type="file" id="import-file-input" accept=".ofx,.qif,.csv,.tsv" aria-label="Fichier OFX, QIF ou CSV">
                 <span class="toolbar-spacer"></span>
                 <button type="button" class="primary" id="import-analyze-button">Analyser</button>
             </div>
+
+            <div id="csv-notices" class="notice-stack" role="status"></div>
+            <details class="card" id="csv-card" hidden>
+                <summary>
+                    <span>Lecture du fichier CSV</span>
+                    <span class="hint" id="csv-origin"></span>
+                </summary>
+                <div class="form-grid">
+                    <div class="field" id="csv-account-value-field">
+                        <label for="csv-account-value">Compte à importer</label>
+                        <select id="csv-account-value"></select>
+                    </div>
+                    <div class="field" id="csv-date-field">
+                        <label for="csv-date">Date</label>
+                        <select id="csv-date"></select>
+                    </div>
+                    <div class="field" id="csv-label-field">
+                        <label for="csv-label">Libellé</label>
+                        <select id="csv-label"></select>
+                    </div>
+                    <div class="field" id="csv-mode-field">
+                        <label for="csv-mode">Montant</label>
+                        <select id="csv-mode"><option value="one">Une seule colonne</option><option value="two">Débit et crédit séparés</option></select>
+                    </div>
+                    <div class="field" id="csv-amount-field">
+                        <label for="csv-amount">Colonne du montant</label>
+                        <select id="csv-amount"></select>
+                    </div>
+                    <div class="field" id="csv-debit-field">
+                        <label for="csv-debit">Colonne des débits</label>
+                        <select id="csv-debit"></select>
+                    </div>
+                    <div class="field" id="csv-credit-field">
+                        <label for="csv-credit">Colonne des crédits</label>
+                        <select id="csv-credit"></select>
+                    </div>
+                    <div class="field" id="csv-balance-field">
+                        <label for="csv-balance">Solde (pour vérifier)</label>
+                        <select id="csv-balance"></select>
+                    </div>
+                    <div class="field" id="csv-memo-field">
+                        <label for="csv-memo">Commentaire</label>
+                        <select id="csv-memo"></select>
+                    </div>
+                    <div class="field" id="csv-account-field">
+                        <label for="csv-account">Colonne du compte</label>
+                        <select id="csv-account"></select>
+                    </div>
+                    <div class="field" id="csv-date-order-field">
+                        <label for="csv-date-order">Ordre des dates</label>
+                        <select id="csv-date-order"><option value="">Automatique</option><option value="dmy">Jour en premier (JJ/MM/AAAA)</option><option value="mdy">Mois en premier (MM/JJ/AAAA)</option></select>
+                    </div>
+                    <div class="field field-check">
+                        <label><input type="checkbox" id="csv-invert"> Inverser les signes</label>
+                    </div>
+                </div>
+                <div class="form-actions csv-actions">
+                    <span class="hint">« Inverser les signes » sert aux relevés de carte qui écrivent les achats sans signe moins. Les colonnes sont retenues pour les prochains fichiers de même forme.</span>
+                    <span class="toolbar-spacer"></span>
+                    <button type="button" id="csv-cancel">Annuler</button>
+                    <button type="button" id="csv-reread">Relire le fichier</button>
+                </div>
+            </details>
 
             <div class="card" id="import-result" hidden>
                 <div id="import-summary" class="stat-row" role="status"></div>
@@ -2060,6 +2123,7 @@
     <script src="/static/js/probable-transfers.js"></script>
     <script src="/static/js/rules.js"></script>
     <script src="/static/js/payees.js"></script>
+    <script src="/static/js/csv-import.js"></script>
     <script src="/static/js/imports.js"></script>
     <script src="/static/js/bank-sync.js"></script>
     <script src="/static/js/charts.js"></script>

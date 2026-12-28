@@ -35,7 +35,7 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 | --- | --- |
 | **Comptes et opérations** | Plusieurs comptes et plusieurs personnes, virements reconnus entre vos comptes, pointage avec le relevé de la banque. |
 | **Connexion à votre banque** (beta) | NovaCompte lit vos opérations directement à votre banque, en lecture seule : plus de fichier à télécharger. |
-| **Import des relevés** | Fichiers QIF et OFX de votre banque, toujours avec un aperçu avant validation. |
+| **Import des relevés** | Fichiers OFX, QIF et CSV de votre banque, toujours avec un aperçu avant validation. |
 | **Catégories et règles** | Les catégories sont proposées d'après vos habitudes et vos règles. Vous gardez la main sur chaque proposition. |
 | **États** | Tableaux croisés, graphiques et évolution de votre patrimoine, sur la période de votre choix. |
 | **Placements** | Titres de vos PEA, assurances vie et comptes titres, avec leurs cours, leurs plus-values et leurs rendements. |

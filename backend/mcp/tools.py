@@ -53,6 +53,7 @@ from backend.services import (
     transfer_matcher,
     watchlist_service,
 )
+from backend.services.csv_statement import CsvMapping
 from backend.services.errors import ServiceError
 from backend.services.suggestions_service import category_path
 from backend.services.ofx_parser import is_ofx
@@ -203,7 +204,7 @@ MAX_PIVOT_ROWS = 60
 MAX_PROPOSALS = 500
 MAX_DELETIONS = 100
 MAX_AMOUNT_CORRECTIONS = 100
-IMPORT_EXTENSIONS = (".qif", ".ofx")
+IMPORT_EXTENSIONS = (".qif", ".ofx", ".csv", ".tsv")
 IMPORT_PATH_SERVER_MESSAGE = (
     "Sur un serveur, import_analyze ne lit pas les fichiers de votre PC : "
     "importez le relevé depuis l'onglet Import"
@@ -1199,12 +1200,21 @@ def register_tools(server: MCPServer) -> None:
     @server.tool(
         name="import_analyze",
         description=(
-            "Analyse un fichier de relevé (.qif ou .ofx, 10 Mo maximum) situé sur ce "
+            "Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce "
             "PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. "
-            "Renvoie {token, filename, format (\"qif\" | \"ofx\"), summary: {total, new, "
+            "Renvoie {token, filename, format (\"qif\" | \"ofx\" | \"csv\"), summary: {total, new, "
             "duplicates, probable_duplicates, mirrors, uncategorized, transfers}, sample: 20 premières "
             "lignes} et, pour un OFX, ledger_balance et ledger_balance_date (solde annoncé par "
-            "la banque). Un doublon probable (is_probable_duplicate, duplicate_of = opération "
+            "la banque). Pour un CSV, csv dit comment les colonnes ont été lues : mapping (numéros de "
+            "colonne à partir de 0 : date, label, amount ou debit et credit, balance, memo, account), "
+            "columns (noms et exemples), origin (remembered, guessed, chosen ; doubtful = à faire "
+            "vérifier ; missing = colonnes introuvables), balance_check (proven : les soldes du "
+            "fichier confirment les montants ; gaps : dates où le solde ne suit pas), unread (lignes "
+            "non lues, à signaler) et accounts (comptes présents dans le fichier : s'il y en a "
+            "plusieurs, demander lequel et le donner dans account_value). Si origin vaut doubtful ou "
+            "missing, ou si l'utilisateur corrige, rappeler import_analyze avec csv_mapping ; "
+            "invert true inverse les signes (relevé de carte aux achats positifs), date_order (dmy "
+            "ou mdy) force l'ordre des dates. Un doublon probable (is_probable_duplicate, duplicate_of = opération "
             "déjà présente) a le même montant, une date à 3 jours près et un libellé voisin ou "
             "tronqué : il n'est pas importé sauf demande explicite (voir import_commit). Une "
             "ligne avec mirror_of (opération déjà saisie dans l'appli avec « Créer l'opération en "
@@ -1217,7 +1227,7 @@ def register_tools(server: MCPServer) -> None:
             "cette confirmation."
         ),
     )
-    def import_analyze(file_path: str, account_id: int) -> dict[str, Any]:
+    def import_analyze(file_path: str, account_id: int, csv_mapping: CsvMapping | None = None) -> dict[str, Any]:
         if server_mode.enabled():
             # The server cannot read files of the user's PC: refuse before any path handling.
             raise ToolError(IMPORT_PATH_SERVER_MESSAGE)
@@ -1229,7 +1239,7 @@ def register_tools(server: MCPServer) -> None:
         if path.suffix.lower() not in IMPORT_EXTENSIONS:
             raise ToolError(
                 f"Format non pris en charge ({path.suffix or 'sans extension'}) : "
-                "seuls les fichiers .qif et .ofx sont acceptés."
+                "seuls les fichiers .qif, .ofx et .csv sont acceptés."
             )
         if path.stat().st_size > MAX_IMPORT_BYTES:
             raise ToolError(import_dispatch.TOO_LARGE_MESSAGE)
@@ -1239,20 +1249,20 @@ def register_tools(server: MCPServer) -> None:
             raw_bytes = path.read_bytes()
             try:
                 analysis = import_dispatch.analyze_import(
-                    session, account_id, path.name, raw_bytes
+                    session, account_id, path.name, raw_bytes, csv_mapping
                 )
             except (ValueError, UnicodeDecodeError) as exc:
                 raise ToolError(f"Fichier illisible : {exc}") from exc
         result = {
             "token": analysis["token"],
             "filename": analysis["filename"],
-            "format": "ofx" if is_ofx(raw_bytes) else "qif",
+            "format": "csv" if "csv" in analysis else "ofx" if is_ofx(raw_bytes) else "qif",
             "summary": analysis["summary"],
             "sample": analysis["lines"][:IMPORT_SAMPLE_SIZE],
         }
         # date_notice: how the dates of a QIF file were read (month first, or ambiguous and
         # read day first); Claude must relay it so the user checks the dates before importing.
-        for key in ("ledger_balance", "ledger_balance_date", "date_notice"):
+        for key in ("ledger_balance", "ledger_balance_date", "date_notice", "csv"):
             if key in analysis:
                 result[key] = analysis[key]
         return result

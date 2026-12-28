@@ -1131,7 +1131,7 @@ flowchart LR
 ```
 
 1. Choisissez le compte qui reçoit les opérations.
-2. Choisissez le fichier : `.qif` ou `.ofx`.
+2. Choisissez le fichier : `.ofx`, `.qif` ou `.csv`.
 3. Cliquez sur "Analyser". Rien n'est encore enregistré. L'aperçu affiche le nombre d'opérations, de nouvelles, de **doublons**, d'opérations sans catégorie et de virements, puis chaque ligne avec son statut :
    - "Nouvelle" : sera importée ;
    - "Doublon" : déjà présente, sera ignorée ;
@@ -1144,7 +1144,7 @@ flowchart LR
    La colonne "Catégorie" montre la catégorie que la ligne recevra (par une règle, la mémoire des libellés ou le classifieur), ou "Virement : <compte>" pour une règle de virement ; "(sans catégorie)" pour une ligne qui restera sans catégorie.
    Vous pouvez la changer avant d'importer : cliquez dans la case et tapez une partie du nom pour filtrer la liste ("bou" trouve "Alimentation > Boulangerie"), ou choisissez "(sans catégorie)". Le groupe "Virements", en haut de la liste, propose "Virement : <compte>" pour chaque compte ouvert autre que celui importé ("vir" le trouve) : la ligne devient un virement, reliée à l'opération d'en face si l'autre compte l'a déjà, sinon en attente jusqu'à l'import de l'autre compte, comme dans l'onglet Opérations. Le statut passe de "Non catégorisée" à "Nouvelle" quand vous donnez une catégorie, à "Transfert" pour un virement. Une catégorie choisie ici compte comme un choix à la main : la mémoire des libellés la retient pour les prochains imports.
    La colonne "Commentaire" reprend le commentaire du fichier (champ M d'un QIF ; vide pour un OFX) et se modifie de la même façon. Les doublons exacts, jamais importés, ne sont pas modifiables.
-   Pour un fichier OFX, le solde indiqué par la banque est affiché : comparez-le au solde du compte.
+   Pour un fichier OFX, ou un CSV dont le solde est vérifié, le solde indiqué par la banque est affiché : comparez-le au solde du compte.
    Le bouton "Annuler", à côté de "Importer", abandonne l'analyse sans rien enregistrer et vide l'aperçu, par exemple quand toutes les lignes sont des doublons et que "Importer" reste grisé. La copie du fichier que NovaCompte gardait pour l'import est alors effacée. Une analyse laissée en plan sans "Annuler" (écran quitté, fenêtre fermée) est effacée d'elle-même au bout de 24 heures.
    Les dates d'un fichier QIF sont lues jour en premier (JJ/MM/AAAA, comme les banques françaises et Money) ou mois en premier (MM/JJ/AAAA, à l'américaine) : c'est le fichier entier qui décide. Une année écrite sur deux chiffres est lue dans les années 2000 tant qu'elle ne dépasse pas l'année en cours de plus de 10 ans ; au-delà elle est lue dans les années 1900 (« 99 » donne 1999). Un fichier de plus de 10 Mo est refusé. Une date dont le premier nombre dépasse 12 (25/04) prouve le jour en premier, une date dont le second dépasse 12 (04/25) prouve le mois en premier. Un fichier lu mois en premier l'indique au-dessus de l'aperçu. Si aucune date ne permet de trancher (tous les jours sont à 12 ou moins, par exemple un relevé du 1er au 10 du mois), les dates sont lues jour en premier et un avertissement vous demande de les vérifier dans l'aperçu avant d'importer.
    Si le fichier ne peut pas être lu (une date de forme inconnue, une date impossible comme le 31/02, ou des dates des deux formats mélangées), un message "Fichier illisible" l'explique et rien n'est importé.
@@ -1158,11 +1158,45 @@ Vous pouvez réimporter un relevé qui chevauche le précédent : les opération
 - **OFX** : le format le plus fiable des banques. Chaque opération a un identifiant unique, ce qui évite les doublons à coup sûr. Le mémo d'une ligne (champ `MEMO`), quand la banque en met un, devient le mémo de l'opération. Les fichiers en UTF-8 ou Windows, au format OFX 1 ou OFX 2 (XML), sont lus, avec des montants à virgule ou à point.
 - **QIF de la banque** : pas d'identifiant unique ; les doublons sont reconnus à la date, au montant et au libellé. Comme le libellé d'une même opération varie d'un export à l'autre (coupé à 32 caractères, "VIR VIREMENT COMPTE COMMUN" puis "VIR Compte commun"), NovaCompte signale aussi les doublons probables, voir ci-dessus. Les montants sont lus avec une virgule décimale, à la française (`-139,20`, `1 234,56`), comme avec un point (`-139.20`, ou `-1,234.56` dans un export de Money). Deux opérations identiques le même jour comptent pour deux : si la base n'en a qu'une, la seconde est importée.
 
-Pour les relevés de banque (OFX et QIF), NovaCompte attribue la catégorie automatiquement : d'abord par les [règles](#onglet-regles), puis d'après vos choix passés pour le même tiers, enfin par le [classifieur](#classifieur), qui applique ou propose selon ses seuils. Les autres opérations restent sans catégorie.
+- **CSV de la banque** : le format que toutes les banques proposent. NovaCompte reconnaît les colonnes et les vérifie avec le solde, voir [Fichier CSV](#fichier-csv).
+
+Pour les relevés de banque (OFX, QIF et CSV), NovaCompte attribue la catégorie automatiquement : d'abord par les [règles](#onglet-regles), puis d'après vos choix passés pour le même tiers, enfin par le [classifieur](#classifieur), qui applique ou propose selon ses seuils. Les autres opérations restent sans catégorie.
 - **QIF exporté de Microsoft Money** : reconnu automatiquement. Les catégories, les ventilations et les virements de Money sont repris. Les catégories doivent exister avec le même nom dans NovaCompte (par exemple après "Importer les catégories par défaut").
 - **Fichier Money complet (.mny)** : repris directement par la carte "Importer depuis Microsoft Money" de cet onglet, avec son mot de passe. Une reprise complète apporte tout le contenu de Money (comptes, catégories, tiers, opérations, ventilations, virements, pointage, titres) dans un dossier de données neuf : voir [Reprendre votre historique Microsoft Money](#reprendre-votre-historique-microsoft-money).
 
-Un fichier ne doit contenir qu'un seul compte : un fichier de plusieurs comptes, un QIF de titres ou un fichier qui n'est ni OFX ni QIF est refusé avec un message, et rien n'est enregistré.
+Un fichier OFX ou QIF ne doit contenir qu'un seul compte : un fichier de plusieurs comptes, un QIF de titres ou un fichier d'un autre format est refusé avec un message, et rien n'est enregistré. Un classeur Excel (`.xlsx`) est refusé aussi : enregistrez-le depuis Excel au format « CSV UTF-8 ».
+
+### Fichier CSV
+
+Toutes les banques proposent un export CSV, mais chacune à sa façon. NovaCompte cherche seul les colonnes : la date, le libellé, le montant (en une colonne, ou en débit et crédit), le solde et le commentaire. Il lit les fichiers séparés par des points-virgules, des virgules ou des tabulations, avec ou sans ligne de titres, et ignore les lignes d'informations que la banque écrit au-dessus ou au-dessous du tableau.
+
+**La vérification par le solde.** Quand le fichier donne le solde du compte, NovaCompte refait le calcul : chaque solde doit être le précédent plus l'opération. Si tout se recalcule, un message vert « Lecture vérifiée » s'affiche et vous pouvez importer sans crainte. Si le solde ne suit pas à une date, un message la cite : une opération manque peut-être dans le fichier.
+
+```mermaid
+flowchart LR
+    A[Fichier CSV] --> B[Colonnes reconnues]
+    B --> C{Les soldes se recalculent ?}
+    C -- oui --> D[Lecture vérifiée]
+    C -- non, ou pas de solde --> E[Contrôlez les colonnes dans la carte]
+    E --> F[Relire le fichier]
+    F --> B
+```
+
+**Corriger les colonnes.** La carte « Lecture du fichier CSV » montre le choix fait, avec un exemple pris dans chaque colonne. Elle est repliée quand tout va bien : cliquez sur son titre pour l'ouvrir.
+
+1. Changez les colonnes qui ne vont pas. "Montant" passe d'une seule colonne à deux colonnes, débit et crédit.
+2. Cochez "Inverser les signes" si les achats apparaissent en positif : certains relevés de carte n'écrivent pas le signe moins.
+3. Réglez "Ordre des dates" si le jour et le mois sont échangés.
+4. Cliquez sur "Relire le fichier". L'aperçu est refait ; rien n'est encore enregistré.
+
+Vos choix sont retenus après l'import : le prochain fichier de la même banque est lu de la même façon.
+
+- **Plusieurs comptes dans un fichier** : choisissez le compte dans "Compte à importer", puis "Relire le fichier". Importez ensuite les autres, un par un.
+- **Lignes non lues** : une ligne qui ressemble à une opération, mais sans date ou sans montant lisible, est citée avec son numéro. Rien n'est écarté en silence.
+- **Doublons** : un CSV n'a pas d'identifiant d'opération. Les doublons sont reconnus comme pour un QIF, à la date, au montant et au libellé.
+- **Catégories de la banque** : elles ne sont pas reprises. NovaCompte applique vos règles et vos habitudes.
+
+Si votre banque propose aussi l'OFX, préférez-le : ses doublons sont reconnus à coup sûr.
 
 ### Reprendre votre historique Microsoft Money
 
@@ -1793,7 +1827,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | lecture | `get_loan` | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | lecture | `get_portfolio` | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |
 | lecture | `get_transaction_splits` | Lit la ventilation d'une opération (transaction_id) : ses parts, chacune avec sa catégorie (category_id, category_path), son montant signé et son mémo. search_transactions signale une opération ventilée par is_split. |
-| lecture | `import_analyze` | Analyse un fichier de relevé (.qif ou .ofx, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
+| lecture | `import_analyze` | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | lecture | `list_accounts` | Liste tous les comptes : id, nom, type, établissement, devise, propriétaire (owner_name, null si aucun), disponibilité (daily, immediate, locked, invested, debt ou null si non renseignée), compte fermé ou non (is_closed), compte suivi à part ou non (tracked_separately : compte commun ou d'un enfant, hors patrimoine de l'utilisateur) et solde courant (balance, arrondi à 2 décimales). |
 | lecture | `list_categories` | Renvoie l'arbre des catégories : chaque catégorie a id, name, kind (depense, revenu ou transfert), report_group, color (#rrggbb ou null), is_archived et children (ses sous-catégories). |
 | lecture | `list_loans` | Liste les crédits suivis dans l'onglet Crédits avec leur état : loan_id, account_id (le compte Crédit), name, kind, remaining (capital restant dû), remaining_share (part de l'utilisateur), principal, paid_ratio, interest_paid, interest_remaining, insurance_paid, total_cost, end_date, next_installment (number, due_date, amount mensualité + assurance), installment_gap et checks (écarts entre le tableau et les prélèvements rattachés : missing, amount, date). |

@@ -1,5 +1,5 @@
 /**
- * Import tab: analyze a QIF/OFX file for an account, show the preview, then commit it.
+ * Import tab: analyze a QIF, OFX or CSV file for an account (columns of a CSV: csv-import.js), show the preview, then commit it.
  * Uses POST /imports/analyze then POST /imports/commit with the returned token.
  * Also the "Importer depuis Microsoft Money" card (GET /imports/money/available, POST /imports/money, GET /imports/money/last-result).
  */
@@ -108,7 +108,7 @@ function renderLedgerBalance(analysis) {
         return;
     }
     ledgerEl.textContent =
-        `Solde relevé (OFX) au ${window.ui.date(analysis.ledger_balance_date)} : ${window.ui.amount(analysis.ledger_balance)}`;
+        `Solde relevé (${analysis.csv ? "CSV" : "OFX"}) au ${window.ui.date(analysis.ledger_balance_date)} : ${window.ui.amount(analysis.ledger_balance)}`;
 }
 
 /**
@@ -180,8 +180,10 @@ function renderPreview(analysis) {
         importStat("Transferts", transfers)
     );
     renderProbableNotice(probable);
-    document.getElementById("import-result").hidden = false;
-    document.getElementById("import-preview-card").hidden = false;
+    // A CSV whose columns or account are still to be chosen has no line to show yet.
+    const ready = window.csvImport.render(analysis);
+    document.getElementById("import-result").hidden = !ready;
+    document.getElementById("import-preview-card").hidden = !ready;
 
     renderLedgerBalance(analysis);
     renderDateNotice(analysis);
@@ -454,6 +456,7 @@ function clearImportPreview(discard = false) {
     document.getElementById("import-summary").replaceChildren();
     document.getElementById("import-ledger-balance").textContent = "";
     document.getElementById("import-date-notice").hidden = true;
+    window.csvImport.hide();
     renderProbableNotice(0);
     document.getElementById("import-preview-tbody").replaceChildren();
     document.getElementById("import-hide-duplicates-label").hidden = true;
@@ -1152,6 +1155,21 @@ function initImportsTab() {
     }
     window.importsUi = { showAnalysis: showImportAnalysis };
 
+    window.csvImport.init({
+        reread: async (mapping) => {
+            const shown = lastAnalysis;
+            // Written meanwhile, or being written: its file no longer waits for columns.
+            if (!shown || shown.token === committingToken) return;
+            try {
+                const analysis = await window.activity.track(window.api.rereadCsv(shown.token, mapping), window.t("Analyse du fichier..."));
+                if (lastAnalysis === shown) await showImportAnalysis(analysis, importAccountId);
+            } catch (error) {
+                window.showToast(error.message, true);
+            }
+        },
+        cancel: () => document.getElementById("import-cancel-button").click(),
+    });
+
     analyzeButton.addEventListener("click", () => {
         const file = fileInput.files[0];
         if (!accountSelect.value) {
@@ -1159,7 +1177,7 @@ function initImportsTab() {
             return;
         }
         if (!file) {
-            window.showToast("Choisir un fichier QIF ou OFX", true);
+            window.showToast(window.t("Choisir un fichier OFX, QIF ou CSV"), true);
             return;
         }
         window.ui.busy(analyzeButton, async () => {

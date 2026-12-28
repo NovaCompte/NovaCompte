@@ -1,4 +1,4 @@
-"""Bank statement import (bank QIF and OFX): analyze to a cached preview, then commit with categorization."""
+"""Bank statement import (bank QIF, OFX and CSV): analyze to a cached preview, then commit with categorization."""
 
 import json
 import logging
@@ -14,7 +14,7 @@ from sqlmodel import Session, select
 from backend import database
 from backend.security.state import security_state
 from backend.models import Account, Category, ImportBatch, Transaction
-from backend.services import import_archive, suggestions_service
+from backend.services import csv_statement, import_archive, suggestions_service
 from backend.services.categorizer import (
     Categorization,
     MatchInput,
@@ -34,6 +34,7 @@ from backend.services.dedup import (
     find_probable_duplicates,
     take_duplicate,
 )
+from backend.services.csv_statement import CsvMapping
 from backend.services.locale_detect import detect_encoding
 from backend.services.ofx_parser import decode_ofx, is_ofx, parse_ofx
 from backend.services.payee_normalize import normalize_payee
@@ -169,7 +170,11 @@ def _category_fields(result: Categorization) -> dict:
 
 
 def _build_qif_bank_lines(session: Session, account_id: int, records: list[dict]) -> list[dict]:
-    """Preview lines of a bank QIF: duplicate flag, normalized payee and cleared status, auto-categorization."""
+    """Preview lines of a bank QIF or CSV: duplicate flag, normalized payee and cleared status, auto-categorization.
+
+    A CSV has no unique id per operation either: both formats share the fingerprint, so a statement
+    already imported as a QIF is recognized in CSV when the bank writes the same label.
+    """
     # QIF fingerprint dedup (compute_dedup_hash/find_existing_hashes) and OFX
     # FITID dedup (find_existing_external_ids, see _build_ofx_lines below)
     # are independent mechanisms that never cross-reference each other. If
@@ -284,12 +289,82 @@ def _summarize(lines: list[dict]) -> dict:
     }
 
 
-def analyze_bank_import(session: Session, account_id: int, filename: str, raw_bytes: bytes) -> dict:
-    """Parse a bank file (OFX or QIF) for an account and return its preview, without writing operations.
+_EXTENSIONS = {"ofx": ".ofx", "csv": ".csv", "qif_bank": ".qif"}
+"""Extension of the cached file for each kind written in the meta file."""
+
+
+def _analyze_csv(session: Session, account_id: int, raw_bytes: bytes, chosen: CsvMapping | None) -> dict:
+    """Preview fields of a CSV statement: lines, summary, dates to check, balance and "csv" (its columns).
+
+    The columns are those chosen by the user, else those of the last file of the same layout, else
+    guessed. No line is returned while the columns are unknown, or while the file holds several
+    accounts and none was chosen: importing two accounts into one cannot be undone line by line.
+    """
+    table = csv_statement.read_table(raw_bytes)
+    origin = "chosen"
+    mapping = chosen
+    if mapping is not None and max(mapping.columns()) >= table.width:
+        raise ValidationError("Colonne inconnue dans ce fichier.")
+    if mapping is None:
+        mapping = csv_statement.remembered_mapping(session, table)
+        origin = "remembered"
+    if mapping is None:
+        mapping, sure = csv_statement.guess_mapping(table)
+        origin = "missing" if mapping is None else "guessed" if sure else "doubtful"
+
+    accounts = csv_statement.account_values(table, mapping)
+    several = len(accounts) > 1 and mapping.account_value not in accounts
+    reading = None
+    if mapping is not None and not several:
+        reading = csv_statement.read_operations(table, mapping)
+    lines = _build_qif_bank_lines(session, account_id, reading.records) if reading else []
+    return {
+        "summary": _summarize(lines),
+        "lines": lines,
+        "ledger_balance": reading.closing_balance if reading else None,
+        "ledger_balance_date": reading.closing_date.isoformat() if reading and reading.closing_date else None,
+        "date_order": reading.date_order if reading else None,
+        "dates_ambiguous": reading.dates_ambiguous if reading else False,
+        "csv": csv_statement.describe(table, mapping, reading, origin),
+    }
+
+
+def _write_meta(token: str, meta: dict) -> None:
+    """Write the meta file of an analysis, which commit_bank_import reads back."""
+    (cache_dir() / f"{token}.json").write_text(json.dumps(meta))
+
+
+def _csv_result(token: str, meta: dict, analysis: dict) -> dict:
+    """Answer of a CSV analysis; the columns used are kept in its meta file for the commit."""
+    ready = bool(analysis["lines"])
+    _write_meta(token, {**meta, "mapping": analysis["csv"]["mapping"] if ready else None})
+    return {"token": token, "filename": meta["filename"], **analysis}
+
+
+def analyze_csv_columns(session: Session, token: str, mapping: CsvMapping) -> dict:
+    """Read a CSV already analyzed again, with the columns the user chose; same token, new preview.
+
+    Raises FileNotFoundError for an unknown token or one that is not a CSV.
+    """
+    if not _TOKEN_RE.match(token):
+        raise FileNotFoundError(f"Unknown import token: {token}")
+    meta_path = cache_dir() / f"{token}.json"
+    data_path = cache_dir() / f"{token}.csv"
+    if not meta_path.exists() or not data_path.exists():
+        raise FileNotFoundError(f"Unknown import token: {token}")
+    meta = json.loads(meta_path.read_text())
+    return _csv_result(token, meta, _analyze_csv(session, meta["account_id"], data_path.read_bytes(), mapping))
+
+
+def analyze_bank_import(
+    session: Session, account_id: int, filename: str, raw_bytes: bytes, csv_mapping: CsvMapping | None = None
+) -> dict:
+    """Parse a bank file (OFX, QIF or CSV) for an account and return its preview, without writing operations.
 
     The file and its meta data are cached under a token that commit_bank_import replays. Each
     line carries its duplicate flag, the category it will get (category_label) and the
-    transfer target of a winning transfer rule. An OFX also gives the bank's ledger balance.
+    transfer target of a winning transfer rule. An OFX also gives the bank's ledger balance, a CSV
+    too when its balance column proves the amounts. csv_mapping: columns of a CSV, found when None.
     """
     ledger_balance = None
     ledger_balance_date = None
@@ -301,6 +376,15 @@ def analyze_bank_import(session: Session, account_id: int, filename: str, raw_by
         lines = _build_ofx_lines(session, account_id, ofx_data["transactions"])
         ledger_balance = ofx_data["ledger_balance"]
         ledger_balance_date = ofx_data["ledger_balance_date"].isoformat() if ofx_data["ledger_balance_date"] else None
+    elif csv_statement.is_csv(raw_bytes):
+        analysis = _analyze_csv(session, account_id, raw_bytes, csv_mapping)
+        token = uuid.uuid4().hex
+        cache_dir().mkdir(parents=True, exist_ok=True)
+        (cache_dir() / f"{token}.csv").write_bytes(raw_bytes)
+        encoding = csv_statement.read_table(raw_bytes).encoding
+        return _csv_result(
+            token, {"account_id": account_id, "filename": filename, "encoding": encoding, "kind": "csv"}, analysis
+        )
     else:
         kind = "qif_bank"
         encoding = detect_encoding(raw_bytes)
@@ -309,11 +393,8 @@ def analyze_bank_import(session: Session, account_id: int, filename: str, raw_by
 
     token = uuid.uuid4().hex
     cache_dir().mkdir(parents=True, exist_ok=True)
-    ext = ".ofx" if kind == "ofx" else ".qif"
-    (cache_dir() / f"{token}{ext}").write_bytes(raw_bytes)
-    (cache_dir() / f"{token}.json").write_text(
-        json.dumps({"account_id": account_id, "filename": filename, "encoding": encoding, "kind": kind})
-    )
+    (cache_dir() / f"{token}{_EXTENSIONS[kind]}").write_bytes(raw_bytes)
+    _write_meta(token, {"account_id": account_id, "filename": filename, "encoding": encoding, "kind": kind})
 
     result = {"token": token, "filename": filename, "summary": _summarize(lines), "lines": lines}
     if kind == "ofx":
@@ -417,7 +498,7 @@ def commit_bank_import(
     include_lines: list[int] | None = None,
     edits: list[dict] | None = None,
 ) -> dict:
-    """Save the analyzed bank file (QIF or OFX) as a new import batch, then link transfers.
+    """Save the analyzed bank file (QIF, OFX or CSV) as a new import batch, then link transfers.
 
     Exact duplicates are always skipped. Probable duplicates (see dedup.find_probable_duplicates)
     are skipped too, except those whose position in the preview lines is in include_lines: the
@@ -440,13 +521,19 @@ def commit_bank_import(
     filename = meta["filename"]
     encoding = meta["encoding"]
     kind = meta["kind"]
-    ext = ".ofx" if kind == "ofx" else ".qif"
-    data_path = cache_dir() / f"{token}{ext}"
+    data_path = cache_dir() / f"{token}{_EXTENSIONS[kind]}"
     raw_bytes = data_path.read_bytes()
 
     if kind == "ofx":
         ofx_data = parse_ofx(decode_ofx(raw_bytes)[0])
         lines = _build_ofx_lines(session, account_id, ofx_data["transactions"])
+    elif kind == "csv":
+        if not meta.get("mapping"):
+            raise ValidationError("Choisissez d'abord les colonnes du fichier CSV.")
+        table = csv_statement.read_table(raw_bytes)
+        mapping = CsvMapping.model_validate(meta["mapping"])
+        lines = _build_qif_bank_lines(session, account_id, csv_statement.read_operations(table, mapping).records)
+        csv_statement.remember_mapping(session, table, mapping)
     else:
         records = parse_qif_money(raw_bytes.decode(encoding))
         lines = _build_qif_bank_lines(session, account_id, records)
@@ -455,7 +542,7 @@ def commit_bank_import(
     batch = ImportBatch(
         account_id=account_id,
         filename=filename,
-        format="OFX" if kind == "ofx" else "QIF",
+        format={"ofx": "OFX", "csv": "CSV"}.get(kind, "QIF"),
         detected_locale=None,
         detected_encoding=encoding,
         count_total=len(lines),

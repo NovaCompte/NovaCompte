@@ -1253,6 +1253,19 @@ details.card[open] > summary {
     margin-bottom: 14px;
 }
 
+.csv-actions {
+    margin-top: 14px;
+}
+
+.csv-actions .hint {
+    flex-basis: 100%;
+}
+
+.csv-unread {
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
 /* Entry forms: closed they take no room, a page action opens them. */
 details.form-panel:not([open]) {
     display: none;

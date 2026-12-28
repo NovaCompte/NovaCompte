@@ -996,6 +996,7 @@ Routes générées depuis `backend.main.app` :
 | GET | `/help/search` | help |
 | GET | `/imports` | imports |
 | DELETE | `/imports/analysis/{token}` | imports |
+| POST | `/imports/analysis/{token}/columns` | imports |
 | POST | `/imports/analyze` | imports |
 | POST | `/imports/commit` | imports |
 | POST | `/imports/decrypt` | imports |
@@ -1191,7 +1192,7 @@ Outils générés depuis le serveur MCP :
 | `get_loan` | lecture | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | `get_portfolio` | lecture | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |
 | `get_transaction_splits` | lecture | Lit la ventilation d'une opération (transaction_id) : ses parts, chacune avec sa catégorie (category_id, category_path), son montant signé et son mémo. search_transactions signale une opération ventilée par is_split. |
-| `import_analyze` | lecture | Analyse un fichier de relevé (.qif ou .ofx, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
+| `import_analyze` | lecture | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | `import_commit` | écriture | Importe définitivement un fichier analysé par import_analyze (token renvoyé par l'analyse). |
 | `link_loan_payments` | écriture | Rattache à un crédit (loan_id) des prélèvements bancaires, après accord de l'utilisateur sur la liste exacte. |
 | `list_accounts` | lecture | Liste tous les comptes : id, nom, type, établissement, devise, propriétaire (owner_name, null si aucun), disponibilité (daily, immediate, locked, invested, debt ou null si non renseignée), compte fermé ou non (is_closed), compte suivi à part ou non (tracked_separately : compte commun ou d'un enfant, hors patrimoine de l'utilisateur) et solde courant (balance, arrondi à 2 décimales). |
