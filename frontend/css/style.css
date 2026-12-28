@@ -605,6 +605,7 @@ input[type="file"]:focus-visible {
 .subview,
 #pivot-view,
 #networth-view,
+#review-view,
 #comptes-list,
 #categories-list {
     display: flex;
@@ -5494,6 +5495,301 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 .privacy-toggle[aria-pressed="true"] .icon {
     color: var(--accent);
+}
+
+/* ---- Pages: Bilan (printable review, Etats tab) ---- */
+
+.review-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.review-choices legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.review-options .toolbar {
+    margin-top: 14px;
+}
+
+:root:not([data-privacy="on"]) .review-privacy {
+    display: none;
+}
+
+/* The sheet looks like the paper it goes on: white in both themes, its colors do not follow them. */
+.review-sheet {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 44px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: #17191e;
+    font-size: 13px;
+}
+
+.review-title {
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #17191e;
+}
+
+.review-title h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+}
+
+.review-title p {
+    margin: 4px 0 0;
+}
+
+.review-note {
+    font-style: italic;
+    white-space: pre-line;
+}
+
+.review-zone {
+    margin-top: 26px;
+}
+
+.review-zone h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+}
+
+.review-zone h3 {
+    margin: 18px 0 6px;
+    font-size: 13.5px;
+}
+
+.review-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.review-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid #dcdee4;
+    border-radius: 6px;
+}
+
+.review-tile strong {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.review-label,
+.review-before,
+.review-hint,
+.review-empty {
+    color: #5c616d;
+    font-size: 11.5px;
+}
+
+.review-hint,
+.review-empty {
+    margin: 6px 0 0;
+}
+
+.review-sheet table {
+    width: auto;
+    margin-top: 10px;
+    border-collapse: collapse;
+    background: none;
+    font-size: 12.5px;
+}
+
+.review-sheet :is(th, td) {
+    height: auto;
+    padding: 4px 10px;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    vertical-align: baseline;
+}
+
+.review-sheet :is(th, td).amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.review-sheet td:first-child {
+    min-width: 100px;
+}
+
+.review-largest td:first-child {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.review-sheet thead th,
+.review-sheet thead th.amount {
+    position: static;
+    vertical-align: bottom;
+    white-space: normal;
+    border-bottom: 1.5px solid #17191e;
+    font-weight: 600;
+}
+
+.review-sheet tbody tr:nth-child(even) td {
+    background: #f4f5f7;
+}
+
+.review-sheet tbody tr.group td {
+    font-weight: 600;
+}
+
+.review-sheet tbody tr.child td:first-child {
+    padding-left: 24px;
+}
+
+.review-sheet tfoot td {
+    border-top: 1px solid #17191e;
+    background: #e9ebef;
+    font-weight: 600;
+}
+
+.review-sheet svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.review-sheet svg text {
+    fill: #5c616d;
+    font-size: 10.5px;
+}
+
+.review-sheet svg .grid {
+    stroke: #e5e7ec;
+}
+
+.review-sheet svg .axis {
+    stroke: #9096a3;
+}
+
+.review-sheet svg .line {
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+}
+
+.review-sheet svg.share {
+    display: inline-block;
+    width: 90px;
+    height: 8px;
+    vertical-align: middle;
+}
+
+.review-sheet svg.swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+}
+
+.review-legend {
+    display: flex;
+    gap: 16px;
+    margin: 0 0 4px;
+    font-size: 12px;
+}
+
+.review-sum {
+    margin: 8px 0 0;
+    font-weight: 600;
+}
+
+:root[data-privacy="on"] .review-sheet :is(.review-tile strong, .review-tile .review-before, .review-sum, svg:not(.swatch)) {
+    filter: blur(0.45em);
+}
+
+@media (max-width: 700px) {
+    .review-sheet {
+        padding: 18px 14px;
+        overflow-x: auto;
+    }
+
+    .review-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@page review {
+    size: A4;
+    margin: 14mm 13mm 16mm;
+
+    @bottom-right {
+        content: counter(page) " / " counter(pages);
+        color: #5c616d;
+        font-size: 8pt;
+    }
+}
+
+/* With the review on screen, printing gives the sheet alone. */
+@media print {
+    html:has(.tab-panel.active #review-view:not([hidden])),
+    html:has(.tab-panel.active #review-view:not([hidden])) :is(body, .app, .main, .page-body, #review-view) {
+        display: block;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background: #fff;
+    }
+
+    /* On the body, not on the sheet: a change of page name inside the page would leave a blank sheet before it. */
+    html:has(.tab-panel.active #review-view:not([hidden])) body {
+        page: review;
+    }
+
+    html:has(.tab-panel.active #review-view:not([hidden])) :is(body > :not(.app), .app > :not(.main), .main > :not(.tab-panel.active), .page-head, .review-options) {
+        display: none !important;
+    }
+
+    /* A footer group is printed again on each page: the total belongs to the end of the table only. */
+    .review-sheet tfoot {
+        display: table-row-group;
+    }
+
+    .review-sheet {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        font-size: 9.5pt;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .review-sheet table {
+        font-size: 9pt;
+    }
+
+    .review-sheet :is(tr, svg, .review-tiles) {
+        break-inside: avoid;
+    }
+
+    .review-sheet :is(h2, h3, .review-legend) {
+        break-after: avoid;
+    }
 }
 
 /* ---- Pages: Abonnements (regular payments) ---- */

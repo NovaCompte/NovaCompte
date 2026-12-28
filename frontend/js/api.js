@@ -806,6 +806,16 @@ async function netWorth(params) {
 }
 
 /**
+ * Printable review of a period (GET /reports/review): key figures, net worth, income and expenses, largest
+ * expenses, followed payments, securities, loans.
+ * @param {object} params date_from, date_to, and the choice of the accounts, as for netWorth
+ * @returns {Promise<object>}
+ */
+async function review(params) {
+    return request(`/reports/review?${netWorthQuery(params)}`);
+}
+
+/**
  * A page of the operations that explain the daily curve, each with the balance after it.
  * @param {object} params those of netWorth, with offset, limit and day (page of that day)
  * @returns {Promise<object>} {rows, total, offset, initial_balance, final_balance, currency}
@@ -1786,6 +1796,7 @@ window.api = {
     updatePivotFavorite,
     exportPivot,
     netWorth,
+    review,
     netWorthOperations,
     exportNetWorth,
     getSummary,

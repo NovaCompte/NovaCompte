@@ -29,6 +29,7 @@ from backend.services import net_worth_daily, saved_reports_service
 from backend.services.pivot import pivot_cell, pivot_to_csv, run_pivot
 from backend.services.net_worth import AccountChoice, GroupBy, Tracked, net_worth_series
 from backend.services.reporting import run_report
+from backend.services.review import build_review
 from backend.services.sankey import run_sankey
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -60,6 +61,18 @@ def net_worth_endpoint(
     """
     series = net_worth_daily.daily_series if step == "day" else net_worth_series
     return series(session, date_from, date_to, group_by, choice)
+
+
+@router.get("/review")
+def review_endpoint(
+    date_from: date,
+    date_to: date,
+    choice: AccountChoice = Depends(account_choice),
+    session: Session = Depends(get_db_session),
+) -> dict:
+    """Printable review of a period: key figures, net worth, income and expenses, largest expenses,
+    followed payments, securities and loans (Etats tab, Bilan view)."""
+    return build_review(session, date_from, date_to, choice)
 
 
 @router.get("/net-worth/operations")

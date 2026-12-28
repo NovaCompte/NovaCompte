@@ -1398,18 +1398,20 @@ async function loadNetworth() {
 }
 
 /**
- * Switch between the pivot view and the net worth view.
- * @param {"pivot"|"networth"} view
+ * Switch between the pivot, net worth and review views.
+ * @param {"pivot"|"networth"|"review"} view
  */
 function showEtatsView(view) {
-    const networth = view === "networth";
-    pivotEl("pivot-view").hidden = networth;
-    pivotEl("networth-view").hidden = !networth;
-    pivotEl("etats-view-pivot").classList.toggle("active", !networth);
-    pivotEl("etats-view-networth").classList.toggle("active", networth);
+    for (const name of ["pivot", "networth", "review"]) {
+        pivotEl(`${name}-view`).hidden = name !== view;
+        pivotEl(`etats-view-${name}`).classList.toggle("active", name === view);
+    }
     // Read again at each display: an import or an entry made elsewhere must show.
-    if (networth) {
+    if (view === "networth") {
         loadNetworth();
+    }
+    if (view === "review") {
+        window.reviewUi.show();
     }
 }
 
@@ -1500,6 +1502,7 @@ function initNetworthView() {
     pivotEl("networth-date-to").value = range.to;
     pivotEl("etats-view-pivot").addEventListener("click", () => showEtatsView("pivot"));
     pivotEl("etats-view-networth").addEventListener("click", () => showEtatsView("networth"));
+    pivotEl("etats-view-review").addEventListener("click", () => showEtatsView("review"));
     pivotEl("networth-form").addEventListener("submit", (event) => {
         event.preventDefault();
         loadNetworth();
@@ -1539,6 +1542,9 @@ function initNetworthView() {
 async function onEtatsTabOpened() {
     if (!pivotEl("networth-view").hidden) {
         loadNetworth();
+    }
+    if (!pivotEl("review-view").hidden) {
+        window.reviewUi.show();
     }
     try {
         await loadFormChoices();

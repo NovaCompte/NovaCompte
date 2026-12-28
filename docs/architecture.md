@@ -533,6 +533,22 @@ flowchart LR
     O --> T[Tableau, graphique, CSV, détail d'une cellule]
 ```
 
+### Bilan
+
+La vue Bilan de l'onglet États (`GET /reports/review`, `services/review.py`) ne porte aucune règle de calcul : elle réunit, pour une période et un choix de comptes, les chiffres des services des autres onglets. Un chiffre du bilan est donc toujours celui de son onglet. Un seul calcul lui est propre : la variation du patrimoine, expliquée par ce qui reste des revenus, l'effet des titres et le reste. La page reçoit tout en une fois ; cocher une zone ne redemande rien au serveur. L'impression et le PDF sont ceux du navigateur.
+
+```mermaid
+flowchart LR
+    N[net_worth_daily] --> B[review.build_review]
+    P[pivot] --> B
+    G[portfolio_gains, portfolio_service] --> B
+    A[subscriptions_service] --> B
+    L[loans_service] --> B
+    B --> F[Feuille : review.js]
+    B --> M[Outil MCP get_review]
+    F --> I[Impression, PDF]
+```
+
 ### Abonnements
 
 L'onglet Abonnements ne stocke que des décisions (`subscriptions` : suivi, écarté ou résilié, avec les mots et le montant qui reconnaissent les paiements). Tout le reste est recalculé à chaque lecture depuis les opérations : un import, une correction ou une suppression est donc toujours pris en compte. `services/recurring.py` trouve les séries régulières (fonctions pures, sans base) ; `services/subscriptions_service.py` les rapproche des décisions, puis calcule coûts, dates et alertes. Rien n'écrit dans les opérations.
@@ -1097,6 +1113,7 @@ Routes générées depuis `backend.main.app` :
 | GET | `/reports/pivot/saved` | reports |
 | POST | `/reports/pivot/saved` | reports |
 | PUT | `/reports/pivot/saved/{saved_report_id}` | reports |
+| GET | `/reports/review` | reports |
 | POST | `/reports/run` | reports |
 | POST | `/reports/sankey` | reports |
 | GET | `/reports/saved` | reports |
@@ -1226,6 +1243,7 @@ Outils générés depuis le serveur MCP :
 | `get_dashboard` | lecture | Lit le tableau de bord (onglet Summary) : ses blocs dans l'ordre de lecture. |
 | `get_loan` | lecture | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | `get_portfolio` | lecture | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |
+| `get_review` | lecture | Bilan d'une période (vue Bilan de l'onglet États) : à utiliser pour « fais le bilan de mon année » ou « pourquoi mon patrimoine a-t-il changé ». date_from et date_to : JJ inclus, au format AAAA-MM-JJ (une fin future est ramenée à aujourd'hui). tracked : without (défaut, le patrimoine de l'utilisateur), with (avec les comptes suivis à part) ou only ; person_ids : les comptes de ces personnes. |
 | `get_transaction_splits` | lecture | Lit la ventilation d'une opération (transaction_id) : ses parts, chacune avec sa catégorie (category_id, category_path), son montant signé et son mémo. search_transactions signale une opération ventilée par is_split. |
 | `import_analyze` | lecture | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | `import_commit` | écriture | Importe définitivement un fichier analysé par import_analyze (token renvoyé par l'analyse). |

@@ -226,15 +226,20 @@
                 h("tbody", {}, ...rows))));
     }
 
-    /** The change shown in the list: last change of price, or a bill compared with the year before. */
+    /**
+     * Last change of price, or a bill compared with the year before; "" without either. The review shows it too.
+     * @param {{change: object|null, evolution: number|null}} item
+     */
+    function evolutionText({ change, evolution }) {
+        if (change) return t("{percent} le {date}", { percent: changePercent(change), date: window.ui.date(change.date) });
+        return evolution === null ? "" : t("{percent} sur un an", { percent: percent(evolution) });
+    }
+
+    /** The change shown in the list, colored when it is an increase. */
     function evolutionCell(item) {
-        const change = item.changes[item.changes.length - 1];
-        if (change) {
-            const label = t("{percent} le {date}", { percent: changePercent(change), date: window.ui.date(change.date) });
-            return h("td", { class: `subscription-change ${change.after > change.before ? "subscription-up" : ""}` }, label);
-        }
-        if (item.evolution !== null) return h("td", { class: `subscription-change ${item.evolution > 0 ? "subscription-up" : ""}` }, t("{percent} sur un an", { percent: percent(item.evolution) }));
-        return h("td", {}, "");
+        const change = item.changes[item.changes.length - 1] ?? null;
+        const up = change ? change.after > change.before : item.evolution > 0;
+        return h("td", { class: `subscription-change ${up ? "subscription-up" : ""}` }, evolutionText({ change, evolution: item.evolution }));
     }
 
     /** Pill of the state of a followed payment. */
@@ -473,6 +478,6 @@
         window.onTabShown("tab-abonnements", load);
     }
 
-    window.subscriptionsUi = { alertText };
+    window.subscriptionsUi = { alertText, rhythmLabel, evolutionText };
     document.addEventListener("DOMContentLoaded", init);
 })();

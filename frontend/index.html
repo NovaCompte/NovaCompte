@@ -720,6 +720,7 @@
             <div class="view-switch" role="group" aria-label="Vue">
                 <button type="button" id="etats-view-pivot" class="active">Tableau croisé</button>
                 <button type="button" id="etats-view-networth">Patrimoine</button>
+                <button type="button" id="etats-view-review">Bilan</button>
             </div>
         </header>
 
@@ -920,6 +921,11 @@
             <div id="pivot-visual-notes"></div>
         </div>
 
+        </div>
+
+        <div id="review-view" hidden>
+            <form id="review-form" class="card review-options" aria-label="Contenu du bilan"></form>
+            <div id="review-sheet" class="review-sheet"></div>
         </div>
 
         <div id="networth-view" hidden>
@@ -2153,6 +2159,7 @@
     <script src="/static/js/placements.js"></script>
     <script src="/static/js/loans.js"></script>
     <script src="/static/js/subscriptions.js"></script>
+    <script src="/static/js/review.js"></script>
     <script src="/static/js/market.js"></script>
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/system.js"></script>

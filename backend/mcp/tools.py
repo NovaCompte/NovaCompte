@@ -56,6 +56,8 @@ from backend.services import (
 )
 from backend.services.csv_statement import CsvMapping
 from backend.services.errors import ServiceError
+from backend.services.net_worth import AccountChoice, Tracked
+from backend.services.review import build_review
 from backend.services.suggestions_service import category_path
 from backend.services.ofx_parser import is_ofx
 
@@ -107,6 +109,7 @@ TOOL_KINDS: dict[str, str] = {
     "list_saved_reports": READ,
     "run_pivot": READ,
     "run_sankey": READ,
+    "get_review": READ,
     "save_report": WRITE,
     "delete_saved_report": WRITE,
     "get_dashboard": READ,
@@ -1640,6 +1643,30 @@ def register_tools(server: MCPServer) -> None:
             return sankey.run_sankey(
                 session, _report_params(session, saved_report_id, params), direction, depth
             )
+
+    @server.tool(
+        name="get_review",
+        description=(
+            "Bilan d'une période (vue Bilan de l'onglet États) : à utiliser pour « fais le bilan de mon année » ou "
+            "« pourquoi mon patrimoine a-t-il changé ». date_from et date_to : JJ inclus, au format AAAA-MM-JJ (une "
+            "fin future est ramenée à aujourd'hui). tracked : without (défaut, le patrimoine de l'utilisateur), with "
+            "(avec les comptes suivis à part) ou only ; person_ids : les comptes de ces personnes. Renvoie key "
+            "(patrimoine au début et à la fin, income, expense, left = revenus moins dépenses, left_rate en %, "
+            "before = même période un an avant), explained (la variation du patrimoine : left, gains = titres, "
+            "other = ni revenu ni dépense, par exemple un virement vers un compte non compté), net_worth (accounts et "
+            "groups avec start, end, change), cashflow (income et expense par catégorie, months), largest (les 10 "
+            "plus grosses dépenses), subscriptions (paiements suivis, coût à l'an), placements et loans. compare est "
+            "null si l'année d'avant n'a pas d'opération. Montants dans une seule devise (currency)."
+        ),
+    )
+    def get_review(
+        date_from: date, date_to: date, tracked: Tracked = "without", person_ids: list[int] | None = None
+    ) -> dict[str, Any]:
+        """The review without its curve, which only serves the drawing."""
+        with _run() as session:
+            data = build_review(session, date_from, date_to, AccountChoice(person_ids=person_ids, tracked=tracked))
+        del data["net_worth"]["points"]
+        return jsonable_encoder(data)
 
     @server.tool(
         name="save_report",

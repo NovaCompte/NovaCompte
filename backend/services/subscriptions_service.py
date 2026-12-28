@@ -248,18 +248,18 @@ def _alerts(item: dict, record: Subscription, due: date, reference: date) -> lis
     return [alert for alert in alerts if record.seen_until is None or alert["date"] > record.seen_until]
 
 
-def _totals(items: list[dict]) -> list[dict]:
+def totals(items: list[dict]) -> list[dict]:
     """Cost of the followed payments still running, by currency (the largest first), whole and by kind."""
-    totals: dict[str, dict] = {}
+    found: dict[str, dict] = {}
     for item in items:
         if item["state"] not in ("ok", "late"):
             continue
-        total = totals.setdefault(item["currency"], {"currency": item["currency"], "count": 0, "yearly": 0.0, "by_kind": defaultdict(float)})
+        total = found.setdefault(item["currency"], {"currency": item["currency"], "count": 0, "yearly": 0.0, "by_kind": defaultdict(float)})
         total["count"] += 1
         total["yearly"] += item["yearly"]
         total["by_kind"][item["kind"]] += item["yearly"]
     result = []
-    for total in sorted(totals.values(), key=lambda value: -value["yearly"]):
+    for total in sorted(found.values(), key=lambda value: -value["yearly"]):
         yearly = round(total["yearly"], 2)
         by_kind = {kind: round(total["by_kind"][kind], 2) for kind in KINDS if total["by_kind"].get(kind)}
         result.append({**total, "yearly": yearly, "monthly": round(yearly / 12, 2), "by_kind": by_kind})
@@ -302,7 +302,7 @@ def overview(session: Session, include_separate: bool = False, today: date | Non
         "proposals": proposals,
         "ended": lists["ended"],
         "dismissed": lists["dismissed"],
-        "totals": _totals(lists["active"]),
+        "totals": totals(lists["active"]),
         "alerts": alerts,
         "has_separate": session.exec(select(Account.id).where(Account.tracked_separately.is_(True))).first() is not None,
     }

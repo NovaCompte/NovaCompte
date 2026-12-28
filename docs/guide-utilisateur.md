@@ -668,7 +668,7 @@ Choisissez "Tous les comptes" dans la liste des comptes pour chercher une opéra
 
 ## Onglet États
 
-L'onglet "États" produit vos rapports. Il a deux vues : "Tableau croisé" et "Patrimoine".
+L'onglet "États" produit vos rapports. Il a trois vues : "Tableau croisé", "Patrimoine" et "Bilan".
 
 ### Tableau croisé
 
@@ -803,6 +803,35 @@ Au mois, le point du mois en cours donne la valeur à la date du jour : une opé
 Un compte ne compte qu'à partir de sa date d'ouverture. Un compte clôturé compte jusqu'au mois de sa dernière opération (jusqu'au jour de cette opération dans la vue par jour), puis plus du tout ; il ne compte jamais dans la valeur du jour. Un crédit partagé compte pour sa quotité, écrite à côté du nom du compte dans la liste.
 
 Ce total ne se compare pas au "Solde" du tableau croisé. Le Solde additionne les revenus et les dépenses d'une période. Le patrimoine est la valeur de vos comptes à une date. Par exemple, le capital remboursé d'un crédit peut être une dépense dans le tableau croisé, alors qu'il ne change pas votre patrimoine : le compte baisse, la dette aussi.
+
+### Bilan
+
+Le bilan résume une période sur quelques feuilles, prêtes à imprimer ou à garder en PDF : bilan de l'année, dossier pour la banque, point à deux.
+
+1. Cliquez sur "Bilan", en haut à droite de l'onglet États.
+2. Choisissez la "Période" et les "Comptes" : les vôtres, avec les [comptes suivis à part](#compte-suivi-a-part), ou ceux d'une personne.
+3. Cochez les zones à montrer. La feuille change tout de suite.
+4. Écrivez, si vous voulez, un titre et une note en tête.
+5. Cliquez sur "Imprimer ou enregistrer en PDF". Dans la fenêtre d'impression, choisissez votre imprimante ou "Enregistrer au format PDF".
+
+Vos choix sont retenus pour la fois suivante. Les zones :
+
+| Zone | Ce qu'elle montre |
+| --- | --- |
+| Chiffres clés | Patrimoine à la fin, revenus, dépenses, reste, et pourquoi le patrimoine a changé |
+| Patrimoine | La courbe jour par jour, puis chaque compte au début et à la fin de la période |
+| Revenus et dépenses par mois | Un graphique et un tableau ; au-delà de 24 mois, une ligne par année |
+| Catégories | Dépenses et revenus par catégorie, avec leur part du total |
+| Plus grosses dépenses | Les 10 plus grosses dépenses, une par une |
+| Abonnements et factures | Les paiements suivis dans l'[onglet Abonnements](#onglet-abonnements) et leur coût par an |
+| Placements | Valeur des comptes de titres, plus-value depuis l'achat, gain sur la période |
+| Crédits | Reste à rembourser, capital remboursé et intérêts de la période |
+
+**Pourquoi le patrimoine a changé** : la variation est la somme de trois causes. "Revenus moins dépenses" est ce que vous avez gardé. "Plus ou moins-values des titres" vient des cours. "Autres mouvements" n'est ni un revenu ni une dépense : un virement vers un compte non compté dans ce bilan (le compte commun, par exemple), le capital d'un crédit, un compte ouvert avec un solde.
+
+**Comparer à l'année d'avant** : la même période, un an plus tôt. La comparaison n'apparaît pas si vos opérations ne couvrent pas le début de cette période : une année à moitié remplie donnerait de fausses hausses.
+
+Une période en cours s'arrête à aujourd'hui. Les montants sont dans une seule devise ; les comptes dans une autre devise sont cités en tête, non comptés. Si les montants sont masqués (mode discret), ils sont flous aussi sur le papier. Un PDF enregistré n'est pas chiffré : rangez-le en lieu sûr.
 
 ## Onglet Placements
 
@@ -1879,6 +1908,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | lecture | `get_dashboard` | Lit le tableau de bord (onglet Summary) : ses blocs dans l'ordre de lecture. |
 | lecture | `get_loan` | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | lecture | `get_portfolio` | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |
+| lecture | `get_review` | Bilan d'une période (vue Bilan de l'onglet États) : à utiliser pour « fais le bilan de mon année » ou « pourquoi mon patrimoine a-t-il changé ». date_from et date_to : JJ inclus, au format AAAA-MM-JJ (une fin future est ramenée à aujourd'hui). tracked : without (défaut, le patrimoine de l'utilisateur), with (avec les comptes suivis à part) ou only ; person_ids : les comptes de ces personnes. |
 | lecture | `get_transaction_splits` | Lit la ventilation d'une opération (transaction_id) : ses parts, chacune avec sa catégorie (category_id, category_path), son montant signé et son mémo. search_transactions signale une opération ventilée par is_split. |
 | lecture | `import_analyze` | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | lecture | `list_accounts` | Liste tous les comptes : id, nom, type, établissement, devise, propriétaire (owner_name, null si aucun), disponibilité (daily, immediate, locked, invested, debt ou null si non renseignée), compte fermé ou non (is_closed), compte suivi à part ou non (tracked_separately : compte commun ou d'un enfant, hors patrimoine de l'utilisateur) et solde courant (balance, arrondi à 2 décimales). |
