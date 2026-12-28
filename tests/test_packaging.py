@@ -170,7 +170,8 @@ def _build_text() -> str:
 def test_build_copies_an_explicit_whitelist():
     text = _build_text()
     for entry in ['"backend"', '"frontend"', '"launcher"', '"VERSION"', '"README.md"', '"LICENSE"',
-                  '"docs/demarrage.md"', '"docs/guide-utilisateur.md"', '"docs/architecture.md"', '"docs/developpeur.md"']:
+                  '"docs/demarrage.md"', '"docs/guide-utilisateur.md"', '"docs/architecture.md"', '"docs/developpeur.md"',
+                  '"docs/en/demarrage.md"', '"docs/en/guide-utilisateur.md"']:
         assert entry in text, entry
     # Never the whole repository, never the documents that are not read by the Help tab.
     assert "superpowers" not in text
@@ -539,3 +540,14 @@ def test_a_jdk_without_its_notice_stops_the_build_early(tmp_path):
 
     _touch(jdk / "NOTICE")
     assert "NO-ERROR" in _powershell_text(body, env).stdout.decode("utf-8", "replace")
+
+
+def test_installer_offers_french_first_then_english():
+    """The first language is the one proposed; its code is written for the first start (app_settings.read_language)."""
+    text = (BUILD_SCRIPT.parent / "newmoney.iss").read_text(encoding="utf-8-sig")
+    section = text.split("[Languages]")[1].split("[CustomMessages]")[0]
+    assert [line.split('"')[1] for line in section.splitlines() if line.startswith("Name:")] == ["fr", "en"]
+    assert "ShowLanguageDialog=yes" in text and "LanguageDetectionMethod=none" in text
+    assert text.count("language.txt'), ActiveLanguage") == 1
+    messages = [line.split("=")[0] for line in text.splitlines() if line.startswith(("fr.", "en."))]
+    assert {name[3:] for name in messages if name.startswith("fr.")} == {name[3:] for name in messages if name.startswith("en.")}

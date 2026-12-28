@@ -1,11 +1,16 @@
 """REST routes for key/value settings (/settings/{key}), such as the theme or the MCP switch."""
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 
+from backend import app_settings
 from backend.database import get_db_session
 from backend.models import Setting
 from backend.schemas import SettingRead, SettingUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -40,7 +45,10 @@ def get_setting(key: str, session: Session = Depends(get_db_session)) -> Setting
 
 @router.put("/{key}", response_model=SettingRead)
 def set_setting(key: str, payload: SettingUpdate, session: Session = Depends(get_db_session)) -> Setting:
-    """Create or replace a setting value (403 for the security.* keys)."""
+    """Create or replace a setting value (403 for the security.* keys).
+
+    The language is also kept outside the base, for the launcher and the lock screen.
+    """
     _refuse_reserved_key(key)
     setting = session.get(Setting, key)
     if setting is None:
@@ -50,4 +58,9 @@ def set_setting(key: str, payload: SettingUpdate, session: Session = Depends(get
     session.add(setting)
     session.commit()
     session.refresh(setting)
+    if key == "language":
+        try:
+            app_settings.write_language(setting.value)
+        except (OSError, ValueError):
+            logger.exception("The language could not be kept for the next start")
     return setting

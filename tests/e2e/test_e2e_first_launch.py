@@ -287,3 +287,44 @@ def test_second_folder_has_its_own_data_and_the_first_one_opens_again(desk, scre
     _button(screen, "Déverrouiller").click()
     screen.wait_for_selector(SCREEN, state="hidden")
     assert _accounts(screen) == ["Compte perso"]
+
+
+def test_english_chosen_on_the_first_screen_then_french_on_the_lock_screen(desk, screen):
+    """French first; the choice reaches the base, the settings file read by the launcher, and a new browser."""
+    _use_folder(desk, desk.folder / "comptes")
+    desk.start()
+    screen.goto("/")
+    _title(screen, "Bienvenue dans NovaCompte")
+    assert _button(screen, "Français").get_attribute("aria-pressed") == "true"
+    _button(screen, "English").click()
+    _title(screen, "Welcome to NovaCompte")
+
+    _button(screen, "Start").click()
+    _passwords(screen, PASSWORD, PASSWORD)
+    _button(screen, "Create my encrypted database").click()
+    _title(screen, "Your recovery key")
+    assert _button(screen, "Français").count() == 0  # a reload would lose the key, shown once
+    key = screen.inner_text(f"{SCREEN} code.lock-key").replace("\n", "")
+    screen.locator(f"{SCREEN} input[type=checkbox]").check()
+    screen.fill(f"{SCREEN} input.lock-key-input, {SCREEN} .lock-key-input input", "-".join(key.split("-")[:4]))
+    _button(screen, "Continue").click()
+    screen.wait_for_selector(SCREEN, state="hidden")
+    screen.wait_for_function("window.api.getSetting('language').then((setting) => setting.value === 'en')")
+    assert json.loads(desk.settings.read_text(encoding="utf-8"))["language"] == "en"
+
+    # A browser that never opened NovaCompte takes the language of the computer.
+    other = screen.context.browser.new_context(base_url=desk.url, locale="fr-FR")
+    fresh = other.new_page()
+    fresh.goto("/")
+    fresh.locator(SCREEN).get_by_role("heading", name="Session expired").wait_for()
+    other.close()
+
+    screen.click("#lock-button")
+    _title(screen, "NovaCompte is locked")
+    _button(screen, "Français").click()
+    _title(screen, "NovaCompte est verrouillé")
+    _passwords(screen, PASSWORD)
+    _button(screen, "Déverrouiller").click()
+    screen.wait_for_selector(SCREEN, state="hidden")
+    screen.wait_for_function("window.api.getSetting('language').then((setting) => setting.value === 'fr')")
+    assert screen.evaluate("document.documentElement.lang") == "fr"

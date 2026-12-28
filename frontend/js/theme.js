@@ -222,16 +222,14 @@ async function initPrivacyOnUnlock() {
  * Wire the Options > Affichage select "Langue" (setting "language", "fr" or "en"). The choice is
  * also remembered in the browser, which the lock screen reads before the base is open, and the
  * page reloads to show it. A browser that remembers another language than the base follows the
- * base. The select stays hidden while the translation is not complete (window.i18n.COMPLETE),
- * except in English, to be able to come back.
+ * base, except for a language just chosen on the lock screen or at the first start: that one is
+ * saved in the base. A base without a language takes the one shown.
  */
 async function initLanguage() {
-    const field = document.getElementById("language-field");
     const select = document.getElementById("language-select");
-    if (!field || !select) {
+    if (!select) {
         return;
     }
-    field.hidden = !window.i18n.COMPLETE && window.i18n.lang === "fr";
     select.value = window.i18n.lang;
     select.addEventListener("change", async () => {
         chosenHere.add("language");
@@ -248,6 +246,11 @@ async function initLanguage() {
     });
     try {
         const setting = await window.api.getSetting("language");
+        const pending = window.i18n.takePending();
+        if (pending === window.i18n.lang ? setting.value !== pending : !setting.value && window.i18n.lang !== "fr") {
+            await window.api.setSetting("language", window.i18n.lang);
+            return;
+        }
         if (!chosenHere.has("language") && setting.value && window.i18n.remember(setting.value)) {
             window.location.reload();
         }

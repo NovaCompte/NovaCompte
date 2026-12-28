@@ -13,7 +13,8 @@ no secret (token fingerprints only, never a token). Version 2 format:
 "folders" is the named list of account folders of this computer, "data_dir" the one opened at
 start (the key database.py and the launcher read), "previous_data_dir" the folder left behind
 for a few moments after a move from Options (the one the user may then ask to delete).
-"mcp_tokens" holds the hashes of the Claude access tokens of this computer, read and written
+"language" ("fr" or "en", absent until one is chosen) is the language of the launcher and of the first
+screens (read_language). "mcp_tokens" holds the hashes of the Claude access tokens of this computer, read and written
 for backend.security.mcp_token (see there for the rules). Every write here keeps the other keys.
 A version 1 file ("recent_data_dirs" list) is migrated at its first read and rewritten; the
 entries the migration creates carry "from_v1": true (absent on every other entry), the only
@@ -507,6 +508,40 @@ def clear_data_dir() -> None:
         content = _load(strict=True)
         content.pop("data_dir", None)
         _save(content)
+
+
+LANGUAGES = ("fr", "en")
+INSTALLED_LANGUAGE_FILE = Path(__file__).resolve().parent.parent / "language.txt"
+"""Written by the Windows installer: the language chosen there, until another one is chosen in NovaCompte."""
+
+
+def read_language() -> str | None:
+    """Return the language of NovaCompte on this computer: the last one chosen, else the installer's; None without either.
+
+    Only for what is shown before a base is open (first screens, launcher, icon menu): each base
+    keeps its own setting. In server mode there is no such computer, hence None.
+    """
+    if server_mode.enabled():
+        return None
+    chosen = _load().get("language")
+    if chosen in LANGUAGES:
+        return chosen
+    try:
+        installed = INSTALLED_LANGUAGE_FILE.read_text(encoding="ascii").strip()
+    except (OSError, ValueError):
+        return None
+    return installed if installed in LANGUAGES else None
+
+
+def write_language(language: str) -> None:
+    """Remember the language for the next start, atomically; no-op in server mode or for an unknown one."""
+    if server_mode.enabled() or language not in LANGUAGES:
+        return
+    with _settings_update():
+        content = _load(strict=True)
+        if content.get("language") != language:
+            content["language"] = language
+            _save(content)
 
 
 MCP_TOKEN_SOURCES = ("copied", "created")

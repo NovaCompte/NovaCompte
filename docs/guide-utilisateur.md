@@ -12,7 +12,7 @@ Les sections suivantes décrivent NovaCompte sous Windows. Sur un Mac, lisez [Su
 
 Vous recevez deux fichiers au choix, sans rien d'autre à installer (ni Python, ni Java) :
 
-- **`NovaCompte-Setup-<version>.exe`**, l'installateur. Double-cliquez dessus, suivez les écrans (en français). Il n'a pas besoin des droits administrateur : NovaCompte s'installe pour vous seul. L'écran du dossier de destination propose `%LOCALAPPDATA%\Programs\NovaCompte` ; le bouton "Parcourir" permet d'en choisir un autre (par exemple sur le disque D:), et `NovaCompte` est ajouté au nom du dossier choisi. Le dossier doit être vide ou nouveau, et accessible sans droits administrateur : un dossier qui contient déjà d'autres fichiers, ou `C:\Program Files`, est refusé avec un message. Cet écran n'apparaît qu'à la première installation : une mise à jour s'installe dans le même dossier que la précédente. Il ajoute un raccourci "NovaCompte" dans le menu Démarrer et, si vous laissez la case cochée, sur le bureau. À la fin, la case "Lancer NovaCompte" ouvre le logiciel tout de suite.
+- **`NovaCompte-Setup-<version>.exe`**, l'installateur. Double-cliquez dessus, choisissez votre langue (le français est proposé d'abord, voir [Affichage et densité](#affichage-et-densite)), puis suivez les écrans. Il n'a pas besoin des droits administrateur : NovaCompte s'installe pour vous seul. L'écran du dossier de destination propose `%LOCALAPPDATA%\Programs\NovaCompte` ; le bouton "Parcourir" permet d'en choisir un autre (par exemple sur le disque D:), et `NovaCompte` est ajouté au nom du dossier choisi. Le dossier doit être vide ou nouveau, et accessible sans droits administrateur : un dossier qui contient déjà d'autres fichiers, ou `C:\Program Files`, est refusé avec un message. Cet écran n'apparaît qu'à la première installation : une mise à jour s'installe dans le même dossier que la précédente. Il ajoute un raccourci "NovaCompte" dans le menu Démarrer et, si vous laissez la case cochée, sur le bureau. À la fin, la case "Lancer NovaCompte" ouvre le logiciel tout de suite.
 - **`NovaCompte-<version>.zip`**, la version à décompresser. Décompressez le dossier `NovaCompte` où vous voulez, puis double-cliquez sur `NovaCompte.bat` à l'intérieur. Une fenêtre noire apparaît un instant, puis NovaCompte s'ouvre. Rien n'est ajouté au menu Démarrer : créez vous-même un raccourci vers `NovaCompte.bat` si vous le souhaitez.
 
 Pour mettre à jour, lancez simplement le nouvel installateur : il remplace le programme et ne touche pas à vos données. Fermez NovaCompte avant (menu de l'icône près de l'horloge, "Quitter") ; l'installateur essaie aussi de le fermer lui-même. Avec le zip : quittez NovaCompte, supprimez l'ancien dossier `NovaCompte` et décompressez le nouveau à sa place ; vos données, rangées dans un autre dossier, ne bougent pas.
@@ -31,6 +31,8 @@ Au tout premier lancement, NovaCompte demande **où ranger vos données** : la b
 - Si une base NovaCompte se trouvait déjà à côté du programme (cas de l'utilisation depuis le code source), la case "Déplacer ma base actuelle" la copie dans le nouveau dossier, vérifie chaque fichier, puis seulement la supprime de l'ancien emplacement. Arrêtez d'abord l'ancienne version de NovaCompte si elle tourne encore (`stop.bat` dans son dossier, ou fermez sa fenêtre noire) : tant qu'elle tient la base ouverte, le déplacement est refusé avec "Fermez l'ancien NovaCompte avant de déplacer vos données." et rien n'est touché.
 - Si le dossier choisi contient déjà une base, la vôtre n'est pas déplacée : NovaCompte le signale ("Le dossier choisi contient déjà une base NovaCompte : elle est utilisée telle quelle.") et votre ancienne base reste à côté du programme.
 - Après le déplacement, NovaCompte signale les fichiers non chiffrés arrivés dans le nouveau dossier avec vos données : extraction Money (`data\mny_extract`), relevés bancaires restés en clair (`data\import_cache` et `imports`), anciennes sauvegardes en clair (`backups`). Ils contiennent vos données en clair. Rien n'est supprimé d'office : supprimez-les vous-même une fois votre base vérifiée.
+
+En haut de cet écran, "Français" et "English" changent la langue de NovaCompte. Le français est la langue de départ, sauf si vous avez choisi l'anglais dans l'installateur.
 
 Une fois le dossier enregistré, NovaCompte redémarre en quelques secondes et affiche l'assistant du mot de passe (voir [Sécurité et mot de passe](#securite-et-mot-de-passe)). Le choix est gardé dans `%APPDATA%\New Money\settings.json`, en dehors du programme : mettre à jour ou réinstaller NovaCompte ne le change pas.
 
@@ -69,7 +71,7 @@ Paramètres Windows > Applications > NovaCompte > Désinstaller. Le programme es
 
 ### Si NovaCompte ne démarre pas
 
-Un message en français indique le problème (un autre programme occupe les ports 8000 à 8010, installation incomplète, démarrage impossible). Le détail est dans le journal `newmoney.log`, dans le dossier `logs` de votre dossier de données (ou dans `%APPDATA%\New Money\logs` tant qu'aucun dossier n'est choisi ou atteignable). Il ne contient aucun mot de passe.
+Un message indique le problème (un autre programme occupe les ports 8000 à 8010, installation incomplète, démarrage impossible). Le détail est dans le journal `newmoney.log`, dans le dossier `logs` de votre dossier de données (ou dans `%APPDATA%\New Money\logs` tant qu'aucun dossier n'est choisi ou atteignable). Il ne contient aucun mot de passe.
 
 ### Sur un Mac (bêta)
 
@@ -394,7 +396,7 @@ Pour classer automatiquement les renflouages, créez des règles limitées à ce
 
 Un compte clôturé ne compte plus dans le présent, mais son passé est gardé :
 
-- Il disparaît du Résumé, de l'épargne disponible, des contrôles et de la liste des comptes d'import.
+- Il disparaît du tableau de bord, de l'épargne disponible, des contrôles et de la liste des comptes d'import.
 - Ses opérations sans catégorie ne comptent plus dans le total des non catégorisées (alerte du tableau de bord, contrôles et bilan du mois que Claude consulte), comme pour un compte [exclu du total](#exclure-un-compte-du-total-des-non-categorisees) : sa pastille "N à classer" reste, en gris.
 - Dans le Patrimoine, il compte jusqu'au mois de sa dernière opération (jusqu'au jour dans la vue par jour), puis plus du tout, même s'il garde un reste de solde.
 - Ses anciennes opérations comptent toujours dans les états (case "Inclure les comptes clos" du tableau croisé, cochée par défaut).
@@ -1538,6 +1540,13 @@ Les messages ci-dessous sont ceux que NovaCompte affiche, sous un champ de l'ong
 L'onglet a cinq parties : l'affichage, la sécurité, la connexion de Claude, les sauvegardes, puis la version installée. La connexion à vos banques a son propre onglet (voir [Onglet Banques](#onglet-banques)).
 
 ### Affichage et densité
+
+La liste "Langue" règle la langue de NovaCompte : **Français** (au départ) ou **English**. La page se recharge et tout suit : les écrans, les messages, les dates et les montants (`1 234,56 €` en français, `1,234.56 €` en anglais), l'aide et le bilan à imprimer.
+
+- Le choix est gardé avec vos comptes : chaque dossier de comptes a sa langue. Avant de saisir le mot de passe, "Français" et "English", en haut de l'écran de verrouillage, la changent aussi.
+- L'icône près de l'horloge, les menus du Mac et les messages de démarrage suivent la dernière langue choisie, au prochain lancement.
+- Vos données ne sont jamais traduites : noms des comptes, catégories, libellés. Un nouveau dossier reçoit ses catégories de départ dans la langue de sa création.
+- Restent en français : les titres des colonnes des exports CSV, quelques libellés que NovaCompte écrit dans vos comptes (par exemple les intérêts d'un crédit), les réponses données à Claude et les deux documents techniques de l'aide.
 
 La liste "Densité" règle l'espacement de toutes les pages :
 

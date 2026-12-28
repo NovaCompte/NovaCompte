@@ -499,7 +499,19 @@ flowchart LR
 - **Nouvel écran** : écrit dans les deux langues dès le départ. `tests/test_frontend_i18n.py` exige zéro texte oublié, et `tests/e2e/test_e2e_langue.py` parcourt les onglets en anglais.
 - **Ce qui manque** : `python scripts/check_i18n.py`, et `--detail loans.js` ou `--detail tab-etats` pour la liste. Le compteur repère les accents et les mots français courants : un mot seul sans accent (« Date ») écrit hors de `t()` lui échappe.
 
-L'interface et les messages sont traduits. Restent en français : l'aide intégrée, les en-têtes des exports CSV, l'icône de la barre des tâches, l'installateur et la page vitrine. Le choix de la langue (Options > Affichage) reste donc caché tant que `COMPLETE` vaut `false` dans `i18n.js`. Pour essayer : `localStorage.setItem("language", "en")` dans la console du navigateur, puis recharger. Le réglage `language` est gardé dans la base et dans le navigateur, que l'écran de verrouillage lit avant l'ouverture de la base.
+**Choix de la langue.** Le français est la langue de départ partout ; l'anglais se choisit, il n'est jamais déduit de Windows ni du navigateur.
+
+| Où | Ce qui le retient |
+|---|---|
+| Options > Affichage | la base (réglage `language`) et le navigateur ; la base l'emporte sur le navigateur |
+| Écran de démarrage ou de verrouillage | le navigateur (`language_pending`), puis la base à son ouverture (`initLanguage`) |
+| Installateur Windows | `language.txt` à la racine du programme, lu tant qu'aucun autre choix n'est fait |
+
+`PUT /settings/language` recopie le choix dans `settings.json` (`app_settings.write_language`) : le lanceur, qui parle avant l'ouverture d'une base, le lit par `app_settings.read_language`. Ses textes sont traduits par `tr()` de `launcher/texts.py`, sur le même principe. En mode serveur, il n'y a pas de langue de l'ordinateur : chaque navigateur garde la sienne.
+
+**Documents en anglais.** `docs/en/` contient `demarrage.md`, `guide-utilisateur.md` et `installation-web.md` ; l'architecture et ce document restent en français. Les deux versions ont les mêmes titres, dans le même ordre : l'onglet Aide donne aux titres anglais les ancres françaises, donc un bouton « ? » vaut pour les deux langues. `docs/en/source.json` garde l'empreinte de chaque section française au moment de sa traduction : `tests/test_docs_english.py` échoue quand une section française a changé sans son anglais. Traduisez-la, puis lancez `python scripts/check_docs_en.py --accept`. La page vitrine suit la même règle : `site/en/index.html` a les mêmes blocs que `site/index.html`.
+
+Restent en français : les en-têtes des exports CSV, les libellés écrits dans la base, les réponses et l'aide données à Claude, `start.bat` et le journal.
 
 ### Listes filtrables et tableaux triables
 
@@ -704,7 +716,7 @@ Sorties dans `%LOCALAPPDATA%\NewMoney-build\dist` (une version beta, par exemple
 
 1. **Python embarqué** : télécharge `python-3.13.17-embed-amd64.zip` (python.org) dans `build\cache` (sous `-OutDir`), **vérifie son SHA-256** à chaque construction (fichier supprimé et arrêt en cas d'écart), le décompresse et règle `python313._pth` (`Lib\site-packages`, la racine de l'application, `import site` pour que `pywin32.pth` s'exécute).
 2. **Bibliothèques** : `requirements.txt` sans les outils de test (`pytest*`), installé par `pip --target python\Lib\site-packages --only-binary=:all:` avec, comme contraintes, les versions exactes du `pip freeze` du venv, puis compilation des `.pyc` (`compileall`, en mode `checked-hash`, sans chemin de construction).
-3. **Copie en liste blanche, depuis le commit** : `git archive` exporte de `-Ref` les fichiers de `backend`, `frontend`, `launcher`, `VERSION`, `README.md`, les quatre documents de l'onglet Aide, `NovaCompte.bat`, `tools/mny/MnyExtract.java` et `packaging/licenses` dans `build\source`, et toute la suite copie depuis là. L'arbre de travail n'est jamais lu pour l'application : un fichier en cours de modification (à la main ou par une autre session) ou non commité n'est jamais livré. Le 21/11/2026, une construction qui copiait l'arbre de travail avait embarqué un outil MCP à moitié écrit. Les fichiers de la liste blanche qui diffèrent du commit sont listés en avertissement jaune : commitez-les avant de construire s'ils doivent partir. Le `VERSION` livré reçoit la version de la construction. Seuls les outils de construction (`check_clean.py`, `newmoney.iss`) sont lus dans le dépôt.
+3. **Copie en liste blanche, depuis le commit** : `git archive` exporte de `-Ref` les fichiers de `backend`, `frontend`, `launcher`, `VERSION`, `README.md`, les quatre documents de l'onglet Aide, les deux de `docs/en/`, `NovaCompte.bat`, `tools/mny/MnyExtract.java` et `packaging/licenses` dans `build\source`, et toute la suite copie depuis là. L'arbre de travail n'est jamais lu pour l'application : un fichier en cours de modification (à la main ou par une autre session) ou non commité n'est jamais livré. Le 21/11/2026, une construction qui copiait l'arbre de travail avait embarqué un outil MCP à moitié écrit. Les fichiers de la liste blanche qui diffèrent du commit sont listés en avertissement jaune : commitez-les avant de construire s'ils doivent partir. Le `VERSION` livré reçoit la version de la construction. Seuls les outils de construction (`check_clean.py`, `newmoney.iss`) sont lus dans le dépôt.
 4. **Java de la reprise Money** : `Add-MoneyRuntime` ajoute au dossier préparé `money\` et `licenses\` (voir plus bas). Sans JDK complet, la construction échoue dès le départ.
 5. **`packaging\check_clean.py`** sur le dossier préparé, une seule passe, Java compris : la construction échoue s'il contient une base ou une clé (`*.db`, `*.keys.json`), des données (`*.jsonl`, `*.qif`, `*.ofx`, `*.mny`, `*.nmx`), un dossier `data`, `backups`, `imports` ou `logs` à la racine, `Exemple file`, les documents de suivi et de conception, ou des `.pyc` dans le code de l'application.
 6. Zip, puis `ISCC` sur `packaging\newmoney.iss`.
@@ -1004,7 +1016,7 @@ Seul `backend/services/bank_api.py` connaît Enable Banking : c'est le seul fich
 - Tout module, classe ou fonction, nouveau ou modifié, a sa docstring (Python, en anglais) ou son commentaire JSDoc. Un changement visible met à jour le guide utilisateur dans le même commit.
 - Les blocs `<!-- AUTO:... -->` de `architecture.md` sont générés par `scripts/gen_docs.py`.
 - `tests/test_docs_sync.py` échoue si un bloc est périmé, si un document manque, contient un tiret cadratin, ou si un bouton "?" pointe vers une ancre absente.
-- Les documents de l'onglet Aide sont déclarés dans `help_docs.DOCS`.
+- Les documents de l'onglet Aide sont déclarés dans `help_docs.DOCS`, leurs versions anglaises dans `ENGLISH_DOCS`.
 
 ## Ce qui est à venir
 

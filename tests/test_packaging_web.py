@@ -63,6 +63,8 @@ def repo(tmp_path):
     _write(root / "LICENSE", "licence\n")
     for name in ("demarrage.md", "guide-utilisateur.md", "architecture.md", "developpeur.md"):
         _write(root / "docs" / name, f"# {name}\n")
+    for name in ("demarrage.md", "guide-utilisateur.md", "installation-web.md"):
+        _write(root / "docs" / "en" / name, f"# {name}, English\n")
     _write(root / "tools" / "mny" / "MnyExtract.java", "class MnyExtract {}\n")
     _write(root / "packaging" / "licenses" / "NOTICE.txt", "licences\n")
     _write(root / "docs" / "installation-web.md", "# Installer\n")
@@ -94,10 +96,11 @@ def test_package_layout_and_version(repo, tmp_path):
     assert zip_path == out / "dist" / "NovaCompte-Web-9.9.9-dev.zip"
     top = "NovaCompte-Web-9.9.9-dev/"
     assert _names(zip_path) == {
-        top + "INSTALLATION.md", top + "compose.yaml", top + ".env.example",
+        top + "INSTALLATION.md", top + "INSTALLATION.en.md", top + "compose.yaml", top + ".env.example",
         top + "app/Dockerfile", top + "app/.dockerignore", top + "app/requirements.txt", top + "app/constraints.txt",
         top + "app/backend/main.py", top + "app/frontend/index.html", top + "app/VERSION", top + "app/README.md", top + "app/LICENSE",
         top + "app/docs/demarrage.md", top + "app/docs/guide-utilisateur.md", top + "app/docs/architecture.md", top + "app/docs/developpeur.md",
+        top + "app/docs/en/demarrage.md", top + "app/docs/en/guide-utilisateur.md",
         top + "app/tools/mny/MnyExtract.java", top + "app/packaging/licenses/NOTICE.txt",
     }
     assert "newmoney:9.9.9-dev" in _read(zip_path, top + "compose.yaml")

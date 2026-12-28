@@ -1,15 +1,15 @@
-"""The interface in English, in a real browser: the choice is hidden until everything is translated."""
+"""The interface in English, in a real browser: French first, English by choice."""
 
 import re
 
 from scripts import check_i18n
 
 
-def test_language_choice_is_hidden_in_french(page):
+def test_french_is_the_language_at_the_start(page):
     page.goto("/")
     page.click('[data-tab="tab-options"]')
     page.wait_for_selector("#density-select")
-    assert page.locator("#language-field").is_hidden()
+    assert page.locator("#language-select").input_value() == "fr"
     assert page.evaluate("document.documentElement.lang") == "fr"
 
 
@@ -24,7 +24,7 @@ def test_switch_to_english_and_back(page):
     page.wait_for_function('/\\d,\\d{3}\\.\\d{2}/.test(document.getElementById("dashboard-grid").textContent)')
 
     page.click('[data-tab="tab-options"]')
-    page.wait_for_selector("#language-field:not([hidden])")
+    page.wait_for_selector("#language-select")
     page.select_option("#language-select", "fr")
     page.wait_for_function('document.documentElement.lang === "fr" && document.querySelector("[data-tab=tab-comptes]")?.title === "Comptes"')
     assert re.search(r"\d,\d{2}", page.locator("#dashboard-grid").inner_text() or "0,00")
@@ -71,3 +71,23 @@ def test_no_screen_shows_a_french_sentence_of_the_interface(page):
         assert left == {}
     finally:
         page.evaluate('window.api.setSetting("language", "fr")')
+
+
+def test_help_is_in_english_and_its_buttons_open_the_right_section(page, server):
+    server["client"].put("/settings/language", json={"value": "en"})
+    page.evaluate('localStorage.setItem("language", "en")')
+    try:
+        page.reload()
+        page.wait_for_load_state("networkidle")
+        page.evaluate('window.activateTab("tab-options")')
+        page.locator("#tab-options .help-link").first.click()
+        content = page.locator("#help-content")
+        content.locator("h1", has_text="User guide").wait_for()
+        content.locator("#onglet-options", has_text="Settings tab").wait_for()
+        # A link of the English text, written with an English anchor for GitHub, still finds its section.
+        content.locator('a[href="#affichage-et-densite"]').first.click()
+        page.wait_for_function('document.querySelector("#affichage-et-densite").getBoundingClientRect().top < innerHeight')
+        page.fill("#help-search", "reconcile")
+        page.locator("#help-results .help-result", has_text="reconcil").first.wait_for()
+    finally:
+        server["client"].put("/settings/language", json={"value": "fr"})

@@ -12,14 +12,8 @@
     "use strict";
 
     const LANGUAGES = ["fr", "en"];
+    const PENDING_KEY = "language_pending";
     const LOCALES = { fr: "fr-FR", en: "en-GB" };
-
-    /**
-     * Whether every screen is translated. While false, Options > Affichage does not offer the
-     * choice of the language and no browser is switched to English on its own: a half translated
-     * interface would be worse than a French one.
-     */
-    const COMPLETE = false;
 
     /** Language remembered by this browser; French without a choice. boot.js applies the same rule. */
     function rememberedLanguage() {
@@ -216,7 +210,41 @@
         return next !== lang;
     }
 
-    window.i18n = { lang, locale: LOCALES[lang], decimalMark, COMPLETE, t, tn, nodes, fromServer, applyTranslations, remember };
+    /**
+     * Remember a language chosen before the base is open (first screen, lock screen): the base
+     * takes it once open (initLanguage in theme.js), instead of putting its own back.
+     * @param {"fr"|"en"} next
+     * @returns {boolean} whether the page must be reloaded to show it
+     */
+    function choose(next) {
+        const reload = remember(next);
+        if (reload) {
+            localStorage.setItem(PENDING_KEY, next);
+        }
+        return reload;
+    }
+
+    /** Language chosen before the base was open, forgotten once read; null without one. */
+    function takePending() {
+        try {
+            const next = localStorage.getItem(PENDING_KEY);
+            localStorage.removeItem(PENDING_KEY);
+            return LANGUAGES.includes(next) ? next : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /** Whether this browser already remembers a language: if not, the one of the computer applies. */
+    function isRemembered() {
+        try {
+            return LANGUAGES.includes(localStorage.getItem("language"));
+        } catch {
+            return true; // Storage unavailable: nothing could be remembered anyway.
+        }
+    }
+
+    window.i18n = { lang, locale: LOCALES[lang], decimalMark, t, tn, nodes, fromServer, applyTranslations, remember, choose, takePending, isRemembered };
     window.t = t;
     window.tn = tn;
 

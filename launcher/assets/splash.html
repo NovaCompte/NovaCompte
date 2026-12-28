@@ -7,7 +7,7 @@
 <!--
   Waiting page of NovaCompte: the launcher opens the window on this file as soon as it starts,
   before the server answers (a cold start takes about ten seconds). The page asks the server on
-  the port given in the address (?port=8000) whether it is up and, when it is, goes to it.
+  the port given in the address (?port=8000&lang=fr) whether it is up and, when it is, goes to it.
   The probe is a "no-cors" request: its answer cannot be read from a file page, but it only
   succeeds when something answers, which is all that is needed.
 -->
@@ -63,7 +63,13 @@
     /** Longer than the launcher's own startup timeout, so its error box comes first. */
     const GIVE_UP_MS = 75000;
 
-    const port = Number(new URLSearchParams(location.search).get("port"));
+    const query = new URLSearchParams(location.search);
+    const port = Number(query.get("port"));
+    const english = query.get("lang") === "en";
+    if (english) {
+        document.documentElement.lang = "en";
+        document.getElementById("message").textContent = "Starting…";
+    }
     const base = `http://127.0.0.1:${port}/`;
     const started = Date.now();
 
@@ -91,8 +97,9 @@
     /** Replace the waiting message by the failure one. */
     function fail() {
         document.getElementById("box").classList.add("failed");
-        document.getElementById("message").textContent =
-            "NovaCompte n'a pas démarré. Fermez cette fenêtre et relancez NovaCompte ; le détail est dans le journal (dossier logs de vos données).";
+        document.getElementById("message").textContent = english
+            ? "NovaCompte did not start. Close this window and start NovaCompte again; the details are in the log (logs folder of your data)."
+            : "NovaCompte n'a pas démarré. Fermez cette fenêtre et relancez NovaCompte ; le détail est dans le journal (dossier logs de vos données).";
     }
 
     wait();

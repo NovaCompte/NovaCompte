@@ -55,12 +55,15 @@ APP_FILES = (
     "docs/guide-utilisateur.md",
     "docs/architecture.md",
     "docs/developpeur.md",
+    "docs/en/demarrage.md",
+    "docs/en/guide-utilisateur.md",
     "tools/mny/MnyExtract.java",
     "packaging/licenses",
 )
 # Files placed at the top of the package, next to app/: repository path, name in the package.
 TOP_FILES = (
     ("docs/installation-web.md", "INSTALLATION.md"),
+    ("docs/en/installation-web.md", "INSTALLATION.en.md"),
     ("packaging/web/compose.yaml", "compose.yaml"),
     ("packaging/web/.env.example", ".env.example"),
 )

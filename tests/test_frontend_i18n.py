@@ -22,13 +22,10 @@ def test_scripts_are_loaded_before_the_modules_that_use_them():
     assert INDEX.index("/static/js/boot.js") < INDEX.index("</head>")
 
 
-def test_choice_of_the_language_stays_hidden_until_everything_is_translated():
-    assert 'id="language-field" hidden' in INDEX
-    source = (ROOT / "frontend" / "js" / "i18n.js").read_text(encoding="utf-8")
-    page = check_i18n.untranslated_page(INDEX, ENGLISH)
-    left = [check_i18n.check_module(path.read_text(encoding="utf-8"), ENGLISH) for path in check_i18n.modules()]
-    if page or any(found["missing"] or found["outside"] for found in left):
-        assert "const COMPLETE = false;" in source
+def test_choice_of_the_language_is_shown_with_french_first():
+    field = INDEX[INDEX.index('id="language-field"'):]
+    assert not field.startswith('id="language-field" hidden')
+    assert field.index('value="fr"') < field.index('value="en"') < field.index("</select>")
 
 
 def test_no_french_format_is_left_in_the_modules():
@@ -117,7 +114,7 @@ def test_messages_of_the_server_are_read_in_the_language_of_the_page():
         'The account "Livret (A)" cannot be deleted: it still has 1 transaction, 3 rules. To keep its history, tick "Closed account" instead.')
     assert english[2]["detail"] == "The account is closed: no transaction can be added to it"
     assert english[3]["detail"] == "Only an expense"
-    assert english[4] == {"items": [{"reason": "No price", "label": "Uncategorized"}, {"label": "(directly on Maison)"}]}
+    assert english[4] == {"items": [{"reason": "No price", "label": "Uncategorised"}, {"label": "(directly on Maison)"}]}
     french = _in("fr", body)
     assert french[0]["detail"] == "Le nom du dossier ne peut pas être vide."
     assert french[2]["detail"] == "Le compte est clos : on ne peut plus y ajouter d'opération"

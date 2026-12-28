@@ -954,7 +954,7 @@ async function showMcpExtension() {
  * @returns {Promise<{id: string, title: string}[]>}
  */
 async function getHelpDocs() {
-    return request("/help/docs");
+    return request(`/help/docs?lang=${window.i18n.lang}`);
 }
 
 /**
@@ -963,7 +963,7 @@ async function getHelpDocs() {
  * @returns {Promise<{id, title, content, headings: {level, text, anchor}[]}>}
  */
 async function getHelpDoc(docId) {
-    return request(`/help/docs/${encodeURIComponent(docId)}`);
+    return request(`/help/docs/${encodeURIComponent(docId)}?lang=${window.i18n.lang}`);
 }
 
 /**
@@ -973,7 +973,7 @@ async function getHelpDoc(docId) {
  * @returns {Promise<{doc_id, doc_title, section, anchor, snippet, score}[]>}
  */
 async function searchHelp(query, limit = 20) {
-    const params = new URLSearchParams({ q: query, limit: String(limit) });
+    const params = new URLSearchParams({ q: query, limit: String(limit), lang: window.i18n.lang });
     return request(`/help/search?${params}`);
 }
 

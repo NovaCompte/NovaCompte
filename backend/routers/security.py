@@ -469,6 +469,9 @@ def get_status(request: Request) -> SecurityStatusRead:
         details["backup_warning"] = security_state.backup_warning
     if local and not server_mode.enabled():
         details.update(_folder_name_details())
+        language = app_settings.read_language()
+        if language is not None:
+            details["language"] = language
     if server_mode.enabled():
         details["server_mode"] = True
         if status == "setup":

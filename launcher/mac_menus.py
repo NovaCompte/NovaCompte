@@ -9,6 +9,8 @@ from AppKit import (
     NSMenuItem,
 )
 
+from launcher.texts import tr
+
 CMD = NSEventModifierFlagCommand
 SEPARATOR = None
 OURS = True
@@ -27,7 +29,7 @@ MENUS = (
         ("Quitter NovaCompte", "terminate:", "q", CMD, False),
     )),
     ("Édition", (
-        ("Annuler", "undo:", "z", CMD, False),
+        ("Annuler la saisie", "undo:", "z", CMD, False),
         ("Rétablir", "redo:", "z", CMD | NSEventModifierFlagShift, False),
         SEPARATOR,
         ("Couper", "cut:", "x", CMD, False),
@@ -55,16 +57,16 @@ MENUS = (
 
 
 def install(app, target) -> None:
-    """Give app the menu bar above; target answers the items marked OURS."""
+    """Give app the menu bar above, translated; target answers the items marked OURS."""
     bar = NSMenu.alloc().init()
     for title, items in MENUS:
-        menu = NSMenu.alloc().initWithTitle_(title)
+        menu = NSMenu.alloc().initWithTitle_(tr(title))
         for entry in items:
             if entry is SEPARATOR:
                 menu.addItem_(NSMenuItem.separatorItem())
                 continue
             text, action, key, modifiers, ours = entry
-            item = menu.addItemWithTitle_action_keyEquivalent_(text, action, key)
+            item = menu.addItemWithTitle_action_keyEquivalent_(tr(text), action, key)
             item.setKeyEquivalentModifierMask_(modifiers)
             if ours:
                 item.setTarget_(target)

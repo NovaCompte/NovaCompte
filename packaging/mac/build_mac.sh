@@ -21,7 +21,7 @@ PY_SHA="d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8"
 JRE_MODULES="java.base,java.naming,java.scripting,java.sql,java.xml,jdk.charsets,jdk.localedata"
 # The same list as $AppFiles of build.ps1.
 APP_FILES=(backend frontend launcher VERSION README.md LICENSE docs/demarrage.md docs/guide-utilisateur.md
-    docs/architecture.md docs/developpeur.md)
+    docs/architecture.md docs/developpeur.md docs/en/demarrage.md docs/en/guide-utilisateur.md)
 
 APP="$OUT/stage/NovaCompte.app"
 RES="$APP/Contents/Resources"

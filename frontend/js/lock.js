@@ -294,6 +294,29 @@
     }
 
     /**
+     * Choice of the language, on the brand line of the screens shown before the base is open.
+     * Each name is written in its own language, so that it is found from the other one.
+     * @returns {HTMLElement}
+     */
+    function languageSwitch() {
+        const group = el("div", "lock-languages");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", window.t("Langue (Language)"));
+        for (const [code, name] of [["fr", "Français"], ["en", "English"]]) {
+            const button = makeButton(name, "lock-link");
+            button.lang = code;
+            button.setAttribute("aria-pressed", String(code === window.i18n.lang));
+            button.addEventListener("click", () => {
+                if (window.i18n.choose(code)) {
+                    window.location.reload();
+                }
+            });
+            group.appendChild(button);
+        }
+        return group;
+    }
+
+    /**
      * Build the card of a view: brand, optional step counter, title and a content area.
      * @param {string} title
      * @param {{step?: string, wide?: boolean}} [options] step is shown above the title ("Étape 2 sur 3")
@@ -308,6 +331,10 @@
         const brand = el("div", "lock-brand");
         brand.insertAdjacentHTML("beforeend", BRAND_MARK_SVG);
         brand.appendChild(el("span", "", "NovaCompte"));
+        // Not once the wizard has its session: a reload would lose the recovery key on display.
+        if (!wizardSession && !wizard.recoveryKey) {
+            brand.appendChild(languageSwitch());
+        }
         const heading = el("h1", "lock-title", title);
         heading.id = titleId;
         panel.appendChild(brand);
@@ -2261,6 +2288,11 @@
         const info = await readStatus();
         if (!info) {
             conceal();
+            return;
+        }
+        // First visit of this browser: the language chosen in the installer or in another window.
+        if (!window.i18n.isRemembered() && info.language && window.i18n.remember(info.language)) {
+            window.location.reload();
             return;
         }
         if (hasSession(info)) {

@@ -13,6 +13,8 @@ from typing import Callable
 import pystray
 from PIL import Image
 
+from launcher.texts import tr
+
 logger = logging.getLogger(__name__)
 
 ICON_PATH = Path(__file__).resolve().parent / "assets" / "newmoney.ico"
@@ -55,11 +57,11 @@ def _logged(action: Callable[[], None], label: str) -> Callable[[], None]:
 
 
 def build_menu(on_open: Callable[[], None], on_lock: Callable[[], None], on_quit: Callable[[], None]) -> pystray.Menu:
-    """Return the menu: "Ouvrir NovaCompte" (also a click on the icon), "Verrouiller", "Quitter"."""
+    """Return the menu, translated: "Ouvrir NovaCompte" (also a click on the icon), "Verrouiller", "Quitter"."""
     return pystray.Menu(
-        pystray.MenuItem(OPEN_LABEL, _logged(on_open, OPEN_LABEL), default=True),
-        pystray.MenuItem(LOCK_LABEL, _logged(on_lock, LOCK_LABEL)),
-        pystray.MenuItem(QUIT_LABEL, _logged(on_quit, QUIT_LABEL)),
+        pystray.MenuItem(tr(OPEN_LABEL), _logged(on_open, OPEN_LABEL), default=True),
+        pystray.MenuItem(tr(LOCK_LABEL), _logged(on_lock, LOCK_LABEL)),
+        pystray.MenuItem(tr(QUIT_LABEL), _logged(on_quit, QUIT_LABEL)),
     )
 
 

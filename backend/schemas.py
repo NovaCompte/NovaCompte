@@ -808,7 +808,8 @@ class SecurityStatusRead(BaseModel):
     mode. The route leaves the fields that do not apply out of the answer.
     On this computer only, outside server mode: folder_count (the number of listed account
     folders) in every state, and folder_id / folder_name (the listed folder in use) when it is
-    listed. backup_warning (French) is given to a browser with a session when the startup
+    listed, and language, the one chosen on this computer ("fr" or "en"), when there is one.
+    backup_warning (French) is given to a browser with a session when the startup
     backup could not be written.
     """
 
@@ -826,6 +827,7 @@ class SecurityStatusRead(BaseModel):
     data_dir: Optional[str] = None
     setup_token_required: Optional[bool] = None
     server_mode: Optional[bool] = None
+    language: Optional[str] = None
 
 
 class DataDirRequest(BaseModel):

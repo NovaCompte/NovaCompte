@@ -4446,6 +4446,20 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     font-weight: 600;
 }
 
+.lock-languages {
+    display: flex;
+    gap: 12px;
+    margin-left: auto;
+    font-weight: 400;
+}
+
+.lock-languages [aria-pressed="true"] {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: default;
+}
+
 .lock-steps {
     margin: 0;
     color: var(--muted);
