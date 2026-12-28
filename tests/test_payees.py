@@ -235,6 +235,6 @@ def test_routes_roundtrip(client: TestClient, session: Session):
 
     blank = client.post("/payees/rename", json={"from_names": ["Cafe"], "to_name": " "})
     assert blank.status_code == 422
-    assert blank.json() == {"detail": "New payee name is required"}
+    assert blank.json() == {"detail": "New payee name is required", "detail_fr": "Le nouveau nom du bénéficiaire est obligatoire."}
 
     assert client.get("/payees", params={"limit": 0}).status_code == 422
