@@ -40,14 +40,14 @@
     const FOLDER_NAME_MAX = 60;
     const ICONS_URL = "/static/assets/icons.svg";
     const SVG_NS = "http://www.w3.org/2000/svg";
-    const NETWORK_MESSAGE = "NovaCompte ne répond pas : vérifiez que l'application est lancée";
-    const INVALID_INPUT_MESSAGE = "Saisie invalide : vérifiez les champs et réessayez";
-    const FORGOT_WARNING = "Sans votre clé de secours, vos données ne peuvent pas être récupérées.";
-    const BACKUP_COPIES_REMINDER = "les copies déjà envoyées sur un NAS, un disque externe ou un cloud restent lisibles ; supprimez-les là-bas";
+    const NETWORK_MESSAGE = window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée");
+    const INVALID_INPUT_MESSAGE = window.t("Saisie invalide : vérifiez les champs et réessayez");
+    const FORGOT_WARNING = window.t("Sans votre clé de secours, vos données ne peuvent pas être récupérées.");
+    const BACKUP_COPIES_REMINDER = window.t("les copies déjà envoyées sur un NAS, un disque externe ou un cloud restent lisibles ; supprimez-les là-bas");
     const PURGE_LOCKED_MESSAGE =
-        "NovaCompte s'est verrouillé pendant l'assistant (inactivité) : aucune copie n'a été supprimée. Déverrouillez avec votre mot de passe, puis supprimez les copies en clair depuis Options > Sécurité, carte \"Copies non chiffrées\".";
+        window.t("NovaCompte s'est verrouillé pendant l'assistant (inactivité) : aucune copie n'a été supprimée. Déverrouillez avec votre mot de passe, puis supprimez les copies en clair depuis Options > Sécurité, carte \"Copies non chiffrées\".");
     const PREVIOUS_KEYFILE_NOTE =
-        "Les sauvegardes chiffrées faites avant cette conversion s'ouvrent toujours avec votre ancien mot de passe (et ce fichier) ou avec votre ancienne clé de secours.";
+        window.t("Les sauvegardes chiffrées faites avant cette conversion s'ouvrent toujours avec votre ancien mot de passe (et ce fichier) ou avec votre ancienne clé de secours.");
     const BRAND_MARK_SVG =
         '<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/>' +
         '<path d="M7.5 16.5v-9l9 9v-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -294,6 +294,29 @@
     }
 
     /**
+     * Choice of the language, on the brand line of the screens shown before the base is open.
+     * Each name is written in its own language, so that it is found from the other one.
+     * @returns {HTMLElement}
+     */
+    function languageSwitch() {
+        const group = el("div", "lock-languages");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", window.t("Langue (Language)"));
+        for (const [code, name] of [["fr", "Français"], ["en", "English"]]) {
+            const button = makeButton(name, "lock-link");
+            button.lang = code;
+            button.setAttribute("aria-pressed", String(code === window.i18n.lang));
+            button.addEventListener("click", () => {
+                if (window.i18n.choose(code)) {
+                    window.location.reload();
+                }
+            });
+            group.appendChild(button);
+        }
+        return group;
+    }
+
+    /**
      * Build the card of a view: brand, optional step counter, title and a content area.
      * @param {string} title
      * @param {{step?: string, wide?: boolean}} [options] step is shown above the title ("Étape 2 sur 3")
@@ -308,6 +331,10 @@
         const brand = el("div", "lock-brand");
         brand.insertAdjacentHTML("beforeend", BRAND_MARK_SVG);
         brand.appendChild(el("span", "", "NovaCompte"));
+        // Not once the wizard has its session: a reload would lose the recovery key on display.
+        if (!wizardSession && !wizard.recoveryKey) {
+            brand.appendChild(languageSwitch());
+        }
         const heading = el("h1", "lock-title", title);
         heading.id = titleId;
         panel.appendChild(brand);
@@ -373,7 +400,7 @@
         }
         try {
             const response = await fetch(path, init);
-            const body = response.status === 204 ? null : await response.json().catch(() => null);
+            const body = response.status === 204 ? null : window.i18n.fromServer(await response.json().catch(() => null));
             return { ok: response.ok, status: response.status, body };
         } catch {
             return { ok: false, status: 0, body: { detail: NETWORK_MESSAGE } };
@@ -394,7 +421,7 @@
         if (Array.isArray(detail)) {
             return INVALID_INPUT_MESSAGE;
         }
-        return `Erreur inattendue (code ${result.status})`;
+        return window.t("Erreur inattendue (code {status})", { status: result.status });
     }
 
     /**
@@ -436,7 +463,7 @@
                 restoreSubmitState(button);
                 return;
             }
-            setMessage(message, `Trop d'essais : patientez ${remaining} s avant de réessayer`);
+            setMessage(message, window.t("Trop d'essais : patientez {remaining} s avant de réessayer", { remaining }));
             remaining -= 1;
         };
         tick();
@@ -465,10 +492,10 @@
      */
     function passwordProblem(password, confirmation) {
         if (password.length < MIN_PASSWORD_LENGTH) {
-            return `Le mot de passe doit faire au moins ${MIN_PASSWORD_LENGTH} caractères`;
+            return window.t("Le mot de passe doit faire au moins {MIN_PASSWORD_LENGTH} caractères", { MIN_PASSWORD_LENGTH });
         }
         if (password !== confirmation) {
-            return "Les deux mots de passe ne sont pas identiques";
+            return window.t("Les deux mots de passe ne sont pas identiques");
         }
         return null;
     }
@@ -520,7 +547,7 @@
      * @param {{expired: boolean, notice?: string}} options notice is a warning shown above the form
      */
     function renderUnlock(options) {
-        const { panel, body } = buildPanel(options.expired ? "Session expirée" : "NovaCompte est verrouillé");
+        const { panel, body } = buildPanel(options.expired ? window.t("Session expirée") : window.t("NovaCompte est verrouillé"));
         body.append(folderLine(currentStatus) ?? "");
         if (options.notice) {
             body.appendChild(el("p", "lock-notice warn", options.notice));
@@ -530,18 +557,18 @@
                 "p",
                 "lock-text",
                 options.expired
-                    ? "Saisissez votre mot de passe pour continuer."
-                    : "Saisissez votre mot de passe pour accéder à vos données."
+                    ? window.t("Saisissez votre mot de passe pour continuer.")
+                    : window.t("Saisissez votre mot de passe pour accéder à vos données.")
             )
         );
         const form = el("form", "lock-form");
-        const { field, input } = makePasswordField("Mot de passe", "current-password");
+        const { field, input } = makePasswordField(window.t("Mot de passe"), "current-password");
         const message = makeMessage();
-        const submit = makeButton("Déverrouiller", "primary", "submit");
+        const submit = makeButton(window.t("Déverrouiller"), "primary", "submit");
         const actions = el("div", "lock-actions");
         actions.appendChild(submit);
         if (!options.expired) {
-            actions.appendChild(makeLink("Mot de passe oublié ?", () => renderRecover({ canGoBack: true, keyfileMissing: false })));
+            actions.appendChild(makeLink(window.t("Mot de passe oublié ?"), () => renderRecover({ canGoBack: true, keyfileMissing: false })));
         }
         form.append(field, message, actions);
         form.addEventListener("submit", async (event) => {
@@ -563,7 +590,7 @@
         if (!options.expired && currentStatus && currentStatus.folder_count >= 2) {
             // The other folders one click away, under the password (the user's request after the
             // trial of 13/12/2026: the "Changer de dossier" link alone was not found friendly).
-            appendFolderList(body, currentStatus, "Ou ouvrez un autre dossier :");
+            appendFolderList(body, currentStatus, window.t("Ou ouvrez un autre dossier :"));
         }
         mount(panel);
     }
@@ -584,27 +611,27 @@
      *   password form; keyfileMissing explains that the key file is gone (recovery is the only way)
      */
     function renderRecover(options) {
-        const { panel, body } = buildPanel(options.keyfileMissing ? "Fichier de clés introuvable" : "Mot de passe oublié");
+        const { panel, body } = buildPanel(options.keyfileMissing ? window.t("Fichier de clés introuvable") : window.t("Mot de passe oublié"));
         body.append(folderLine(currentStatus) ?? "");
         body.appendChild(
             el(
                 "p",
                 "lock-text",
                 options.keyfileMissing
-                    ? "Le fichier de clés de votre base est introuvable. Saisissez votre clé de secours pour rouvrir la base et choisir un nouveau mot de passe."
-                    : "Saisissez votre clé de secours et choisissez un nouveau mot de passe."
+                    ? window.t("Le fichier de clés de votre base est introuvable. Saisissez votre clé de secours pour rouvrir la base et choisir un nouveau mot de passe.")
+                    : window.t("Saisissez votre clé de secours et choisissez un nouveau mot de passe.")
             )
         );
         const form = el("form", "lock-form");
-        const key = makeField("Clé de secours", { className: "lock-key-input", hint: FORGOT_WARNING });
-        const password = makePasswordField("Nouveau mot de passe", "new-password", `${MIN_PASSWORD_LENGTH} caractères minimum`);
-        const confirmation = makePasswordField("Nouveau mot de passe, une seconde fois", "new-password");
+        const key = makeField(window.t("Clé de secours"), { className: "lock-key-input", hint: FORGOT_WARNING });
+        const password = makePasswordField(window.t("Nouveau mot de passe"), "new-password", window.t("{MIN_PASSWORD_LENGTH} caractères minimum", { MIN_PASSWORD_LENGTH }));
+        const confirmation = makePasswordField(window.t("Nouveau mot de passe, une seconde fois"), "new-password");
         const message = makeMessage();
-        const submit = makeButton("Rouvrir avec la clé de secours", "primary", "submit");
+        const submit = makeButton(window.t("Rouvrir avec la clé de secours"), "primary", "submit");
         const actions = el("div", "lock-actions");
         actions.appendChild(submit);
         if (options.canGoBack) {
-            actions.appendChild(makeLink("Retour", () => renderUnlock({ expired: false })));
+            actions.appendChild(makeLink(window.t("Retour"), () => renderUnlock({ expired: false })));
         }
         form.append(key.field, password.field, confirmation.field, message, actions);
         form.addEventListener("submit", async (event) => {
@@ -637,14 +664,13 @@
      * path cannot be asked to the server while it is locked.
      */
     function renderDatabaseMissing() {
-        const { panel, body } = buildPanel("Base de données introuvable");
+        const { panel, body } = buildPanel(window.t("Base de données introuvable"));
         body.append(folderLine(currentStatus) ?? "");
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Le fichier de la base (newmoney.db) est introuvable dans le dossier data de NovaCompte. " +
-                    "Remettez-le à cet endroit, puis rechargez la page."
+                window.t("Le fichier de la base (newmoney.db) est introuvable dans le dossier data de NovaCompte. Remettez-le à cet endroit, puis rechargez la page.")
             )
         );
         mount(panel);
@@ -660,10 +686,10 @@
      * @param {{path: string, migrate_legacy: boolean}} [previous] choice to show again (back from the network warning)
      */
     function renderChooseFolder(info, previous) {
-        const { panel, body } = buildPanel("Où ranger vos données ?");
+        const { panel, body } = buildPanel(window.t("Où ranger vos données ?"));
         if (!info.default_data_dir) {
             body.appendChild(
-                el("p", "lock-text", "Le dossier de données se choisit depuis l'ordinateur qui fait tourner NovaCompte.")
+                el("p", "lock-text", window.t("Le dossier de données se choisit depuis l'ordinateur qui fait tourner NovaCompte."))
             );
             mount(panel);
             return;
@@ -672,19 +698,19 @@
             el(
                 "p",
                 "lock-text",
-                "NovaCompte range votre base, ses sauvegardes et vos imports dans le dossier de votre choix, en dehors du dossier de l'application : une réinstallation n'y touche pas. Préférez un disque de cet ordinateur."
+                window.t("NovaCompte range votre base, ses sauvegardes et vos imports dans le dossier de votre choix, en dehors du dossier de l'application : une réinstallation n'y touche pas. Préférez un disque de cet ordinateur.")
             )
         );
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Trois cas : un dossier vide pour un nouveau départ ; un dossier qui contient déjà une base NovaCompte, reprise telle quelle avec son mot de passe ; ou un dossier vide puis, à l'étape suivante, \"Restaurer un export complet\" pour y remettre un export."
+                window.t("Trois cas : un dossier vide pour un nouveau départ ; un dossier qui contient déjà une base NovaCompte, reprise telle quelle avec son mot de passe ; ou un dossier vide puis, à l'étape suivante, \"Restaurer un export complet\" pour y remettre un export.")
             )
         );
         const form = el("form", "lock-form");
-        const folder = makeField("Dossier des données", {
-            hint: "Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet. Le dossier est créé s'il n'existe pas. S'il contient déjà une base NovaCompte, elle est reprise telle quelle.",
+        const folder = makeField(window.t("Dossier des données"), {
+            hint: window.t("Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet. Le dossier est créé s'il n'existe pas. S'il contient déjà une base NovaCompte, elle est reprise telle quelle."),
         });
         folder.input.value = previous ? previous.path : info.default_data_dir;
         const message = makeMessage();
@@ -697,20 +723,20 @@
             move = document.createElement("input");
             move.type = "checkbox";
             move.checked = previous ? previous.migrate_legacy : true;
-            label.append(move, document.createTextNode("Déplacer ma base actuelle"));
+            label.append(move, document.createTextNode(window.t("Déplacer ma base actuelle")));
             group.append(
                 label,
-                el("p", "lock-text", "Base actuelle trouvée dans ce dossier, vérifiez qu'il s'agit bien de la vôtre :"),
+                el("p", "lock-text", window.t("Base actuelle trouvée dans ce dossier, vérifiez qu'il s'agit bien de la vôtre :")),
                 el("p", "lock-path", info.legacy_path),
                 el(
                     "p",
                     "hint",
-                    "Ses dossiers data, backups et imports sont copiés dans le dossier choisi, vérifiés fichier par fichier, puis supprimés de cet emplacement. En cas d'erreur, rien n'est supprimé."
+                    window.t("Ses dossiers data, backups et imports sont copiés dans le dossier choisi, vérifiés fichier par fichier, puis supprimés de cet emplacement. En cas d'erreur, rien n'est supprimé.")
                 )
             );
             form.appendChild(group);
         }
-        const submit = makeButton("Utiliser ce dossier", "primary", "submit");
+        const submit = makeButton(window.t("Utiliser ce dossier"), "primary", "submit");
         const actions = el("div", "lock-actions");
         actions.appendChild(submit);
         form.append(message, actions);
@@ -738,7 +764,7 @@
      * @returns {Promise<void>}
      */
     async function submitDataFolder(choice, message, button, info) {
-        setMessage(message, choice.migrate_legacy ? "Déplacement de vos données en cours..." : "Préparation du dossier...", "info");
+        setMessage(message, choice.migrate_legacy ? window.t("Déplacement de vos données en cours...") : window.t("Préparation du dossier..."), "info");
         setBusy(button, true);
         const result = await call("/security/data-dir", { body: choice });
         setBusy(button, false);
@@ -759,7 +785,7 @@
      * @returns {string}
      */
     function riskyFolderTitle() {
-        return window.platform.is("mac") ? "Dossier déconseillé" : "Dossier sur le réseau";
+        return window.platform.is("mac") ? window.t("Dossier déconseillé") : window.t("Dossier sur le réseau");
     }
 
     /**
@@ -772,10 +798,10 @@
         const { panel, body } = buildPanel(riskyFolderTitle());
         body.append(el("p", "lock-notice warn", warning), el("p", "lock-path", choice.path));
         const message = makeMessage();
-        const confirm = makeButton("Utiliser ce dossier quand même", "primary");
+        const confirm = makeButton(window.t("Utiliser ce dossier quand même"), "primary");
         confirm.addEventListener("click", () => submitDataFolder({ ...choice, confirm_network: true }, message, confirm, info));
         const actions = el("div", "lock-actions");
-        actions.append(confirm, makeLink("Choisir un autre dossier", () => renderChooseFolder(info, choice)));
+        actions.append(confirm, makeLink(window.t("Choisir un autre dossier"), () => renderChooseFolder(info, choice)));
         body.append(message, actions);
         mount(panel);
     }
@@ -792,15 +818,15 @@
     function renderRestart(answer, previousStatus) {
         const notice = typeof answer.notice === "string" && answer.notice ? answer.notice : "";
         if (answer.message) {
-            const { panel, body } = buildPanel("Relancez NovaCompte");
+            const { panel, body } = buildPanel(window.t("Relancez NovaCompte"));
             if (notice) {
                 body.appendChild(el("p", "lock-notice warn", notice));
             }
             body.append(
                 el("p", "lock-notice info", answer.message),
-                el("p", "lock-text", "NovaCompte s'est arrêté. Relancez-le, puis rechargez cette page.")
+                el("p", "lock-text", window.t("NovaCompte s'est arrêté. Relancez-le, puis rechargez cette page."))
             );
-            const reload = makeButton("Recharger", "primary");
+            const reload = makeButton(window.t("Recharger"), "primary");
             reload.addEventListener("click", () => finish());
             const actions = el("div", "lock-actions");
             actions.appendChild(reload);
@@ -809,11 +835,11 @@
             return;
         }
         window.restartNotice = notice; // the Mac application shows it before its window goes away
-        const { panel, body } = buildPanel("Redémarrage de NovaCompte");
+        const { panel, body } = buildPanel(window.t("Redémarrage de NovaCompte"));
         if (notice) {
             body.appendChild(el("p", "lock-notice warn", notice));
         }
-        body.appendChild(el("p", "lock-text", "Le dossier est enregistré. NovaCompte redémarre, patientez quelques secondes..."));
+        body.appendChild(el("p", "lock-text", window.t("Le dossier est enregistré. NovaCompte redémarre, patientez quelques secondes...")));
         mount(panel);
         waitForRestart(previousStatus, body, Boolean(notice));
     }
@@ -836,16 +862,16 @@
                     finish();
                     return;
                 }
-                const next = makeButton("Continuer", "primary");
+                const next = makeButton(window.t("Continuer"), "primary");
                 next.addEventListener("click", () => finish());
                 const actions = el("div", "lock-actions");
                 actions.appendChild(next);
-                body.append(el("p", "lock-text", "NovaCompte a redémarré."), actions);
+                body.append(el("p", "lock-text", window.t("NovaCompte a redémarré.")), actions);
                 next.focus();
                 return;
             }
         }
-        body.appendChild(el("p", "lock-notice warn", "NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page."));
+        body.appendChild(el("p", "lock-notice warn", window.t("NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page.")));
     }
 
     /**
@@ -856,16 +882,16 @@
      * @param {{data_dir?: string, server_mode?: boolean}} info status answer (data_dir only for this computer)
      */
     function renderDataDirMissing(info) {
-        const { panel, body } = buildPanel("Dossier de données introuvable");
+        const { panel, body } = buildPanel(window.t("Dossier de données introuvable"));
         if (info.server_mode === true) {
             body.appendChild(
                 el(
                     "p",
                     "lock-text",
-                    "Le dossier de données du serveur est introuvable. Vérifiez le volume monté dans le conteneur et la variable NEWMONEY_DATA_DIR, puis redémarrez le conteneur."
+                    window.t("Le dossier de données du serveur est introuvable. Vérifiez le volume monté dans le conteneur et la variable NEWMONEY_DATA_DIR, puis redémarrez le conteneur.")
                 )
             );
-            const retry = makeButton("Réessayer", "primary");
+            const retry = makeButton(window.t("Réessayer"), "primary");
             retry.addEventListener("click", () => finish());
             const actions = el("div", "lock-actions");
             actions.append(retry);
@@ -878,24 +904,24 @@
                 el(
                     "p",
                     "lock-text",
-                    "Le dossier de données de NovaCompte est introuvable. Branchez le disque, ou choisissez un autre dossier depuis l'ordinateur qui fait tourner NovaCompte."
+                    window.t("Le dossier de données de NovaCompte est introuvable. Branchez le disque, ou choisissez un autre dossier depuis l'ordinateur qui fait tourner NovaCompte.")
                 )
             );
             mount(panel);
             return;
         }
         body.append(
-            el("p", "lock-text", `Le dossier de données est introuvable : ${info.data_dir}. Branchez le disque ou choisissez un autre dossier.`),
+            el("p", "lock-text", window.t("Le dossier de données est introuvable : {data_dir}. Branchez le disque ou choisissez un autre dossier.", { data_dir: info.data_dir })),
             el(
                 "p",
                 "hint",
-                "Choisir un autre dossier ne supprime rien : NovaCompte redémarre et vous demande où ranger vos données. Si le dossier choisi contient déjà votre base, elle est reprise."
+                window.t("Choisir un autre dossier ne supprime rien : NovaCompte redémarre et vous demande où ranger vos données. Si le dossier choisi contient déjà votre base, elle est reprise.")
             )
         );
         const message = makeMessage();
-        const retry = makeButton("Réessayer", "primary");
+        const retry = makeButton(window.t("Réessayer"), "primary");
         retry.addEventListener("click", () => finish());
-        const other = makeButton("Choisir un autre dossier");
+        const other = makeButton(window.t("Choisir un autre dossier"));
         other.addEventListener("click", async () => {
             setMessage(message, "", "info");
             setBusy(other, true);
@@ -920,17 +946,17 @@
      * application instead of starting the wizard.
      */
     function renderServerConvert() {
-        const { panel, body } = buildPanel("Base non chiffrée");
+        const { panel, body } = buildPanel(window.t("Base non chiffrée"));
         body.append(
             el(
                 "p",
                 "lock-text",
-                "Le serveur a trouvé une base de données non chiffrée. Elle ne peut pas être convertie sur un serveur."
+                window.t("Le serveur a trouvé une base de données non chiffrée. Elle ne peut pas être convertie sur un serveur.")
             ),
             el(
                 "p",
                 "lock-text",
-                "Convertissez-la dans l'application Windows, faites un export complet, puis restaurez cet export sur un serveur dont le dossier de données est vide."
+                window.t("Convertissez-la dans l'application Windows, faites un export complet, puis restaurez cet export sur un serveur dont le dossier de données est vide.")
             )
         );
         mount(panel);
@@ -989,11 +1015,11 @@
         }
         const line = el("div", "lock-folder");
         if (info.folder_name) {
-            const current = el("span", "lock-folder-current", "Dossier : ");
+            const current = el("span", "lock-folder-current", `${window.t("Dossier :")} `);
             current.appendChild(el("strong", "", info.folder_name));
             line.appendChild(current);
         }
-        line.appendChild(makeLink("Changer de dossier", () => renderFolderSwitch(info)));
+        line.appendChild(makeLink(window.t("Changer de dossier"), () => renderFolderSwitch(info)));
         return line;
     }
 
@@ -1059,17 +1085,17 @@
         const day = formatDay(folder.last_opened);
         text.append(
             el("strong", "", folder.name),
-            el("span", "lock-folder-date", day ? `Dernière ouverture le ${day}` : "Jamais ouvert"),
+            el("span", "lock-folder-date", day ? window.t("Dernière ouverture le {day}", { day }) : window.t("Jamais ouvert")),
             el("span", "lock-path", folder.path)
         );
         row.appendChild(text);
         if (folder.exists) {
-            const open = makeButton("Ouvrir", "small");
-            open.setAttribute("aria-label", `Ouvrir ${folder.name}`);
+            const open = makeButton(window.t("Ouvrir"), "small");
+            open.setAttribute("aria-label", window.t("Ouvrir {name}", { name: folder.name }));
             open.addEventListener("click", () => openListedFolder(folder, info));
             row.appendChild(open);
         } else {
-            row.appendChild(el("span", "lock-folder-missing", "Introuvable"));
+            row.appendChild(el("span", "lock-folder-missing", window.t("Introuvable")));
         }
         return row;
     }
@@ -1108,7 +1134,7 @@
      * @param {object} info status answer of the screen
      * @param {string} [intro] sentence shown above the list
      */
-    function appendFolderList(body, info, intro = "Ou ouvrez un de vos dossiers de comptes :") {
+    function appendFolderList(body, info, intro = window.t("Ou ouvrez un de vos dossiers de comptes :")) {
         const area = el("div", "lock-folders");
         area.setAttribute("aria-busy", "true");
         body.appendChild(area);
@@ -1131,10 +1157,10 @@
      * @param {string} [error] reason of a refused change, shown above the buttons
      */
     function renderFolderSwitch(info, error = "") {
-        const { panel, body } = buildPanel("Changer de dossier");
+        const { panel, body } = buildPanel(window.t("Changer de dossier"));
         if (info.folder_name) {
             body.appendChild(
-                el("p", "lock-text", `Dossier ouvert : "${info.folder_name}". NovaCompte redémarre sur le dossier choisi, qui demande son propre mot de passe.`)
+                el("p", "lock-text", window.t("Dossier ouvert : \"{folder_name}\". NovaCompte redémarre sur le dossier choisi, qui demande son propre mot de passe.", { folder_name: info.folder_name }))
             );
         }
         const area = el("div", "lock-folders");
@@ -1144,25 +1170,25 @@
             setMessage(message, error);
         }
         let base = "";
-        const create = makeButton("Nouveau dossier");
+        const create = makeButton(window.t("Nouveau dossier"));
         create.addEventListener("click", () => renderNewFolder(info, base));
-        const existing = makeButton("Ouvrir un dossier existant");
+        const existing = makeButton(window.t("Ouvrir un dossier existant"));
         existing.addEventListener("click", () => renderExistingFolder(info));
         const actions = el("div", "lock-actions start");
         actions.append(create, existing);
         const back = el("div", "lock-actions start");
-        back.appendChild(makeLink("Retour", () => renderState(info)));
+        back.appendChild(makeLink(window.t("Retour"), () => renderState(info)));
         body.append(area, message, actions, back);
         mount(panel);
         loadFolders().then((answer) => {
             area.removeAttribute("aria-busy");
             if (!answer) {
-                area.appendChild(el("p", "lock-text", "La liste des dossiers n'a pas pu être lue."));
+                area.appendChild(el("p", "lock-text", window.t("La liste des dossiers n'a pas pu être lue.")));
                 return;
             }
             base = typeof answer.new_folder_base === "string" ? answer.new_folder_base : "";
             const others = answer.folders.filter((folder) => !folder.current);
-            area.appendChild(others.length ? buildFolderList(others, info) : el("p", "lock-text", "Aucun autre dossier dans la liste."));
+            area.appendChild(others.length ? buildFolderList(others, info) : el("p", "lock-text", window.t("Aucun autre dossier dans la liste.")));
         });
     }
 
@@ -1176,19 +1202,19 @@
      *   again after a refusal or back from the network warning
      */
     function renderNewFolder(info, base, previous) {
-        const { panel, body } = buildPanel("Nouveau dossier");
+        const { panel, body } = buildPanel(window.t("Nouveau dossier"));
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Un dossier de comptes à part, avec sa propre base et son propre mot de passe. NovaCompte redémarre dessus, puis vous guide pour créer la base ou restaurer un export complet."
+                window.t("Un dossier de comptes à part, avec sa propre base et son propre mot de passe. NovaCompte redémarre dessus, puis vous guide pour créer la base ou restaurer un export complet.")
             )
         );
         const form = el("form", "lock-form");
-        const name = makeField("Nom du dossier", { hint: `Par exemple "Comptes perso" ou "Association", ${FOLDER_NAME_MAX} caractères au plus.` });
+        const name = makeField(window.t("Nom du dossier"), { hint: window.t("Par exemple \"Comptes perso\" ou \"Association\", {FOLDER_NAME_MAX} caractères au plus.", { FOLDER_NAME_MAX }) });
         name.input.maxLength = FOLDER_NAME_MAX;
-        const location = makeField("Emplacement", {
-            hint: "Un dossier vide ou qui n'existe pas encore : il est créé. Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet.",
+        const location = makeField(window.t("Emplacement"), {
+            hint: window.t("Un dossier vide ou qui n'existe pas encore : il est créé. Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet."),
         });
         const message = makeMessage();
         form.append(name.field, location.field);
@@ -1205,9 +1231,9 @@
         location.input.addEventListener("input", () => {
             edited = location.input.value.trim() !== "";
         });
-        const submit = makeButton("Créer et ouvrir", "primary", "submit");
+        const submit = makeButton(window.t("Créer et ouvrir"), "primary", "submit");
         const actions = el("div", "lock-actions");
-        actions.append(submit, makeLink("Retour", () => renderFolderSwitch(info)));
+        actions.append(submit, makeLink(window.t("Retour"), () => renderFolderSwitch(info)));
         form.append(message, actions);
         if (previous && previous.error) {
             setMessage(message, previous.error);
@@ -1230,17 +1256,17 @@
      * @param {{name: string, path: string, error?: string}} [previous] form shown again after a refusal
      */
     function renderExistingFolder(info, previous) {
-        const { panel, body } = buildPanel("Ouvrir un dossier existant");
+        const { panel, body } = buildPanel(window.t("Ouvrir un dossier existant"));
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Un dossier qui contient déjà une base NovaCompte. Il est ajouté à la liste, puis NovaCompte redémarre dessus et demande son mot de passe."
+                window.t("Un dossier qui contient déjà une base NovaCompte. Il est ajouté à la liste, puis NovaCompte redémarre dessus et demande son mot de passe.")
             )
         );
         const form = el("form", "lock-form");
-        const location = makeField("Dossier", { hint: "Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet." });
-        const name = makeField("Nom du dossier", { hint: "Facultatif : laissé vide, le nom du dossier sur le disque est repris." });
+        const location = makeField(window.t("Dossier"), { hint: window.t("Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet.") });
+        const name = makeField(window.t("Nom du dossier"), { hint: window.t("Facultatif : laissé vide, le nom du dossier sur le disque est repris.") });
         name.input.required = false;
         name.input.maxLength = FOLDER_NAME_MAX;
         const message = makeMessage();
@@ -1248,9 +1274,9 @@
         window.folderPicker.attach(location.input, (text) => setMessage(message, text));
         location.input.value = previous ? previous.path : "";
         name.input.value = previous ? previous.name : "";
-        const submit = makeButton("Ouvrir ce dossier", "primary", "submit");
+        const submit = makeButton(window.t("Ouvrir ce dossier"), "primary", "submit");
         const actions = el("div", "lock-actions");
-        actions.append(submit, makeLink("Retour", () => renderFolderSwitch(info)));
+        actions.append(submit, makeLink(window.t("Retour"), () => renderFolderSwitch(info)));
         form.append(message, actions);
         if (previous && previous.error) {
             setMessage(message, previous.error);
@@ -1298,10 +1324,10 @@
     function renderFolderNetworkWarning(choice, displayName, warning, back) {
         const { panel, body } = buildPanel(riskyFolderTitle());
         body.append(el("p", "lock-notice warn", warning), el("p", "lock-path", choice.path));
-        const confirm = makeButton("Utiliser ce dossier quand même", "primary");
+        const confirm = makeButton(window.t("Utiliser ce dossier quand même"), "primary");
         confirm.addEventListener("click", () => submitFolderChoice({ ...choice, confirm_network: true }, displayName, back));
         const actions = el("div", "lock-actions");
-        actions.append(confirm, makeLink("Choisir un autre dossier", () => back("")));
+        actions.append(confirm, makeLink(window.t("Choisir un autre dossier"), () => back("")));
         body.appendChild(actions);
         mount(panel);
     }
@@ -1316,8 +1342,8 @@
      */
     async function changeFolder(name, request) {
         const previousFolderId = currentStatus ? currentStatus.folder_id : undefined;
-        const { panel, body } = buildPanel("Changement de dossier");
-        body.appendChild(el("p", "lock-notice info", `NovaCompte va redémarrer pour ouvrir "${name}".`));
+        const { panel, body } = buildPanel(window.t("Changement de dossier"));
+        body.appendChild(el("p", "lock-notice info", window.t("NovaCompte va redémarrer pour ouvrir \"{name}\".", { name })));
         mount(panel);
         const result = await request();
         if (!result.ok) {
@@ -1349,21 +1375,22 @@
      */
     async function waitForFolder(previousFolderId, name, answer) {
         if (answer && answer.message) {
-            const { panel, body } = buildPanel("Relancez NovaCompte");
+            const { panel, body } = buildPanel(window.t("Relancez NovaCompte"));
             body.append(
                 el("p", "lock-notice info", answer.message),
-                el("p", "lock-text", "NovaCompte s'est arrêté. Relancez-le, puis rechargez cette page.")
+                el("p", "lock-text", window.t("NovaCompte s'est arrêté. Relancez-le, puis rechargez cette page."))
             );
             if (name) {
-                body.appendChild(el("p", "lock-text", `Dossier choisi : "${name}".`));
+                body.appendChild(el("p", "lock-text", window.t("Dossier choisi : \"{name}\".", { name })));
             }
             body.appendChild(reloadActions());
             mount(panel);
             return;
         }
-        const { panel, body } = buildPanel("Redémarrage de NovaCompte");
-        const opening = name ? `Ouverture de "${name}"... ` : "";
-        body.appendChild(el("p", "lock-text", `${opening}NovaCompte redémarre, patientez quelques secondes.`));
+        const { panel, body } = buildPanel(window.t("Redémarrage de NovaCompte"));
+        body.appendChild(el("p", "lock-text", name
+            ? window.t("Ouverture de \"{name}\"... NovaCompte redémarre, patientez quelques secondes.", { name })
+            : window.t("NovaCompte redémarre, patientez quelques secondes.")));
         mount(panel);
         const before = previousFolderId ?? null;
         const startedOn = currentStatus ? currentStatus.status : null;
@@ -1379,12 +1406,12 @@
                 }
             }
             return false;
-        }, name ? `Ouverture de "${name}"...` : "Redémarrage de NovaCompte...");
+        }, name ? window.t("Ouverture de \"{name}\"...", { name }) : window.t("Redémarrage de NovaCompte..."));
         if (arrived) {
             finish();
             return;
         }
-        body.append(el("p", "lock-notice warn", "NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page."), reloadActions());
+        body.append(el("p", "lock-notice warn", window.t("NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page.")), reloadActions());
     }
 
     /**
@@ -1393,7 +1420,7 @@
      * @returns {HTMLElement}
      */
     function reloadActions() {
-        const reload = makeButton("Recharger", "primary");
+        const reload = makeButton(window.t("Recharger"), "primary");
         reload.addEventListener("click", () => finish());
         const actions = el("div", "lock-actions");
         actions.appendChild(reload);
@@ -1409,7 +1436,7 @@
      * @returns {string}
      */
     function stepLabel(step) {
-        return `Étape ${step} sur ${wizard.mode === "convert" || wizard.money ? 4 : 3}`;
+        return window.t("Étape {step} sur {total}", { step, total: wizard.mode === "convert" || wizard.money ? 4 : 3 });
     }
 
     /**
@@ -1428,27 +1455,27 @@
         wizard.money = false;
         wizardSession = false;
         const { panel, body } = buildPanel(
-            mode === "convert" ? "Chiffrer votre base" : "Bienvenue dans NovaCompte",
+            mode === "convert" ? window.t("Chiffrer votre base") : window.t("Bienvenue dans NovaCompte"),
             { step: stepLabel(1) }
         );
         body.append(folderLine(currentStatus) ?? "");
         const lines =
             mode === "convert"
                 ? [
-                      "NovaCompte a trouvé une base de données non chiffrée. Elle va être chiffrée sur place : une copie de sécurité est faite avant, et si quelque chose échoue votre base d'origine reste intacte.",
-                      "Vous allez choisir un mot de passe, puis recevoir une clé de secours à ranger hors de cet ordinateur. Elle est le seul moyen de rouvrir vos données si vous oubliez le mot de passe.",
+                      window.t("NovaCompte a trouvé une base de données non chiffrée. Elle va être chiffrée sur place : une copie de sécurité est faite avant, et si quelque chose échoue votre base d'origine reste intacte."),
+                      window.t("Vous allez choisir un mot de passe, puis recevoir une clé de secours à ranger hors de cet ordinateur. Elle est le seul moyen de rouvrir vos données si vous oubliez le mot de passe."),
                   ]
                 : [
-                      "NovaCompte chiffre vos données : sans votre mot de passe, personne ne peut les lire, même en copiant le fichier de la base.",
-                      "Vous allez choisir un mot de passe, puis recevoir une clé de secours à ranger hors de cet ordinateur. Elle est le seul moyen de rouvrir vos données si vous oubliez le mot de passe.",
+                      window.t("NovaCompte chiffre vos données : sans votre mot de passe, personne ne peut les lire, même en copiant le fichier de la base."),
+                      window.t("Vous allez choisir un mot de passe, puis recevoir une clé de secours à ranger hors de cet ordinateur. Elle est le seul moyen de rouvrir vos données si vous oubliez le mot de passe."),
                   ];
         lines.forEach((line) => body.appendChild(el("p", "lock-text", line)));
         const actions = el("div", "lock-actions");
         let tokenField = null;
         let tokenMessage = null;
         if (setupTokenRequired) {
-            tokenField = makeField("Jeton d'installation", {
-                hint: "Il est affiché dans le journal du serveur : docker compose logs newmoney",
+            tokenField = makeField(window.t("Jeton d'installation"), {
+                hint: window.t("Il est affiché dans le journal du serveur : docker compose logs newmoney"),
             });
             tokenField.input.required = true;
             tokenField.input.value = setupToken;
@@ -1472,12 +1499,12 @@
             }
             setupToken = tokenField.input.value.trim();
             if (!setupToken) {
-                setMessage(tokenMessage, "Saisissez le jeton d'installation");
+                setMessage(tokenMessage, window.t("Saisissez le jeton d'installation"));
                 return false;
             }
             return true;
         }
-        const next = makeButton("Commencer", "primary");
+        const next = makeButton(window.t("Commencer"), "primary");
         next.addEventListener("click", () => {
             if (captureSetupToken()) {
                 renderWizardPassword();
@@ -1491,17 +1518,17 @@
             moneyBox.addEventListener("change", () => {
                 wizard.money = moneyBox.checked;
             });
-            moneyLabel.append(moneyBox, document.createTextNode("Je viens de Microsoft Money"));
-            body.append(moneyLabel, el("p", "hint", "Vous pourrez reprendre votre fichier Money (.mny) à la fin de l'assistant."));
+            moneyLabel.append(moneyBox, document.createTextNode(window.t("Je viens de Microsoft Money")));
+            body.append(moneyLabel, el("p", "hint", window.t("Vous pourrez reprendre votre fichier Money (.mny) à la fin de l'assistant.")));
             actions.appendChild(
-                makeLink("Restaurer un export complet", () => {
+                makeLink(window.t("Restaurer un export complet"), () => {
                     if (captureSetupToken()) {
                         renderRestoreExport();
                     }
                 })
             );
             actions.appendChild(
-                makeLink("J'ai déjà une base", () => {
+                makeLink(window.t("J'ai déjà une base"), () => {
                     if (captureSetupToken()) {
                         renderImport();
                     }
@@ -1518,17 +1545,17 @@
      */
     function renderWizardPassword() {
         const convert = wizard.mode === "convert";
-        const { panel, body } = buildPanel("Choisissez votre mot de passe", { step: stepLabel(2) });
+        const { panel, body } = buildPanel(window.t("Choisissez votre mot de passe"), { step: stepLabel(2) });
         body.appendChild(
-            el("p", "lock-text", "Il vous sera demandé à chaque ouverture de NovaCompte. Il ne peut pas être retrouvé sans la clé de secours.")
+            el("p", "lock-text", window.t("Il vous sera demandé à chaque ouverture de NovaCompte. Il ne peut pas être retrouvé sans la clé de secours."))
         );
         const form = el("form", "lock-form");
-        const password = makePasswordField("Mot de passe", "new-password", `${MIN_PASSWORD_LENGTH} caractères minimum, aucune autre règle`);
-        const confirmation = makePasswordField("Mot de passe, une seconde fois", "new-password");
+        const password = makePasswordField(window.t("Mot de passe"), "new-password", window.t("{MIN_PASSWORD_LENGTH} caractères minimum, aucune autre règle", { MIN_PASSWORD_LENGTH }));
+        const confirmation = makePasswordField(window.t("Mot de passe, une seconde fois"), "new-password");
         const message = makeMessage();
-        const submit = makeButton(convert ? "Chiffrer ma base" : "Créer ma base chiffrée", "primary", "submit");
+        const submit = makeButton(convert ? window.t("Chiffrer ma base") : window.t("Créer ma base chiffrée"), "primary", "submit");
         const actions = el("div", "lock-actions");
-        actions.append(submit, makeLink("Retour", () => renderWizardIntro(wizard.mode)));
+        actions.append(submit, makeLink(window.t("Retour"), () => renderWizardIntro(wizard.mode)));
         form.append(password.field, confirmation.field, message, actions);
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -1537,7 +1564,7 @@
                 setMessage(message, problem);
                 return;
             }
-            setMessage(message, convert ? "Chiffrement en cours, cela peut prendre quelques secondes..." : "Création en cours...", "info");
+            setMessage(message, convert ? window.t("Chiffrement en cours, cela peut prendre quelques secondes...") : window.t("Création en cours..."), "info");
             setBusy(submit, true);
             const result = await call("/security/setup", {
                 body: { password: password.input.value },
@@ -1617,13 +1644,13 @@
     function buildPrintSheet(key) {
         const sheet = el("div", "lock-print-sheet");
         sheet.append(
-            el("h1", "", "NovaCompte : clé de secours"),
-            el("p", "lock-print-date", `Créée le ${new Date().toLocaleDateString("fr-FR")}`),
+            el("h1", "", window.t("NovaCompte : clé de secours")),
+            el("p", "lock-print-date", window.t("Créée le {locale}", { locale: new Date().toLocaleDateString(window.i18n.locale) })),
             buildKeyBlock(key),
             el(
                 "p",
                 "",
-                "Cette clé rouvre vos données si vous oubliez votre mot de passe. Conservez cette feuille dans un endroit sûr, hors de l'ordinateur."
+                window.t("Cette clé rouvre vos données si vous oubliez votre mot de passe. Conservez cette feuille dans un endroit sûr, hors de l'ordinateur.")
             ),
             el("p", "", FORGOT_WARNING)
         );
@@ -1636,14 +1663,14 @@
      */
     function downloadRecoveryKey(key) {
         const content = [
-            "NovaCompte : clé de secours",
+            window.t("NovaCompte : clé de secours"),
             "",
-            `Créée le ${new Date().toLocaleDateString("fr-FR")}`,
+            window.t("Créée le {locale}", { locale: new Date().toLocaleDateString(window.i18n.locale) }),
             "",
-            `Clé : ${key}`,
+            window.t("Clé : {key}", { key }),
             "",
-            "Cette clé rouvre vos données si vous oubliez votre mot de passe.",
-            "Rangez ce fichier hors de l'ordinateur (clé USB, coffre...) et supprimez-le d'ici.",
+            window.t("Cette clé rouvre vos données si vous oubliez votre mot de passe."),
+            window.t("Rangez ce fichier hors de l'ordinateur (clé USB, coffre...) et supprimez-le d'ici."),
             FORGOT_WARNING,
             "",
         ].join("\r\n");
@@ -1673,7 +1700,7 @@
      */
     function renderKeyStep() {
         const key = wizard.recoveryKey;
-        const { panel, body } = buildPanel("Votre clé de secours", { step: stepLabel(3), wide: true });
+        const { panel, body } = buildPanel(window.t("Votre clé de secours"), { step: stepLabel(3), wide: true });
         if (wizard.warning) {
             body.appendChild(el("p", "lock-notice warn", wizard.warning));
         }
@@ -1682,7 +1709,7 @@
                 el(
                     "p",
                     "lock-notice info",
-                    `Un ancien fichier de clés a été trouvé : il a été conservé sous le nom "${wizard.previousKeyfile}" dans le dossier data. ${PREVIOUS_KEYFILE_NOTE}`
+                    window.t("Un ancien fichier de clés a été trouvé : il a été conservé sous le nom \"{previousKeyfile}\" dans le dossier data. {PREVIOUS_KEYFILE_NOTE}", { previousKeyfile: wizard.previousKeyfile, PREVIOUS_KEYFILE_NOTE })
                 )
             );
         }
@@ -1690,16 +1717,16 @@
             el(
                 "p",
                 "lock-text",
-                "Cette clé s'affiche une seule fois. Imprimez-la ou téléchargez-la, puis rangez-la hors de cet ordinateur. " + FORGOT_WARNING
+                `${window.t("Cette clé s'affiche une seule fois. Imprimez-la ou téléchargez-la, puis rangez-la hors de cet ordinateur.")} ${FORGOT_WARNING}`
             )
         );
         body.appendChild(buildKeyBlock(key));
 
         const tools = el("div", "lock-actions start");
-        const print = makeButton("Imprimer");
+        const print = makeButton(window.t("Imprimer"));
         print.prepend(icon("printer"));
         print.addEventListener("click", () => window.print());
-        const download = makeButton("Télécharger en .txt");
+        const download = makeButton(window.t("Télécharger en .txt"));
         download.prepend(icon("download"));
         download.addEventListener("click", () => downloadRecoveryKey(key));
         tools.append(print, download);
@@ -1708,20 +1735,20 @@
         const confirmLabel = el("label", "check");
         const confirmBox = document.createElement("input");
         confirmBox.type = "checkbox";
-        confirmLabel.append(confirmBox, document.createTextNode("J'ai mis ma clé de secours en lieu sûr"));
-        const control = makeField("Pour confirmer, saisissez les 4 premiers groupes de la clé", {
+        confirmLabel.append(confirmBox, document.createTextNode(window.t("J'ai mis ma clé de secours en lieu sûr")));
+        const control = makeField(window.t("Pour confirmer, saisissez les 4 premiers groupes de la clé"), {
             className: "lock-key-input",
-            hint: "Les 4 premiers groupes de 4 caractères, avec ou sans tirets.",
+            hint: window.t("Les 4 premiers groupes de 4 caractères, avec ou sans tirets."),
         });
         const status = el("p", "lock-message");
-        const next = makeButton("Continuer", "primary");
+        const next = makeButton(window.t("Continuer"), "primary");
         next.disabled = true;
         const refresh = () => {
             const typed = control.input.value.trim() !== "";
             const matches = keyControlMatches(control.input.value, key);
             control.input.setAttribute("aria-invalid", typed && !matches ? "true" : "false");
             if (typed && !matches && normalizeKey(control.input.value).length >= KEY_CONTROL_GROUPS * KEY_GROUP_SIZE) {
-                setMessage(status, "La saisie ne correspond pas au début de la clé affichée");
+                setMessage(status, window.t("La saisie ne correspond pas au début de la clé affichée"));
             } else {
                 setMessage(status, "", "info");
             }
@@ -1754,12 +1781,12 @@
      * ticked. "Supprimer la sélection" deletes the ticked ones, "Garder pour l'instant" keeps all.
      */
     function renderPurgeStep() {
-        const { panel, body } = buildPanel("Copies non chiffrées", { step: stepLabel(4), wide: true });
+        const { panel, body } = buildPanel(window.t("Copies non chiffrées"), { step: stepLabel(4), wide: true });
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Votre base est chiffrée, mais le dossier des sauvegardes contient encore des copies en clair, lisibles par n'importe qui. Cochez celles à supprimer. Rien n'est coché par défaut : vous pouvez les garder le temps de vérifier votre base chiffrée."
+                window.t("Votre base est chiffrée, mais le dossier des sauvegardes contient encore des copies en clair, lisibles par n'importe qui. Cochez celles à supprimer. Rien n'est coché par défaut : vous pouvez les garder le temps de vérifier votre base chiffrée.")
             )
         );
         const list = el("ul", "lock-backups");
@@ -1775,11 +1802,11 @@
             return box;
         });
         body.appendChild(list);
-        body.appendChild(el("p", "lock-notice info", `Rappel : ${BACKUP_COPIES_REMINDER}.`));
+        body.appendChild(el("p", "lock-notice info", window.t("Rappel : {BACKUP_COPIES_REMINDER}.", { BACKUP_COPIES_REMINDER })));
         const message = makeMessage();
-        const remove = makeButton("Supprimer la sélection", "primary");
+        const remove = makeButton(window.t("Supprimer la sélection"), "primary");
         remove.disabled = true;
-        const keep = makeButton("Garder pour l'instant");
+        const keep = makeButton(window.t("Garder pour l'instant"));
         const actions = el("div", "lock-actions start");
         actions.append(remove, keep);
         body.append(message, actions);
@@ -1815,10 +1842,10 @@
      * @param {number} count number of copies deleted
      */
     function renderPurgeDone(count) {
-        const { panel, body } = buildPanel("Copies supprimées", { wide: true });
-        body.appendChild(el("p", "lock-text", count === 1 ? "1 copie en clair a été supprimée." : `${count} copies en clair ont été supprimées.`));
-        body.appendChild(el("p", "lock-notice info", `Rappel : ${BACKUP_COPIES_REMINDER}.`));
-        const done = makeButton("Terminer", "primary");
+        const { panel, body } = buildPanel(window.t("Copies supprimées"), { wide: true });
+        body.appendChild(el("p", "lock-text", count === 1 ? window.t("1 copie en clair a été supprimée.") : window.t("{count} copies en clair ont été supprimées.", { count })));
+        body.appendChild(el("p", "lock-notice info", window.t("Rappel : {BACKUP_COPIES_REMINDER}.", { BACKUP_COPIES_REMINDER })));
+        const done = makeButton(window.t("Terminer"), "primary");
         done.addEventListener("click", () => finish());
         const actions = el("div", "lock-actions start");
         actions.appendChild(done);
@@ -1831,12 +1858,12 @@
      * password (fresh install only; the server refuses it once configured).
      */
     function renderImport() {
-        const { panel, body } = buildPanel("Reprendre une base existante");
+        const { panel, body } = buildPanel(window.t("Reprendre une base existante"));
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Choisissez le fichier de votre base chiffrée (newmoney.db ou une sauvegarde), saisissez sa clé de secours et choisissez un nouveau mot de passe."
+                window.t("Choisissez le fichier de votre base chiffrée (newmoney.db ou une sauvegarde), saisissez sa clé de secours et choisissez un nouveau mot de passe.")
             )
         );
         const form = el("form", "lock-form");
@@ -1845,16 +1872,16 @@
         fileInput.type = "file";
         fileInput.required = true;
         fileInput.id = nextId("lock-field");
-        const fileLabel = el("label", "", "Fichier de la base");
+        const fileLabel = el("label", "", window.t("Fichier de la base"));
         fileLabel.htmlFor = fileInput.id;
         fileField.append(fileLabel, fileInput);
-        const key = makeField("Clé de secours de cette base", { className: "lock-key-input" });
-        const password = makePasswordField("Nouveau mot de passe", "new-password", `${MIN_PASSWORD_LENGTH} caractères minimum`);
-        const confirmation = makePasswordField("Nouveau mot de passe, une seconde fois", "new-password");
+        const key = makeField(window.t("Clé de secours de cette base"), { className: "lock-key-input" });
+        const password = makePasswordField(window.t("Nouveau mot de passe"), "new-password", window.t("{MIN_PASSWORD_LENGTH} caractères minimum", { MIN_PASSWORD_LENGTH }));
+        const confirmation = makePasswordField(window.t("Nouveau mot de passe, une seconde fois"), "new-password");
         const message = makeMessage();
-        const submit = makeButton("Importer cette base", "primary", "submit");
+        const submit = makeButton(window.t("Importer cette base"), "primary", "submit");
         const actions = el("div", "lock-actions");
-        actions.append(submit, makeLink("Retour", () => renderWizardIntro("setup")));
+        actions.append(submit, makeLink(window.t("Retour"), () => renderWizardIntro("setup")));
         form.append(fileField, key.field, password.field, confirmation.field, message, actions);
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -1868,7 +1895,7 @@
             data.set("file", fileInput.files[0]);
             data.set("recovery_key", key.input.value);
             data.set("new_password", password.input.value);
-            setMessage(message, "Import en cours...", "info");
+            setMessage(message, window.t("Import en cours..."), "info");
             setBusy(submit, true);
             const result = await call("/security/import-existing", { form: data, headers: setupHeaders() });
             setBusy(submit, false);
@@ -1894,12 +1921,12 @@
      * travels in the export.
      */
     function renderRestoreExport() {
-        const { panel, body } = buildPanel("Restaurer un export complet");
+        const { panel, body } = buildPanel(window.t("Restaurer un export complet"));
         body.appendChild(
             el(
                 "p",
                 "lock-text",
-                "Choisissez le fichier d'export complet (NovaCompte-export-....zip) et saisissez le mot de passe utilisé au moment de l'export. Toutes vos données, réglages et vues compris, sont remises dans ce dossier."
+                window.t("Choisissez le fichier d'export complet (NovaCompte-export-....zip) et saisissez le mot de passe utilisé au moment de l'export. Toutes vos données, réglages et vues compris, sont remises dans ce dossier.")
             )
         );
         const form = el("form", "lock-form");
@@ -1909,25 +1936,25 @@
         fileInput.accept = ".zip";
         fileInput.required = true;
         fileInput.id = nextId("lock-field");
-        const fileLabel = el("label", "", "Fichier d'export complet");
+        const fileLabel = el("label", "", window.t("Fichier d'export complet"));
         fileLabel.htmlFor = fileInput.id;
         fileField.append(fileLabel, fileInput);
-        const password = makePasswordField("Mot de passe de l'export", "current-password");
+        const password = makePasswordField(window.t("Mot de passe de l'export"), "current-password");
         const message = makeMessage();
-        const submit = makeButton("Restaurer cet export", "primary", "submit");
+        const submit = makeButton(window.t("Restaurer cet export"), "primary", "submit");
         const actions = el("div", "lock-actions");
-        actions.append(submit, makeLink("Retour", () => renderWizardIntro("setup")));
+        actions.append(submit, makeLink(window.t("Retour"), () => renderWizardIntro("setup")));
         form.append(fileField, password.field, message, actions);
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
             if (!fileInput.files[0]) {
-                setMessage(message, "Choisissez le fichier d'export complet");
+                setMessage(message, window.t("Choisissez le fichier d'export complet"));
                 return;
             }
             const data = new FormData();
             data.set("file", fileInput.files[0]);
             data.set("password", password.input.value);
-            setMessage(message, "Restauration en cours...", "info");
+            setMessage(message, window.t("Restauration en cours..."), "info");
             setBusy(submit, true);
             const result = await call("/security/restore-export", { form: data, headers: setupHeaders() });
             setBusy(submit, false);
@@ -1955,9 +1982,9 @@
      * bounded time) and whether the database is still empty; an unknown outcome is never called a failure.
      */
     async function renderMoneyStep() {
-        const { panel, body } = buildPanel("Reprendre Microsoft Money", { step: stepLabel(4) });
+        const { panel, body } = buildPanel(window.t("Reprendre Microsoft Money"), { step: stepLabel(4) });
         const message = makeMessage();
-        setMessage(message, "Vérification...", "info");
+        setMessage(message, window.t("Vérification..."), "info");
         body.appendChild(message);
         mount(panel);
         /**
@@ -1973,7 +2000,7 @@
             wizardSession = false;
             renderUnlock({
                 expired: result.status === 401,
-                notice: notice ?? "NovaCompte s'est verrouillé pendant l'assistant (inactivité) : la reprise n'a pas eu lieu. Déverrouillez avec votre mot de passe, puis reprenez votre fichier depuis l'onglet Import.",
+                notice: notice ?? window.t("NovaCompte s'est verrouillé pendant l'assistant (inactivité) : la reprise n'a pas eu lieu. Déverrouillez avec votre mot de passe, puis reprenez votre fichier depuis l'onglet Import."),
             });
             return true;
         };
@@ -1986,10 +2013,10 @@
             const text = !info
                 ? errorText(availability)
                 : info.java === false
-                  ? "La reprise Money n'est pas disponible dans cette installation."
-                  : "Cette base contient déjà des données : la reprise Money se fait dans un dossier neuf.";
+                  ? window.t("La reprise Money n'est pas disponible dans cette installation.")
+                  : window.t("Cette base contient déjà des données : la reprise Money se fait dans un dossier neuf.");
             setMessage(message, text, info ? "info" : "err");
-            const proceed = makeButton("Continuer", "primary");
+            const proceed = makeButton(window.t("Continuer"), "primary");
             proceed.addEventListener("click", () => finish());
             const row = el("div", "lock-actions start");
             row.appendChild(proceed);
@@ -1998,7 +2025,7 @@
         }
         setMessage(message, "", "info");
         body.insertBefore(
-            el("p", "lock-text", "Choisissez votre fichier Money (.mny) et saisissez son mot de passe. Fermez Money avant de continuer. Votre fichier n'est pas modifié."),
+            el("p", "lock-text", window.t("Choisissez votre fichier Money (.mny) et saisissez son mot de passe. Fermez Money avant de continuer. Votre fichier n'est pas modifié.")),
             message
         );
         const form = el("form", "lock-form");
@@ -2008,23 +2035,23 @@
         fileInput.accept = ".mny";
         fileInput.required = true;
         fileInput.id = nextId("lock-field");
-        const fileLabel = el("label", "", "Fichier Money");
+        const fileLabel = el("label", "", window.t("Fichier Money"));
         fileLabel.htmlFor = fileInput.id;
         fileField.append(fileLabel, fileInput);
-        const passwordField = makeField("Mot de passe du fichier Money", {
+        const passwordField = makeField(window.t("Mot de passe du fichier Money"), {
             type: "password",
             autocomplete: "off",
-            hint: "Laissez vide s'il n'y en a pas",
+            hint: window.t("Laissez vide s'il n'y en a pas"),
         });
         passwordField.input.required = false;
-        const submit = makeButton("Reprendre mon historique", "primary", "submit");
+        const submit = makeButton(window.t("Reprendre mon historique"), "primary", "submit");
         const actions = el("div", "lock-actions");
-        actions.append(submit, makeLink("Passer cette étape", () => finish()));
+        actions.append(submit, makeLink(window.t("Passer cette étape"), () => finish()));
         form.append(fileField, passwordField.field, message, actions);
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
             if (!fileInput.files[0]) {
-                setMessage(message, "Choisissez votre fichier Money (.mny)");
+                setMessage(message, window.t("Choisissez votre fichier Money (.mny)"));
                 return;
             }
             const password = passwordField.input.value;
@@ -2032,10 +2059,10 @@
             const data = new FormData();
             data.set("file", fileInput.files[0]);
             data.set("password", password);
-            setMessage(message, "Reprise en cours, cela peut durer une minute...", "info");
+            setMessage(message, window.t("Reprise en cours, cela peut durer une minute..."), "info");
             setBusy(submit, true);
             const sending = call("/imports/money", { form: data });
-            const result = await (window.activity ? window.activity.track(sending, "Reprise du fichier Money...") : sending);
+            const result = await (window.activity ? window.activity.track(sending, window.t("Reprise du fichier Money...")) : sending);
             if (result.ok) {
                 finish();
                 return;
@@ -2046,7 +2073,7 @@
             if ([0, 502, 503, 504].includes(result.status)) {
                 // Lost answer (network, proxy timeout), most likely during the rebuild, which goes on without
                 // the page: ask every 3 s, out of the activity count, for at most 10 minutes, until no import runs.
-                setMessage(message, "La réponse de NovaCompte s'est perdue : vérification de la reprise...", "info");
+                setMessage(message, window.t("La réponse de NovaCompte s'est perdue : vérification de la reprise..."), "info");
                 const waiting = (async () => {
                     let answer = await call("/imports/money/available", { method: "GET", background: true });
                     for (let waited = 0; answer.ok && answer.body && answer.body.running && waited < 600000; waited += 3000) {
@@ -2055,8 +2082,8 @@
                     }
                     return answer;
                 })();
-                const again = await (window.activity ? window.activity.track(waiting, "Reprise du fichier Money...") : waiting);
-                if (lockedMeanwhile(again, "NovaCompte s'est verrouillé pendant la reprise. Déverrouillez avec votre mot de passe : si vos comptes Money sont là, elle a abouti ; sinon, reprenez votre fichier depuis l'onglet Import.")) {
+                const again = await (window.activity ? window.activity.track(waiting, window.t("Reprise du fichier Money...")) : waiting);
+                if (lockedMeanwhile(again, window.t("NovaCompte s'est verrouillé pendant la reprise. Déverrouillez avec votre mot de passe : si vos comptes Money sont là, elle a abouti ; sinon, reprenez votre fichier depuis l'onglet Import."))) {
                     return;
                 }
                 const state = again.ok && again.body && !again.body.running ? again.body : null;
@@ -2068,8 +2095,8 @@
                 setMessage(
                     message,
                     state
-                        ? "La reprise n'a pas abouti : la réponse de NovaCompte s'est perdue et votre base est toujours vide. Réessayez."
-                        : "Impossible de savoir pour l'instant si la reprise a abouti : NovaCompte travaille encore ou ne répond pas. Patientez un moment, puis cliquez sur « Passer cette étape » : l'onglet Import dira si elle a abouti.",
+                        ? window.t("La reprise n'a pas abouti : la réponse de NovaCompte s'est perdue et votre base est toujours vide. Réessayez.")
+                        : window.t("Impossible de savoir pour l'instant si la reprise a abouti : NovaCompte travaille encore ou ne répond pas. Patientez un moment, puis cliquez sur « Passer cette étape » : l'onglet Import dira si elle a abouti."),
                     state ? "err" : "info"
                 );
                 return;
@@ -2261,6 +2288,11 @@
         const info = await readStatus();
         if (!info) {
             conceal();
+            return;
+        }
+        // First visit of this browser: the language chosen in the installer or in another window.
+        if (!window.i18n.isRemembered() && info.language && window.i18n.remember(info.language)) {
+            window.location.reload();
             return;
         }
         if (hasSession(info)) {

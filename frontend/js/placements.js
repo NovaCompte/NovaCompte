@@ -10,28 +10,28 @@
     const STALE_DAYS = 31;
     const UNUSUAL_CHANGE = 0.2;
     const KIND_LABELS = {
-        action: "Action",
+        action: window.t("Action"),
         etf: "ETF",
-        fonds: "Fonds (FCP, SICAV, FCPE)",
-        obligation: "Obligation",
-        fonds_euros: "Fonds en euros",
-        autre: "Autre",
+        fonds: window.t("Fonds (FCP, SICAV, FCPE)"),
+        obligation: window.t("Obligation"),
+        fonds_euros: window.t("Fonds en euros"),
+        autre: window.t("Autre"),
     };
-    const OPERATION_LABELS = { buy: "Achat", sell: "Vente", statement: "Relevé" };
+    const OPERATION_LABELS = { buy: window.t("Achat"), sell: window.t("Vente"), statement: window.t("Relevé") };
     /** Nature of a new security from the type of a Yahoo result (the others stay as chosen). */
     const KIND_OF_QUOTE_TYPE = { EQUITY: "action", ETF: "etf", MUTUALFUND: "fonds" };
     /** Same pace as the search of the Bourse tab. */
     const LOOKUP_DELAY_MS = 300;
     const LOOKUP_MIN_CHARS = 2;
     const ISIN_PATTERN = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
-    const VIEWS = [["titres", "Titres"], ["evaluation", "Évaluation"], ["rendements", "Rendements"], ["especes", "Espèces"], ["historique", "Historique"], ["variations", "Variations"]];
+    const VIEWS = [["titres", window.t("Titres")], ["evaluation", window.t("Évaluation")], ["rendements", window.t("Rendements")], ["especes", window.t("Espèces")], ["historique", window.t("Historique")], ["variations", window.t("Variations")]];
     /** Views of the home: the list of accounts, or their returns over the periods. */
-    const HOME_VIEWS = [["comptes", "Comptes"], ["rendements", "Rendements"]];
+    const HOME_VIEWS = [["comptes", window.t("Comptes")], ["rendements", window.t("Rendements")]];
     /** Causes of a change of value (GET /portfolio/gains). */
-    const CAUSE_LABELS = { price: "Cours", buy: "Achat", sell: "Vente", statement: "Relevé" };
+    const CAUSE_LABELS = { price: window.t("Cours"), buy: window.t("Achat"), sell: window.t("Vente"), statement: window.t("Relevé") };
     /** Periods of the Rendements view, keys of the server. */
-    const PERIOD_LABELS = [["week", "Semaine"], ["weeks4", "4 semaines"], ["months3", "3 mois"], ["ytd", "Année en cours"], ["year1", "1 an"], ["years3", "3 ans"]];
-    const INCOME_LABELS = { Dividende: "Dividende", Intérêts: "Intérêts", "Autre revenu": "Autre revenu" };
+    const PERIOD_LABELS = [["week", window.t("Semaine")], ["weeks4", window.t("4 semaines")], ["months3", window.t("3 mois")], ["ytd", window.t("Année en cours")], ["year1", window.t("1 an")], ["years3", window.t("3 ans")]];
+    const INCOME_LABELS = { Dividende: window.t("Dividende"), Intérêts: window.t("Intérêts"), "Autre revenu": window.t("Autre revenu") };
     /** Browser key remembering the "Grouper par type" option of the account views. */
     const GROUP_BY_KIND_KEY = "nm.placements.groupByKind";
 
@@ -114,7 +114,7 @@
     /** A number of the server as typed text: "12.3456" gives "12,3456" ("" when there is none). */
     function frenchText(value) {
         if (value === null || value === undefined) return "";
-        return (decimalText(value) ?? String(Number(value))).replace(".", ",");
+        return (decimalText(value) ?? String(Number(value))).replace(".", window.i18n.decimalMark);
     }
 
     /** The same with at least two decimals, for prices. */
@@ -133,7 +133,7 @@
     }
 
     function money(value) {
-        return value === null || value === undefined ? "inconnu" : window.ui.money(Number(value));
+        return value === null || value === undefined ? window.t("inconnu") : window.ui.money(Number(value));
     }
 
     function button(label, onclick, options = {}) {
@@ -160,12 +160,12 @@
             return h("td", { class: "num placements-muted", title: why }, "");
         }
         const number = Number(value) * 100;
-        const text = `${number > 0 ? "+" : ""}${number.toFixed(1).replace(".", ",")} %`;
+        const text = `${number > 0 ? "+" : ""}${number.toFixed(1).replace(".", window.i18n.decimalMark)} %`;
         return h("td", { class: number < 0 ? "num negative" : "num" }, text);
     }
 
     /** Amount cell that may be unknown (empty with a tooltip) and is red when negative. */
-    function moneyCell(value, why = "Coût inconnu") {
+    function moneyCell(value, why = window.t("Coût inconnu")) {
         if (value === null || value === undefined) return h("td", { class: "amount placements-muted", title: why }, "");
         return amountCell(window.ui.money(Number(value)), Number(value) < 0 ? "negative" : "");
     }
@@ -218,9 +218,9 @@
     async function leaveEdits() {
         if (!isDirty()) return true;
         return window.ui.confirm({
-            title: "Abandonner les changements ?",
-            message: "Le relevé contient des changements non enregistrés.",
-            confirmLabel: "Abandonner",
+            title: window.t("Abandonner les changements ?"),
+            message: window.t("Le relevé contient des changements non enregistrés."),
+            confirmLabel: window.t("Abandonner"),
             danger: true,
         });
     }
@@ -245,7 +245,7 @@
                 return;
             }
             target.replaceChildren();
-            window.ui.loadError(target, "Impossible de charger les placements.", error, render);
+            window.ui.loadError(target, window.t("Impossible de charger les placements."), error, render);
         } finally {
             if (seq === state.seq) {
                 target.removeAttribute("aria-busy");
@@ -296,14 +296,14 @@
     async function buildHome() {
         const [accounts, all] = await Promise.all([window.api.listPortfolioAccounts(), window.api.listAccounts()]);
         const heldAny = accounts.some((account) => account.instrument_count > 0 && !account.is_closed);
-        setHeading("Placements", [
-            accounts.length > 0 ? button("Variations", () => {
+        setHeading(window.t("Placements"), [
+            accounts.length > 0 ? button(window.t("Variations"), () => {
                 state.gainsHome = true;
                 state.gains.accountIds = null;
                 render();
             }, { icon: "chart-line" }) : null,
-            button("Titres", () => { state.securities = true; render(); }, { icon: "list" }),
-            heldAny ? button("Actualiser tous les cours", () => { state.prices = true; render(); }, { class: "primary", icon: "refresh-cw" }) : null,
+            button(window.t("Titres"), () => { state.securities = true; render(); }, { icon: "list" }),
+            heldAny ? button(window.t("Actualiser tous les cours"), () => { state.prices = true; render(); }, { class: "primary", icon: "refresh-cw" }) : null,
         ].filter(Boolean));
         const others = all.filter((account) => !account.has_portfolio && !account.is_closed && account.currency === "EUR");
         const content = [];
@@ -314,14 +314,14 @@
             // Plus-value of the accounts whose cost is known; the others (no cost entered) are named in the tooltip.
             const known = open.filter((account) => account.plus_value !== null && account.plus_value !== undefined);
             const unknown = open.filter((account) => !known.includes(account) && account.instrument_count > 0);
-            const gainTile = known.length ? tile("Plus-value", known.reduce((sum, account) => sum + Number(account.plus_value), 0)) : null;
+            const gainTile = known.length ? tile(window.t("Plus-value"), known.reduce((sum, account) => sum + Number(account.plus_value), 0)) : null;
             if (gainTile && unknown.length) {
-                gainTile.title = "Sans " + unknown.map((account) => account.account_name).join(", ") + " : coût inconnu";
-                gainTile.querySelector(".tile-label").textContent = "Plus-value (partielle)";
+                gainTile.title = window.t("Sans {names} : coût inconnu", { names: unknown.map((account) => account.account_name).join(", ") });
+                gainTile.querySelector(".tile-label").textContent = window.t("Plus-value (partielle)");
             }
             content.push(h("div", { class: "card placements-tiles" },
-                tile("Valeur totale", total, true), tile("Titres", total - cash), tile("Espèces", cash), gainTile));
-            const switcher = h("div", { class: "view-switch", role: "group", "aria-label": "Vue de l'accueil" },
+                tile(window.t("Valeur totale"), total, true), tile(window.t("Titres"), total - cash), tile(window.t("Espèces"), cash), gainTile));
+            const switcher = h("div", { class: "view-switch", role: "group", "aria-label": window.t("Vue de l'accueil") },
                 ...HOME_VIEWS.map(([key, label]) => {
                     const choice = button(label, () => {
                         if (state.homeView === key) return;
@@ -339,23 +339,23 @@
             const rows = accounts.map((account) => {
                 const name = button(account.account_name + (account.is_closed ? " (clos)" : ""), () => openAccount(account.account_id),
                     { class: "account-name-link" });
-                const date = account.last_date ? window.ui.date(account.last_date) : "jamais";
+                const date = account.last_date ? window.ui.date(account.last_date) : window.t("jamais");
                 return h("tr", {},
                     h("td", {}, name),
                     h("td", { class: "num" }, String(account.instrument_count)),
                     amountCell(money(account.cash)),
                     amountCell(money(account.total)),
                     moneyCell(account.plus_value),
-                    rateCell(account.rt_total, "Coût inconnu ou rien d'investi"),
-                    rateCell(account.rt_annual, "Moins d'un an d'historique, ou coût inconnu"),
-                    h("td", {}, date, " ", isStale(account) ? h("span", { class: "pill warn" }, "À actualiser") : null));
+                    rateCell(account.rt_total, window.t("Coût inconnu ou rien d'investi")),
+                    rateCell(account.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu")),
+                    h("td", {}, date, " ", isStale(account) ? h("span", { class: "pill warn" }, window.t("À actualiser")) : null));
             });
             content.push(h("div", { class: "card flush" },
-                table([["Compte"], ["Titres", "num"], ["Espèces", "amount"], ["Valeur totale", "amount"], ["Plus-value", "amount"], ["RT tout", "num"], ["Rend. annuel", "num"], ["Dernière mise à jour"]], rows, "Comptes qui contiennent des titres")));
+                table([[window.t("Compte")], [window.t("Titres"), "num"], [window.t("Espèces"), "amount"], [window.t("Valeur totale"), "amount"], [window.t("Plus-value"), "amount"], [window.t("RT tout"), "num"], [window.t("Rend. annuel"), "num"], [window.t("Dernière mise à jour")]], rows, window.t("Comptes qui contiennent des titres"))));
         } else {
             content.push(h("div", { class: "card" }, h("p", { class: "empty" },
-                h("strong", {}, "Aucun compte suivi ici."),
-                "Choisissez un compte (PEA, PEE, PER, assurance vie, compte titres) pour y noter ses titres.")));
+                h("strong", {}, window.t("Aucun compte suivi ici.")),
+                window.t("Choisissez un compte (PEA, PEE, PER, assurance vie, compte titres) pour y noter ses titres."))));
         }
         return content.concat(followAccount(others, accounts));
     }
@@ -367,25 +367,25 @@
      */
     async function buildHomeReturns() {
         const overview = await window.api.getReturnsOverview();
-        const old = "Pas de cours assez proche du début de la période";
+        const old = window.t("Pas de cours assez proche du début de la période");
         const rows = overview.accounts.map((row) => h("tr", {},
             h("td", {}, button(row.account_name, () => openAccount(row.account_id), { class: "account-name-link" })),
             amountCell(money(row.totals.value)),
             ...PERIOD_LABELS.map(([key]) => rateCell(row.totals.periods[key], old)),
-            rateCell(row.totals.rt_total, "Coût inconnu ou rien d'investi"),
-            rateCell(row.totals.rt_annual, "Moins d'un an d'historique, ou coût inconnu")));
+            rateCell(row.totals.rt_total, window.t("Coût inconnu ou rien d'investi")),
+            rateCell(row.totals.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu"))));
         const totals = overview.totals;
-        const foot = h("tr", { class: "placements-total" }, h("td", {}, totals.partial ? "Total (partiel)" : "Total"),
+        const foot = h("tr", { class: "placements-total" }, h("td", {}, totals.partial ? window.t("Total (partiel)") : window.t("Total")),
             amountCell(money(totals.value)),
             ...PERIOD_LABELS.map(([key]) => rateCell(totals.periods[key], old)),
-            rateCell(totals.rt_total, "Coût inconnu"),
-            rateCell(totals.rt_annual, "Moins d'un an d'historique, ou coût inconnu"));
+            rateCell(totals.rt_total, window.t("Coût inconnu")),
+            rateCell(totals.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu")));
         return [
             h("div", { class: "card flush" }, overview.accounts.length
-                ? table([["Compte"], ["Valeur des titres", "amount"], ...PERIOD_LABELS.map(([, label]) => [label, "num"]), ["RT tout", "num"], ["Rend. annuel", "num"]],
-                    [...rows, foot], "Rendements des comptes")
-                : h("p", { class: "empty" }, "Aucun compte ouvert.")),
-            h("p", { class: "hint" }, "Périodes : évolution des titres détenus aujourd'hui, à leurs cours du début et de la fin. Le total porte sur tous les titres de tous les comptes, ce n'est pas une moyenne. Rendement annuel : taux de rendement interne, dès un an d'historique."),
+                ? table([[window.t("Compte")], [window.t("Valeur des titres"), "amount"], ...PERIOD_LABELS.map(([, label]) => [label, "num"]), [window.t("RT tout"), "num"], [window.t("Rend. annuel"), "num"]],
+                    [...rows, foot], window.t("Rendements des comptes"))
+                : h("p", { class: "empty" }, window.t("Aucun compte ouvert."))),
+            h("p", { class: "hint" }, window.t("Périodes : évolution des titres détenus aujourd'hui, à leurs cours du début et de la fin. Le total porte sur tous les titres de tous les comptes, ce n'est pas une moyenne. Rendement annuel : taux de rendement interne, dès un an d'historique.")),
         ];
     }
 
@@ -401,8 +401,8 @@
             const select = h("select", { id: "placements-add-account" },
                 ...others.map((account) => h("option", { value: String(account.id) }, account.name)));
             content.push(h("div", { class: "card placements-add" },
-                h("label", { for: "placements-add-account" }, "Suivre les titres d'un autre compte"), select,
-                button("Suivre", async (event) => {
+                h("label", { for: "placements-add-account" }, window.t("Suivre les titres d'un autre compte")), select,
+                button(window.t("Suivre"), async (event) => {
                     const account = others.find((item) => String(item.id) === select.value);
                     const { id, ...body } = account;
                     await window.ui.busy(event.currentTarget, async () => {
@@ -415,7 +415,7 @@
                     });
                 }, { icon: "plus" })));
         } else if (accounts.length === 0) {
-            content.push(h("p", { class: "hint" }, "Créez d'abord le compte dans l'onglet Comptes."));
+            content.push(h("p", { class: "hint" }, window.t("Créez d'abord le compte dans l'onglet Comptes.")));
         }
         return content;
     }
@@ -429,36 +429,38 @@
      */
     async function buildSecurities() {
         const rows = await window.api.listInstrumentsOverview();
-        setHeading("Titres", [button("Retour", goHome, { icon: "chevron-left" })]);
+        setHeading(window.t("Titres"), [button(window.t("Retour"), goHome, { icon: "chevron-left" })]);
         const lines = rows.map((row) => {
             const used = [
-                row.operation_count ? `${row.operation_count} mouvement(s)` : null,
-                row.income_count ? `${row.income_count} revenu(s)` : null,
+                row.operation_count ? window.tn(row.operation_count, "{count} mouvement", "{count} mouvements") : null,
+                row.income_count ? window.tn(row.income_count, "{count} revenu", "{count} revenus") : null,
             ].filter(Boolean).join(", ");
-            const remove = iconButton("trash-2", `Supprimer ${row.instrument.name}`, () => removeRow(
-                `Supprimer ${row.instrument.name}${row.price_count ? ` et ses ${row.price_count} cours` : ""} ?`,
+            const remove = iconButton("trash-2", window.t("Supprimer {name}", { name: row.instrument.name }), () => removeRow(
+                row.price_count
+                    ? window.t("Supprimer {name} et ses {count} cours ?", { name: row.instrument.name, count: row.price_count })
+                    : window.t("Supprimer {name} ?", { name: row.instrument.name }),
                 async () => {
                     await window.api.deleteInstrument(row.instrument.id);
                     await render();
                 }), "danger");
             if (!row.deletable) {
                 remove.disabled = true;
-                remove.title = "Encore utilisé : supprimez d'abord ses mouvements et ses revenus";
+                remove.title = window.t("Encore utilisé : supprimez d'abord ses mouvements et ses revenus");
             }
             return h("tr", {},
                 h("td", {}, instrumentButton(row.instrument)),
                 h("td", {}, row.instrument.symbol ?? ""),
                 h("td", {}, row.instrument.isin ?? ""),
                 h("td", {}, KIND_LABELS[row.instrument.kind] ?? row.instrument.kind),
-                h("td", { class: "placements-muted" }, row.accounts.join(", ") || "aucun"),
-                h("td", { class: "placements-muted" }, used || "inutilisé"),
+                h("td", { class: "placements-muted" }, row.accounts.join(", ") || window.t("aucun")),
+                h("td", { class: "placements-muted" }, used || window.t("inutilisé")),
                 h("td", { class: "actions" }, h("span", { class: "row-actions" }, remove)));
         });
         return [
-            h("p", { class: "hint" }, "Tous les titres enregistrés. Le nom ouvre la fiche (nature, ISIN, place de cotation, cours). Un titre sans mouvement ni revenu peut être supprimé."),
+            h("p", { class: "hint" }, window.t("Tous les titres enregistrés. Le nom ouvre la fiche (nature, ISIN, place de cotation, cours). Un titre sans mouvement ni revenu peut être supprimé.")),
             h("div", { class: "card flush" }, rows.length
-                ? table([["Titre"], ["Symbole"], ["Code ISIN"], ["Nature"], ["Comptes"], ["Utilisation"], [""]], lines, "Tous les titres")
-                : h("p", { class: "empty" }, "Aucun titre enregistré.")),
+                ? table([[window.t("Titre")], [window.t("Symbole")], [window.t("Code ISIN")], [window.t("Nature")], [window.t("Comptes")], [window.t("Utilisation")], [""]], lines, window.t("Tous les titres"))
+                : h("p", { class: "empty" }, window.t("Aucun titre enregistré."))),
         ];
     }
 
@@ -471,18 +473,18 @@
         const rows = quotes.map((quote) => {
             const input = h("input", {
                 type: "text", inputMode: "decimal", class: "placements-number",
-                "aria-label": `Nouveau cours de ${quote.instrument.name}`, placeholder: priceText(quote.price),
+                "aria-label": window.t("Nouveau cours de {name}", { name: quote.instrument.name }), placeholder: priceText(quote.price),
                 oninput: () => { input.dataset.changed = String(input.value.trim() !== ""); input.setAttribute("aria-invalid", "false"); },
             });
             inputs.set(quote.instrument.id, { input, quote });
             return h("tr", {},
                 h("td", {}, instrumentButton(quote.instrument)),
-                h("td", { class: "num" }, quote.price === null ? "aucun" : priceText(quote.price)),
+                h("td", { class: "num" }, quote.price === null ? window.t("aucun") : priceText(quote.price)),
                 h("td", {}, quote.price_date ? window.ui.date(quote.price_date) : ""),
                 h("td", { class: "num" }, input),
                 h("td", { class: "placements-muted" }, quote.accounts.join(", ")));
         });
-        const save = button("Enregistrer les cours", (event) => window.ui.busy(event.currentTarget, async () => {
+        const save = button(window.t("Enregistrer les cours"), (event) => window.ui.busy(event.currentTarget, async () => {
             const prices = {};
             const unusual = [];
             for (const [id, { input, quote }] of inputs) {
@@ -491,45 +493,45 @@
                 input.setAttribute("aria-invalid", String(price === null));
                 if (price === null) {
                     input.focus();
-                    window.showToast(`Cours illisible pour ${quote.instrument.name}`, true);
+                    window.showToast(window.t("Cours illisible pour {name}", { name: quote.instrument.name }), true);
                     return;
                 }
                 prices[id] = price;
-                noteUnusual(unusual, quote.instrument.name, "cours", quote.price, price);
+                noteUnusual(unusual, quote.instrument.name, window.t("cours"), quote.price, price);
             }
             if (Object.keys(prices).length === 0) {
-                window.showToast("Aucun cours saisi");
+                window.showToast(window.t("Aucun cours saisi"));
                 return;
             }
             if (!date.value || !(await confirmUnusual(unusual))) return;
             await locked(async () => {
                 await window.api.setPortfolioPrices(date.value, prices);
-                window.showToast(`${Object.keys(prices).length} cours enregistré(s)`);
+                window.showToast(window.t("{count} cours enregistré(s)", { count: Object.keys(prices).length }));
                 await render();
             });
         }), { class: "primary" });
-        const online = button("Cours en ligne", () => { state.online = true; render(); }, { icon: "download" });
-        online.title = "Lire les cours sur internet (seuls les symboles partent)";
-        setHeading("Actualiser les cours", [button("Retour", goHome, { icon: "chevron-left" }), online, save]);
+        const online = button(window.t("Cours en ligne"), () => { state.online = true; render(); }, { icon: "download" });
+        online.title = window.t("Lire les cours sur internet (seuls les symboles partent)");
+        setHeading(window.t("Actualiser les cours"), [button(window.t("Retour"), goHome, { icon: "chevron-left" }), online, save]);
         return [
             h("div", { class: "card toolbar placements-toolbar" },
-                h("label", { for: "placements-prices-date" }, "Cours du"), date,
-                h("span", { class: "hint" }, "Remplissez seulement ce qui a changé. Un cours vaut pour tous les comptes qui ont le titre.")),
+                h("label", { for: "placements-prices-date" }, window.t("Cours du")), date,
+                h("span", { class: "hint" }, window.t("Remplissez seulement ce qui a changé. Un cours vaut pour tous les comptes qui ont le titre."))),
             h("div", { class: "card flush" }, quotes.length
-                ? table([["Titre"], ["Dernier cours", "num"], ["Date"], ["Nouveau cours", "num"], ["Comptes"]], rows, "Cours des titres détenus")
-                : h("p", { class: "empty" }, "Aucun titre détenu.")),
+                ? table([[window.t("Titre")], [window.t("Dernier cours"), "num"], [window.t("Date")], [window.t("Nouveau cours"), "num"], [window.t("Comptes")]], rows, window.t("Cours des titres détenus"))
+                : h("p", { class: "empty" }, window.t("Aucun titre détenu."))),
         ];
     }
 
     // ---- Online prices: read, checked, then kept by the user ----
 
-    const ONLINE_PILLS = { ok: ["ok", "À jour"], check: ["warn", "À vérifier"], same: ["", "Déjà enregistré"], error: ["err", "Refusé"] };
+    const ONLINE_PILLS = { ok: ["ok", window.t("À jour")], check: ["warn", window.t("À vérifier")], same: ["", window.t("Déjà enregistré")], error: ["err", window.t("Refusé")] };
 
     /** Change in percent, signed, the French way: "5.00" gives "+5,00 %". */
     function changeText(value) {
         if (value === null || value === undefined) return "";
         const number = Number(value);
-        return `${number > 0 ? "+" : ""}${number.toFixed(2).replace(".", ",")} %`;
+        return `${number > 0 ? "+" : ""}${number.toFixed(2).replace(".", window.i18n.decimalMark)} %`;
     }
 
     /**
@@ -550,9 +552,9 @@
      * portfolio is computed once; only when the reading fails are they asked separately.
      */
     async function buildOnline() {
-        const back = button("Retour", () => { state.online = false; render(); }, { icon: "chevron-left" });
-        const reload = button("Relire", () => render(), { icon: "refresh-cw" });
-        let read = await window.activity.track(window.api.fetchOnlineQuotes(), "Lecture des cours en ligne...").catch((error) => error);
+        const back = button(window.t("Retour"), () => { state.online = false; render(); }, { icon: "chevron-left" });
+        const reload = button(window.t("Relire"), () => render(), { icon: "refresh-cw" });
+        let read = await window.activity.track(window.api.fetchOnlineQuotes(), window.t("Lecture des cours en ligne...")).catch((error) => error);
         let withoutPlace;
         if (read instanceof Error) {
             withoutPlace = (await window.api.listHeldQuotes()).filter((quote) => !quote.instrument.symbol);
@@ -563,13 +565,13 @@
         const content = [];
         const ticks = [];
         if (read instanceof Error) {
-            setHeading("Cours en ligne", [back, reload]);
+            setHeading(window.t("Cours en ligne"), [back, reload]);
             content.push(h("div", { class: "card" }, h("div", { class: "notice err", role: "alert" }, read.message)));
         } else {
             const rows = read.map((quote) => {
                 const usable = quote.status === "ok" || quote.status === "check";
                 const tick = h("input", { type: "checkbox", checked: quote.status === "ok", disabled: !usable,
-                    "aria-label": `Garder le cours de ${quote.instrument.name}` });
+                    "aria-label": window.t("Garder le cours de {name}", { name: quote.instrument.name }) });
                 if (usable) ticks.push({ tick, quote });
                 const [pillClass, pillText] = ONLINE_PILLS[quote.status];
                 return h("tr", { class: usable ? "" : "placements-muted" },
@@ -581,33 +583,32 @@
                     changeCell(quote.change_pct),
                     h("td", {}, h("span", { class: `pill ${pillClass}`.trim() }, pillText), quote.reason ? ` ${quote.reason}` : ""));
             });
-            const save = button("Enregistrer les cours cochés", (event) => window.ui.busy(event.currentTarget, async () => {
+            const save = button(window.t("Enregistrer les cours cochés"), (event) => window.ui.busy(event.currentTarget, async () => {
                 const kept = ticks.filter(({ tick }) => tick.checked)
                     .map(({ quote }) => ({ instrument_id: quote.instrument.id, date: quote.date, price: String(quote.price) }));
                 if (kept.length === 0) {
-                    window.showToast("Aucun cours coché");
+                    window.showToast(window.t("Aucun cours coché"));
                     return;
                 }
                 await locked(async () => {
                     await window.api.setDatedPrices(kept, "yahoo");
-                    window.showToast(`${kept.length} cours enregistré(s)`);
+                    window.showToast(window.t("{count} cours enregistré(s)", { count: kept.length }));
                     state.online = false;
                     await render();
                 });
             }), { class: "primary" });
-            setHeading("Cours en ligne", [back, reload, save]);
+            setHeading(window.t("Cours en ligne"), [back, reload, save]);
             content.push(h("div", { class: "card flush" }, read.length
-                ? table([[""], ["Titre"], ["Place"], ["Cours", "num"], ["Date"], ["Variation", "num"], ["Remarque"]], rows, "Cours lus en ligne")
-                : h("p", { class: "empty" }, "Aucun titre n'a encore de place de cotation.")));
+                ? table([[""], [window.t("Titre")], [window.t("Place")], [window.t("Cours"), "num"], [window.t("Date")], [window.t("Variation"), "num"], [window.t("Remarque")]], rows, window.t("Cours lus en ligne"))
+                : h("p", { class: "empty" }, window.t("Aucun titre n'a encore de place de cotation."))));
         }
         if (withoutPlace.length > 0) {
             content.push(h("div", { class: "card" },
-                h("p", {}, "Sans place de cotation (ouvrez la fiche du titre pour la choisir, ou gardez la saisie à la main) : "),
+                h("p", {}, window.t("Sans place de cotation (ouvrez la fiche du titre pour la choisir, ou gardez la saisie à la main) :")),
                 h("p", { class: "placements-without-place" }, ...withoutPlace.map((quote) => instrumentButton(quote.instrument)))));
         }
         content.push(h("p", { class: "hint" },
-            "Cours lus sur Yahoo Finance, service non officiel et sans garantie. Seuls les symboles partent sur internet. "
-            + "Un cours à vérifier (ancien, ou très différent du dernier) reste décoché ; un cours dans une autre devise est converti en euros au dernier taux connu, approximatif."));
+            window.t("Cours lus sur Yahoo Finance, service non officiel et sans garantie. Seuls les symboles partent sur internet. Un cours à vérifier (ancien, ou très différent du dernier) reste décoché ; un cours dans une autre devise est converti en euros au dernier taux connu, approximatif.")));
         return content;
     }
 
@@ -617,16 +618,18 @@
         const change = Number(after) / Number(before) - 1;
         if (Math.abs(change) > UNUSUAL_CHANGE) {
             const sign = change > 0 ? "+" : "";
-            list.push(`${name}, ${what} : ${frenchText(before)} devient ${frenchText(after)} (${sign}${Math.round(change * 100)} %)`);
+            list.push(window.t("{name}, {what} : {before} devient {after} ({percent} %)", {
+                name, what, before: frenchText(before), after: frenchText(after), percent: `${sign}${Math.round(change * 100)}`,
+            }));
         }
     }
 
     async function confirmUnusual(list) {
         if (list.length === 0) return true;
         return window.ui.confirm({
-            title: "Variation inhabituelle",
-            message: `${list.slice(0, 8).join("\n")}${list.length > 8 ? `\net ${list.length - 8} autre(s)` : ""}`,
-            confirmLabel: "C'est juste, enregistrer",
+            title: window.t("Variation inhabituelle"),
+            message: [...list.slice(0, 8), ...(list.length > 8 ? [window.t("et {more} autre(s)", { more: list.length - 8 })] : [])].join("\n"),
+            confirmLabel: window.t("C'est juste, enregistrer"),
         });
     }
 
@@ -638,17 +641,17 @@
     async function stopFollowing(accountId, name) {
         if (!(await leaveEdits())) return;
         const ok = await window.ui.confirm({
-            title: "Ne plus suivre ce compte",
-            message: `${name} quittera l'onglet Placements. Possible seulement s'il n'a aucun mouvement de titres (achat, vente, relevé). Le compte et ses opérations restent dans l'onglet Comptes.`,
-            confirmLabel: "Ne plus suivre",
+            title: window.t("Ne plus suivre ce compte"),
+            message: window.t("{name} quittera l'onglet Placements. Possible seulement s'il n'a aucun mouvement de titres (achat, vente, relevé). Le compte et ses opérations restent dans l'onglet Comptes.", { name }),
+            confirmLabel: window.t("Ne plus suivre"),
         });
         if (!ok) return;
         try {
             const account = (await window.api.listAccounts()).find((item) => item.id === accountId);
-            if (!account) throw new Error("Compte introuvable");
+            if (!account) throw new Error(window.t("Compte introuvable"));
             const { id, ...body } = account;
             await window.api.updateAccount(id, { ...body, has_portfolio: false });
-            window.showToast(`${name} n'est plus suivi dans Placements`);
+            window.showToast(window.t("{name} n'est plus suivi dans Placements", { name }));
             goHome();
         } catch (error) {
             showError(error);
@@ -666,20 +669,20 @@
         state.instruments = instruments;
         const account = accounts.find((item) => item.account_id === accountId);
         if (!account) {
-            const error = new Error("Ce compte ne suit plus de titres.");
+            const error = new Error(window.t("Ce compte ne suit plus de titres."));
             error.status = 404;
             throw error;
         }
         setHeading(portfolio.account_name + (account.is_closed ? " (clos)" : ""), [
-            button("Tous les comptes", goHome, { icon: "chevron-left" }),
+            button(window.t("Tous les comptes"), goHome, { icon: "chevron-left" }),
             ...(account.is_closed ? [] : [
-                button("Achat", () => openTrade("buy")),
-                button("Vente", () => openTrade("sell")),
-                button("Revenu", () => openIncome()),
+                button(window.t("Achat"), () => openTrade("buy")),
+                button(window.t("Vente"), () => openTrade("sell")),
+                button(window.t("Revenu"), () => openIncome()),
             ]),
-            button("Ne plus suivre", () => stopFollowing(accountId, portfolio.account_name), { icon: "eye-off" }),
+            button(window.t("Ne plus suivre"), () => stopFollowing(accountId, portfolio.account_name), { icon: "eye-off" }),
         ]);
-        const switcher = h("div", { class: "view-switch", role: "group", "aria-label": "Vue" },
+        const switcher = h("div", { class: "view-switch", role: "group", "aria-label": window.t("Vue") },
             ...VIEWS.map(([key, label]) => button(label, async () => {
                 if (state.view === key || !(await leaveEdits())) return;
                 state.view = key;
@@ -724,7 +727,7 @@
     /** Toolbar of the read-only views: the date, the "Grouper par type" option and a hint. */
     function viewToolbar(hint) {
         return h("div", { class: "card toolbar placements-toolbar" },
-            h("label", { for: "placements-date" }, "À la date du"), dateInput(), groupByKindToggle(), h("span", { class: "hint" }, hint));
+            h("label", { for: "placements-date" }, window.t("À la date du")), dateInput(), groupByKindToggle(), h("span", { class: "hint" }, hint));
     }
 
     /**
@@ -749,8 +752,8 @@
                 await render();
             },
         });
-        return h("label", { class: "check placements-group-toggle", title: "Une ligne par type de titre (action, ETF, fonds...) avec son sous-total" },
-            input, "Grouper par type");
+        return h("label", { class: "check placements-group-toggle", title: window.t("Une ligne par type de titre (action, ETF, fonds...) avec son sous-total") },
+            input, window.t("Grouper par type"));
     }
 
     /**
@@ -778,7 +781,7 @@
     /** First cell of a heading row of a kind: its name and how many securities it holds. */
     function groupLabelCell(label, count, partial, colSpan = 1) {
         return h("td", { colSpan }, `${label}${partial ? " (partiel)" : ""} `,
-            h("span", { class: "placements-group-count" }, count > 1 ? `${count} titres` : "1 titre"));
+            h("span", { class: "placements-group-count" }, count > 1 ? `${count} titres` : window.t("1 titre")));
     }
 
     /** Subtotals of a kind from the server (GET /portfolio), null when it has none (security not held yet). */
@@ -799,8 +802,8 @@
             moneyCell(line.income),
             moneyCell(line.gain),
             moneyCell(line.plus_value),
-            rateCell(line.rt_total, "Coût inconnu"),
-            rateCell(line.rt_annual, "Moins d'un an d'historique, ou coût inconnu")),
+            rateCell(line.rt_total, window.t("Coût inconnu")),
+            rateCell(line.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu"))),
         (kind, label, lines) => {
             const group = groupTotals(portfolio, kind);
             // No known cost in the kind: an invested amount and a gain of 0 would be made up.
@@ -808,60 +811,60 @@
             return h("tr", { class: "placements-group" }, groupLabelCell(label, lines.length, group?.partial, 3),
                 moneyCell(unknown ? null : group?.invested), moneyCell(group?.value, ""), moneyCell(group?.income, ""),
                 moneyCell(unknown ? null : group?.gain),
-                moneyCell(group?.plus_value), rateCell(group?.rt_total, "Coût inconnu"),
-                rateCell(group?.rt_annual, "Moins d'un an d'historique, ou coût inconnu"));
+                moneyCell(group?.plus_value), rateCell(group?.rt_total, window.t("Coût inconnu")),
+                rateCell(group?.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu")));
         });
         const partial = totals.partial ? " (partiel)" : "";
         const sold = totals.sold_plus_value === null || totals.sold_plus_value === undefined ? null
-            : h("tr", {}, h("td", { colSpan: 5, title: "Titres vendus en entier : leur revenu et leur résultat restent dans le total" }, "Titres vendus"),
+            : h("tr", {}, h("td", { colSpan: 5, title: window.t("Titres vendus en entier : leur revenu et leur résultat restent dans le total") }, window.t("Titres vendus")),
                 moneyCell(totals.sold_income), moneyCell(totals.sold_gain), moneyCell(totals.sold_plus_value), h("td", { colSpan: 2 }));
         const foot = [
             ...(sold ? [sold] : []),
-            h("tr", {}, h("td", { colSpan: 4 }, "Espèces"), amountCell(money(portfolio.cash)), h("td", { colSpan: 5 })),
-            h("tr", { class: "placements-total" }, h("td", { colSpan: 3 }, `Total${partial}`),
+            h("tr", {}, h("td", { colSpan: 4 }, window.t("Espèces")), amountCell(money(portfolio.cash)), h("td", { colSpan: 5 })),
+            h("tr", { class: "placements-total" }, h("td", { colSpan: 3 }, window.t("Total{partial}", { partial })),
                 moneyCell(totals.invested), amountCell(money(portfolio.total)), moneyCell(totals.income), moneyCell(totals.gain),
-                moneyCell(totals.plus_value), rateCell(totals.rt_total, "Coût inconnu"),
-                rateCell(totals.rt_annual, "Moins d'un an d'historique, ou coût inconnu")),
+                moneyCell(totals.plus_value), rateCell(totals.rt_total, window.t("Coût inconnu")),
+                rateCell(totals.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu"))),
         ];
         return [
-            viewToolbar("Plus-value = gain sur cours + revenus. RT tout = (valeur + ventes + revenus - achats) / achats."),
+            viewToolbar(window.t("Plus-value = gain sur cours + revenus. RT tout = (valeur + ventes + revenus - achats) / achats.")),
             h("div", { class: "card flush" }, portfolio.lines.length
-                ? table([["Titre"], ["Dernier cours", "num"], ["Quantité", "num"], ["Montant investi", "amount"], ["Valeur", "amount"],
-                    ["Revenu", "amount"], ["Gain sur cours", "amount"], ["Plus-value", "amount"], ["RT tout", "num"], ["Rend. annuel", "num"]],
-                [...rows, ...foot], "Évaluation des titres")
-                : h("p", { class: "empty" }, "Aucun titre à cette date.")),
+                ? table([[window.t("Titre")], [window.t("Dernier cours"), "num"], [window.t("Quantité"), "num"], [window.t("Montant investi"), "amount"], [window.t("Valeur"), "amount"],
+                    [window.t("Revenu"), "amount"], [window.t("Gain sur cours"), "amount"], [window.t("Plus-value"), "amount"], [window.t("RT tout"), "num"], [window.t("Rend. annuel"), "num"]],
+                [...rows, ...foot], window.t("Évaluation des titres"))
+                : h("p", { class: "empty" }, window.t("Aucun titre à cette date."))),
         ];
     }
 
     /** Rendements view: change of each price over the usual periods, then the returns since the start. */
     function buildReturns(portfolio) {
         const totals = portfolio.totals;
-        const old = "Pas de cours assez proche du début de la période";
+        const old = window.t("Pas de cours assez proche du début de la période");
         const rows = groupedRows(portfolio.lines, (line) => h("tr", {},
             h("td", {}, instrumentButton(line.instrument)),
             amountCell(money(line.value)),
-            ...PERIOD_LABELS.map(([key]) => rateCell(line.periods[key], line.instrument.kind === "fonds_euros" ? "Fonds en euros : cours fixe" : old)),
-            rateCell(line.rt_total, "Coût inconnu"),
-            rateCell(line.rt_annual, "Moins d'un an d'historique, ou coût inconnu")),
+            ...PERIOD_LABELS.map(([key]) => rateCell(line.periods[key], line.instrument.kind === "fonds_euros" ? window.t("Fonds en euros : cours fixe") : old)),
+            rateCell(line.rt_total, window.t("Coût inconnu")),
+            rateCell(line.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu"))),
         (kind, label, lines) => {
             const group = groupTotals(portfolio, kind);
             return h("tr", { class: "placements-group" }, groupLabelCell(label, lines.length, group?.partial),
                 moneyCell(group?.value, ""),
-                ...PERIOD_LABELS.map(([key]) => rateCell(group?.periods?.[key], kind === "fonds_euros" ? "Fonds en euros : cours fixe" : old)),
-                rateCell(group?.rt_total, "Coût inconnu"),
-                rateCell(group?.rt_annual, "Moins d'un an d'historique, ou coût inconnu"));
+                ...PERIOD_LABELS.map(([key]) => rateCell(group?.periods?.[key], kind === "fonds_euros" ? window.t("Fonds en euros : cours fixe") : old)),
+                rateCell(group?.rt_total, window.t("Coût inconnu")),
+                rateCell(group?.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu")));
         });
-        const foot = h("tr", { class: "placements-total" }, h("td", {}, totals.partial ? "Total (partiel)" : "Total"),
+        const foot = h("tr", { class: "placements-total" }, h("td", {}, totals.partial ? window.t("Total (partiel)") : window.t("Total")),
             amountCell(money(totals.value)),
             ...PERIOD_LABELS.map(([key]) => rateCell(totals.periods[key], old)),
-            rateCell(totals.rt_total, "Coût inconnu"),
-            rateCell(totals.rt_annual, "Moins d'un an d'historique, ou coût inconnu"));
+            rateCell(totals.rt_total, window.t("Coût inconnu")),
+            rateCell(totals.rt_annual, window.t("Moins d'un an d'historique, ou coût inconnu")));
         return [
-            viewToolbar("Périodes : évolution du cours ; pour le total, des titres détenus à cette date. Rendement annuel : taux de rendement interne, dès un an d'historique."),
+            viewToolbar(window.t("Périodes : évolution du cours ; pour le total, des titres détenus à cette date. Rendement annuel : taux de rendement interne, dès un an d'historique.")),
             h("div", { class: "card flush" }, portfolio.lines.length
-                ? table([["Titre"], ["Valeur", "amount"], ...PERIOD_LABELS.map(([, label]) => [label, "num"]), ["RT tout", "num"], ["Rend. annuel", "num"]],
-                    [...rows, foot], "Rendements des titres")
-                : h("p", { class: "empty" }, "Aucun titre à cette date.")),
+                ? table([[window.t("Titre")], [window.t("Valeur"), "amount"], ...PERIOD_LABELS.map(([, label]) => [label, "num"]), [window.t("RT tout"), "num"], [window.t("Rend. annuel"), "num"]],
+                    [...rows, foot], window.t("Rendements des titres"))
+                : h("p", { class: "empty" }, window.t("Aucun titre à cette date."))),
         ];
     }
 
@@ -905,24 +908,24 @@
 
         const gainText = gainSum(portfolio.lines.map((line) => line.gain));
         const foot = [
-            h("tr", {}, h("td", { colSpan: 4 }, "Espèces"), amountCell(money(portfolio.cash)), h("td"), h("td")),
-            h("tr", { class: "placements-total" }, h("td", { colSpan: 4 }, "Total"), total, h("td"), amountCell(gainText)),
+            h("tr", {}, h("td", { colSpan: 4 }, window.t("Espèces")), amountCell(money(portfolio.cash)), h("td"), h("td")),
+            h("tr", { class: "placements-total" }, h("td", { colSpan: 4 }, window.t("Total")), total, h("td"), amountCell(gainText)),
         ];
-        const save = button("Enregistrer le relevé", (event) => window.ui.busy(event.currentTarget, () => saveStatement(editors)), { class: "primary" });
+        const save = button(window.t("Enregistrer le relevé"), (event) => window.ui.busy(event.currentTarget, () => saveStatement(editors)), { class: "primary" });
         return [
             h("div", { class: "card toolbar placements-toolbar" },
-                h("label", { for: "placements-date" }, "Relevé du"), date,
-                closed ? h("span", { class: "hint" }, "Compte clos : le relevé ne se modifie plus. L'historique reste corrigeable.") : null,
-                closed ? null : button("Ajouter un titre", openAddInstrument, { icon: "plus", class: "small" }),
+                h("label", { for: "placements-date" }, window.t("Relevé du")), date,
+                closed ? h("span", { class: "hint" }, window.t("Compte clos : le relevé ne se modifie plus. L'historique reste corrigeable.")) : null,
+                closed ? null : button(window.t("Ajouter un titre"), openAddInstrument, { icon: "plus", class: "small" }),
                 groupByKindToggle()),
             h("div", { class: "card flush" },
                 lines.length
-                    ? table([["Titre"], ["Nombre", "amount"], ["Cours", "num"], ["Date du cours"], ["Valeur", "amount"], ["Coût total", "amount"], ["Gain", "amount"]],
-                        [...rows, ...foot], "Titres du compte")
-                    : h("div", {}, h("p", { class: "empty" }, h("strong", {}, "Aucun titre à cette date."), "Ajoutez un titre, ou saisissez un achat."),
-                        h("p", { class: "placements-cash-only" }, "Espèces : ", h("span", { class: "amount-inline" }, money(portfolio.cash)))),
+                    ? table([[window.t("Titre")], [window.t("Nombre"), "amount"], [window.t("Cours"), "num"], [window.t("Date du cours")], [window.t("Valeur"), "amount"], [window.t("Coût total"), "amount"], [window.t("Gain"), "amount"]],
+                        [...rows, ...foot], window.t("Titres du compte"))
+                    : h("div", {}, h("p", { class: "empty" }, h("strong", {}, window.t("Aucun titre à cette date.")), window.t("Ajoutez un titre, ou saisissez un achat.")),
+                        h("p", { class: "placements-cash-only" }, `${window.t("Espèces :")} `, h("span", { class: "amount-inline" }, money(portfolio.cash)))),
                 lines.length && !closed ? h("div", { class: "card-foot" }, save,
-                    h("span", { class: "hint" }, "Reprenez les nombres et les cours du relevé papier : seul ce qui change est enregistré.")) : null),
+                    h("span", { class: "hint" }, window.t("Reprenez les nombres et les cours du relevé papier : seul ce qui change est enregistré."))) : null),
         ];
     }
 
@@ -947,8 +950,8 @@
         const make = (field, label, text) => {
             const input = h("input", {
                 type: "text", inputMode: "decimal", class: "placements-number", value: text, disabled: closed,
-                "aria-label": `${label} de ${line.instrument.name}`,
-                placeholder: field === "cost" ? "inconnu" : field === "price" ? "aucun" : "",
+                "aria-label": window.t("{label} de {name}", { label, name: line.instrument.name }),
+                placeholder: field === "cost" ? window.t("inconnu") : field === "price" ? window.t("aucun") : "",
                 oninput: () => {
                     input.dataset.changed = String(isChanged(field));
                     input.setAttribute("aria-invalid", "false");
@@ -976,11 +979,11 @@
         const gain = line.gain;
         const row = h("tr", {},
             h("td", {}, instrumentButton(line.instrument)),
-            h("td", { class: "amount" }, make("quantity", "Nombre", frenchText(line.quantity))),
-            h("td", { class: "num" }, fixed ? "1,00" : make("price", "Cours", priceText(line.price))),
-            h("td", {}, fixed ? "" : line.price_date ? window.ui.date(line.price_date) : h("span", { class: "pill warn" }, "Sans cours")),
+            h("td", { class: "amount" }, make("quantity", window.t("Nombre"), frenchText(line.quantity))),
+            h("td", { class: "num" }, fixed ? "1,00" : make("price", window.t("Cours"), priceText(line.price))),
+            h("td", {}, fixed ? "" : line.price_date ? window.ui.date(line.price_date) : h("span", { class: "pill warn" }, window.t("Sans cours"))),
             valueCell,
-            h("td", { class: "amount" }, make("cost", "Coût total", line.cost === null ? "" : priceText(line.cost))),
+            h("td", { class: "amount" }, make("cost", window.t("Coût total"), line.cost === null ? "" : priceText(line.cost))),
             amountCell(gain === null ? "" : money(gain), Number(gain) < 0 ? "negative" : ""));
 
         /** Changed fields as text, {} when nothing changed, null (with the input marked) when one is unreadable. */
@@ -993,7 +996,7 @@
                 if (text === null || tooPrecise) {
                     input.setAttribute("aria-invalid", "true");
                     input.focus();
-                    window.showToast(`${line.instrument.name} : ${tooPrecise ? "coût au centime près" : "nombre illisible ou manquant"}`, true);
+                    window.showToast(`${line.instrument.name} : ${tooPrecise ? window.t("coût au centime près") : window.t("nombre illisible ou manquant")}`, true);
                     return null;
                 }
                 result[field] = text;
@@ -1019,22 +1022,22 @@
             if (values === null) return;
             if (Object.keys(values).length === 0) continue;
             if (line.quantity === null && values.quantity === undefined) {
-                window.showToast(`${line.instrument.name} : indiquez le nombre`, true);
+                window.showToast(window.t("{name} : indiquez le nombre", { name: line.instrument.name }), true);
                 return;
             }
             lines.push({ instrument_id: line.instrument.id, ...values });
-            if (values.quantity !== undefined) noteUnusual(unusual, line.instrument.name, "nombre", line.quantity, values.quantity);
-            if (values.price !== undefined) noteUnusual(unusual, line.instrument.name, "cours", line.price, values.price);
+            if (values.quantity !== undefined) noteUnusual(unusual, line.instrument.name, window.t("nombre"), line.quantity, values.quantity);
+            if (values.price !== undefined) noteUnusual(unusual, line.instrument.name, window.t("cours"), line.price, values.price);
         }
         if (lines.length === 0) {
-            window.showToast("Rien n'a changé");
+            window.showToast(window.t("Rien n'a changé"));
             return;
         }
         if (!(await confirmUnusual(unusual))) return;
         await locked(async () => {
             await window.api.saveStatement(state.accountId, state.date, lines);
             state.extra = [];
-            window.showToast("Relevé enregistré");
+            window.showToast(window.t("Relevé enregistré"));
             await render();
         });
     }
@@ -1046,9 +1049,9 @@
             const instrument = names.get(item.instrument_id);
             const actions = h("span", { class: "row-actions" });
             if (instrument) {
-                actions.append(iconButton("pencil", `Modifier ${item.payee}`, () => openIncome(item)));
-                actions.append(iconButton("trash-2", `Supprimer ${item.payee}`, () => removeRow(
-                    `Supprimer ce revenu de ${money(item.amount)} ?`, () => window.api.deleteTransaction(item.id)), "danger"));
+                actions.append(iconButton("pencil", window.t("Modifier {payee}", { payee: item.payee }), () => openIncome(item)));
+                actions.append(iconButton("trash-2", window.t("Supprimer {payee}", { payee: item.payee }), () => removeRow(
+                    window.t("Supprimer ce revenu de {amount} ?", { amount: money(item.amount) }), () => window.api.deleteTransaction(item.id)), "danger"));
             }
             return h("tr", {},
                 h("td", {}, window.ui.date(item.date)), h("td", {}, item.payee),
@@ -1058,13 +1061,13 @@
         });
         return [
             h("div", { class: "card toolbar placements-toolbar" },
-                h("span", {}, `Espèces au ${window.ui.date(state.date)} : `, h("strong", { class: "tile-value" }, money(portfolio.cash))),
-                button("Ouvrir dans Transactions", () => window.selectTransactionsAccount(state.accountId), { class: "small", icon: "arrow-right" })),
+                h("span", {}, `${window.t("Espèces au {date} :", { date: window.ui.date(state.date) })} `, h("strong", { class: "tile-value" }, money(portfolio.cash))),
+                button(window.t("Ouvrir dans Transactions"), () => window.selectTransactionsAccount(state.accountId), { class: "small", icon: "arrow-right" })),
             h("div", { class: "card flush" }, items.length
-                ? table([["Date"], ["Libellé"], ["Titre"], ["Montant", "amount"], ["Espèces", "amount"], [""]], rows, "Opérations du compte")
-                : h("p", { class: "empty" }, "Aucune opération."),
-            total > items.length ? h("p", { class: "hint card-pad" }, `Les ${items.length} plus récentes sur ${total}.`) : null),
-            h("p", { class: "hint" }, "Les achats et les ventes changent les espèces sans y créer d'opération : ils sont dans Historique. La colonne Espèces les compte à leur date."),
+                ? table([[window.t("Date")], [window.t("Libellé")], [window.t("Titre")], [window.t("Montant"), "amount"], [window.t("Espèces"), "amount"], [""]], rows, window.t("Opérations du compte"))
+                : h("p", { class: "empty" }, window.t("Aucune opération.")),
+            total > items.length ? h("p", { class: "hint card-pad" }, window.t("Les {count} plus récentes sur {total}.", { count: items.length, total })) : null),
+            h("p", { class: "hint" }, window.t("Les achats et les ventes changent les espèces sans y créer d'opération : ils sont dans Historique. La colonne Espèces les compte à leur date.")),
         ];
     }
 
@@ -1083,28 +1086,28 @@
                 amountCell(operation.cost === null ? "" : money(operation.cost)),
                 h("td", {}, operation.note ?? ""),
                 h("td", { class: "actions" }, h("span", { class: "row-actions" },
-                    iconButton("pencil", `Modifier : ${label}`, () => openTrade(operation.kind, operation)),
-                    iconButton("trash-2", `Supprimer : ${label}`, () => removeRow(
-                        `Supprimer ce mouvement ? ${label}, le ${window.ui.date(operation.date)}.`,
+                    iconButton("pencil", window.t("Modifier : {label}", { label }), () => openTrade(operation.kind, operation)),
+                    iconButton("trash-2", window.t("Supprimer : {label}", { label }), () => removeRow(
+                        window.t("Supprimer ce mouvement ? {label}, le {date}.", { label, date: window.ui.date(operation.date) }),
                         () => window.api.deletePortfolioOperation(operation.id)), "danger"))));
         });
         return [h("div", { class: "card flush" }, operations.length
-            ? table([["Date"], ["Mouvement"], ["Titre"], ["Nombre", "amount"], ["Cours", "num"], ["Frais", "amount"], ["Coût", "amount"], ["Note"], [""]], rows, "Historique des mouvements")
-            : h("p", { class: "empty" }, "Aucun mouvement."))];
+            ? table([[window.t("Date")], [window.t("Mouvement")], [window.t("Titre")], [window.t("Nombre"), "amount"], [window.t("Cours"), "num"], [window.t("Frais"), "amount"], [window.t("Coût"), "amount"], [window.t("Note")], [""]], rows, window.t("Historique des mouvements"))
+            : h("p", { class: "empty" }, window.t("Aucun mouvement.")))];
     }
 
     // ---- Variations: the journal of value changes, behind the gains rows of the Etats tab ----
 
     /** Variations view of every account (or of the accounts of a report, opened from Etats). */
     async function buildGainsHome() {
-        setHeading("Variations des titres", [button("Placements", goHome, { icon: "chevron-left" })]);
+        setHeading(window.t("Variations des titres"), [button(window.t("Placements"), goHome, { icon: "chevron-left" })]);
         const content = await buildGains(true);
         if (state.gains.accountIds) {
-            const all = button("Voir tous les comptes", () => {
+            const all = button(window.t("Voir tous les comptes"), () => {
                 state.gains.accountIds = null;
                 render();
             }, { class: "small" });
-            content.unshift(h("p", { class: "hint" }, "Limité aux comptes de l'état. ", all));
+            content.unshift(h("p", { class: "hint" }, `${window.t("Limité aux comptes de l'état.")} `, all));
         }
         return content;
     }
@@ -1125,7 +1128,7 @@
         const rows = state.gains.instrumentId && securities.has(state.gains.instrumentId)
             ? all.filter((row) => String(row.instrument.id) === state.gains.instrumentId) : all;
         const lines = rows.map((row) => {
-            const fixPrice = () => iconButton("pencil", `Corriger le cours : ${row.instrument.name}`, async () => {
+            const fixPrice = () => iconButton("pencil", window.t("Corriger le cours : {name}", { name: row.instrument.name }), async () => {
                 if (await leaveEdits()) openInstrument(row.instrument);
             });
             const actions = [];
@@ -1134,17 +1137,17 @@
                 if (row.price_source === "trade") {
                     // The price of a buy or a sale of another account is not in the sheet (I-169).
                     action.disabled = true;
-                    action.title = "Cours d'un achat ou d'une vente d'un autre compte : il se corrige sur ce mouvement";
+                    action.title = window.t("Cours d'un achat ou d'une vente d'un autre compte : il se corrige sur ce mouvement");
                 }
                 actions.push(action);
             } else {
-                actions.push(iconButton("history", `Voir le mouvement : ${row.instrument.name}`, () => openGainOperation(row)));
+                actions.push(iconButton("history", window.t("Voir le mouvement : {name}", { name: row.instrument.name }), () => openGainOperation(row)));
                 // The line also follows a price entered that day, corrected in the sheet (I-191).
                 if (row.entered_price) actions.push(fixPrice());
             }
             const cause = h("td", {}, gainCauseLabel(row));
             if (row.entered_price) {
-                cause.title = "Un cours a aussi été enregistré ce jour-là : la ligne réunit le mouvement et ce nouveau cours";
+                cause.title = window.t("Un cours a aussi été enregistré ce jour-là : la ligne réunit le mouvement et ce nouveau cours");
             }
             const effect = amountCell(money(row.effect), Number(row.effect) < 0 ? "negative" : "placements-gain");
             const detail = gainEffectDetail(row);
@@ -1161,8 +1164,8 @@
                 cause,
                 h("td", { class: "num" }, datedPrice(row.previous_price, row.previous_price_date)),
                 h("td", { class: "num" }, datedPrice(row.price, row.price_date)),
-                rateCell(row.change_pct, "Pas de cours précédent"),
-                h("td", {}, row.unusual ? h("span", { class: "pill warn", title: "Le cours a varié de plus de 20 % : vérifiez-le" }, "À vérifier") : null),
+                rateCell(row.change_pct, window.t("Pas de cours précédent")),
+                h("td", {}, row.unusual ? h("span", { class: "pill warn", title: window.t("Le cours a varié de plus de 20 % : vérifiez-le") }, window.t("À vérifier")) : null),
                 effect,
                 h("td", { class: "actions" }, h("span", { class: "row-actions" }, ...actions)));
         });
@@ -1170,19 +1173,19 @@
         const minus = rows.reduce((sum, row) => sum + Math.min(Number(row.effect), 0), 0);
         const span = home ? 8 : 7;
         const foot = [
-            h("tr", { class: "placements-total" }, h("td", { colSpan: span }, "Plus-values"), amountCell(money(plus), plus > 0 ? "placements-gain" : ""), h("td")),
-            h("tr", { class: "placements-total" }, h("td", { colSpan: span }, "Moins-values"),
+            h("tr", { class: "placements-total" }, h("td", { colSpan: span }, window.t("Plus-values")), amountCell(money(plus), plus > 0 ? "placements-gain" : ""), h("td")),
+            h("tr", { class: "placements-total" }, h("td", { colSpan: span }, window.t("Moins-values")),
                 amountCell(money(minus), minus < 0 ? "negative" : ""), h("td")),
-            h("tr", { class: "placements-total" }, h("td", { colSpan: span }, "Solde"),
+            h("tr", { class: "placements-total" }, h("td", { colSpan: span }, window.t("Solde")),
                 amountCell(money(plus + minus), plus + minus < 0 ? "negative" : ""), h("td")),
         ];
-        const headers = [["Date"], ["Titre"], ...(home ? [["Compte"]] : []), ["Cause"], ["Ancien cours", "num"], ["Cours", "num"],
-            ["Variation", "num"], [""], ["Effet", "amount"], [""]];
+        const headers = [[window.t("Date")], [window.t("Titre")], ...(home ? [[window.t("Compte")]] : []), [window.t("Cause")], [window.t("Ancien cours"), "num"], [window.t("Cours"), "num"],
+            [window.t("Variation"), "num"], [""], [window.t("Effet"), "amount"], [""]];
         return [
             gainsToolbar([...securities.values()]),
             h("div", { class: "card flush" }, rows.length
-                ? table(headers, [...lines, ...foot], "Variations des titres")
-                : h("p", { class: "empty" }, "Aucune variation sur la période.")),
+                ? table(headers, [...lines, ...foot], window.t("Variations des titres"))
+                : h("p", { class: "empty" }, window.t("Aucune variation sur la période."))),
         ];
     }
 
@@ -1195,7 +1198,7 @@
      */
     function gainCauseLabel(row) {
         const label = CAUSE_LABELS[row.cause] ?? row.cause;
-        return row.entered_price ? `${label} + cours` : label;
+        return row.entered_price ? window.t("{label} + cours", { label }) : label;
     }
 
     /**
@@ -1207,9 +1210,9 @@
      */
     function gainEffectDetail(row) {
         if (row.cause === "price") return "";
-        const traded = { buy: "Parts achetées (écart avec le cours du jour)", sell: "Parts vendues (écart avec le cours du jour)",
-            statement: "Parts ajoutées ou retirées par le relevé" }[row.cause];
-        const parts = [["Parts déjà détenues", row.held_effect], [traded, row.trade_effect], ["Frais", row.fees_effect]]
+        const traded = { buy: window.t("Parts achetées (écart avec le cours du jour)"), sell: window.t("Parts vendues (écart avec le cours du jour)"),
+            statement: window.t("Parts ajoutées ou retirées par le relevé") }[row.cause];
+        const parts = [[window.t("Parts déjà détenues"), row.held_effect], [traded, row.trade_effect], [window.t("Frais"), row.fees_effect]]
             .filter(([, value]) => Number(value) !== 0)
             .map(([label, value]) => `${label} : ${Number(value) > 0 ? "+" : ""}${money(value)}`);
         return parts.length > 1 ? parts.join("\n") : "";
@@ -1226,12 +1229,12 @@
     /** A price with its date ("108,90 le 31/05/2026"); empty without a price (fonds en euros). */
     function datedPrice(value, day) {
         if (value === null || value === undefined) return "";
-        return day ? `${priceText(value)} le ${window.ui.date(day)}` : priceText(value);
+        return day ? window.t("{value} le {day}", { value: priceText(value), day: window.ui.date(day) }) : priceText(value);
     }
 
     /** Toolbar of the Variations view: period, dates of a custom period, security, help. */
     function gainsToolbar(securities) {
-        const choices = [...Object.entries(window.periods.LABELS), ["all", "Tout"], ["custom", "Plage personnalisée"]];
+        const choices = [...Object.entries(window.periods.LABELS), ["all", window.t("Tout")], ["custom", window.t("Plage personnalisée")]];
         const period = h("select", {
             id: "placements-gains-period",
             onchange: () => {
@@ -1247,7 +1250,7 @@
         period.value = state.gains.period;
         const dates = state.gains.period !== "custom" ? [] : ["from", "to"].map((key) => {
             const input = h("input", {
-                type: "date", "aria-label": key === "from" ? "Du" : "Au", value: state.gains[key], max: today(),
+                type: "date", "aria-label": key === "from" ? window.t("Du") : window.t("Au"), value: state.gains[key], max: today(),
                 onchange: () => {
                     state.gains[key] = input.value;
                     render();
@@ -1262,16 +1265,16 @@
                 state.gains.instrumentId = security.value;
                 render();
             },
-        }, h("option", { value: "" }, "Tous les titres"), ...sorted.map((item) => h("option", { value: String(item.id) }, item.name)));
+        }, h("option", { value: "" }, window.t("Tous les titres")), ...sorted.map((item) => h("option", { value: String(item.id) }, item.name)));
         security.value = sorted.some((item) => String(item.id) === state.gains.instrumentId) ? state.gains.instrumentId : "";
         const help = h("button", {
             type: "button", class: "help-link", "data-help": "guide-utilisateur#variations",
-            title: "Aide", "aria-label": "Aide sur la vue Variations",
+            title: window.t("Aide"), "aria-label": window.t("Aide sur la vue Variations"),
         }, window.ui.icon("circle-help"));
         return h("div", { class: "card toolbar placements-toolbar" },
-            h("label", { for: "placements-gains-period" }, "Période"), period, ...dates,
-            h("label", { for: "placements-gains-security" }, "Titre"), security, help,
-            h("span", { class: "hint" }, "Gains et pertes de valeur des titres, calculés depuis les cours. Rien n'est saisi."));
+            h("label", { for: "placements-gains-period" }, window.t("Période")), period, ...dates,
+            h("label", { for: "placements-gains-security" }, window.t("Titre")), security, help,
+            h("span", { class: "hint" }, window.t("Gains et pertes de valeur des titres, calculés depuis les cours. Rien n'est saisi.")));
     }
 
     /** Open the movement behind a line of the journal: its account, view Historique, then its window. */
@@ -1295,11 +1298,11 @@
     }
 
     async function removeRow(message, action) {
-        const confirmed = await window.ui.confirm({ title: "Supprimer", message, confirmLabel: "Supprimer", danger: true });
+        const confirmed = await window.ui.confirm({ title: window.t("Supprimer"), message, confirmLabel: window.t("Supprimer"), danger: true });
         if (!confirmed) return;
         try {
             await action();
-            window.showToast("Supprimé");
+            window.showToast(window.t("Supprimé"));
             document.dispatchEvent(new CustomEvent("transactions:changed"));
         } catch (error) {
             showError(error);
@@ -1338,8 +1341,8 @@
         h("div", { class: "form-grid" }, ...options.fields.filter(Boolean)),
         options.extra ?? null, error,
         h("div", { class: "dialog-actions" },
-            button("Annuler", () => dialog.close()),
-            h("button", { type: "submit", class: "primary" }, options.submitLabel ?? "Enregistrer")));
+            button(window.t("Annuler"), () => dialog.close()),
+            h("button", { type: "submit", class: "primary" }, options.submitLabel ?? window.t("Enregistrer"))));
         dialog.replaceChildren(form);
         if (dialog.open) dialog.close();
         dialog.showModal();
@@ -1362,7 +1365,7 @@
         const text = decimalText(input.value);
         if (text === null) {
             input.focus();
-            throw new Error(`${label} : écrivez un nombre positif, par exemple 12,50.`);
+            throw new Error(window.t("{label} : écrivez un nombre positif, par exemple 12,50.", { label }));
         }
         return text;
     }
@@ -1383,7 +1386,7 @@
      *     price: the online price in euros of the picked place, null without one (I-180)
      */
     function securityLookup(name, kind, isin, onKnown = () => false) {
-        const list = h("ul", { class: "market-suggestions placements-lookup-list", role: "listbox", "aria-label": "Titres trouvés", hidden: true });
+        const list = h("ul", { class: "market-suggestions placements-lookup-list", role: "listbox", "aria-label": window.t("Titres trouvés"), hidden: true });
         const note = h("p", { class: "hint placements-lookup-note", "aria-live": "polite" });
         let picked = null;
         let pickedPrice = null;
@@ -1402,7 +1405,7 @@
             else fillIsin(isin, result.symbol).then((filled) => { if (filled) onKnown({ symbol: null, isin: isin.value }); });
             picked = null;
             pickedPrice = null;
-            note.textContent = `${result.symbol} (${result.exchange ?? "place inconnue"}) : lecture du cours...`;
+            note.textContent = window.t("{symbol} ({exchange}) : lecture du cours...", { symbol: result.symbol, exchange: result.exchange ?? window.t("place inconnue") });
             const mine = ++seq;
             try {
                 const chart = await window.api.getMarketChart(result.symbol, "1M");
@@ -1412,18 +1415,18 @@
                 if (euro) {
                     picked = result.symbol;
                     pickedPrice = euro.price;
-                    note.textContent = `Cours en ligne : ${result.symbol} (${result.exchange ?? "place inconnue"}), ${euro.text}.`;
+                    note.textContent = window.t("Cours en ligne : {symbol} ({exchange}), {text}.", { symbol: result.symbol, exchange: result.exchange ?? window.t("place inconnue"), text: euro.text });
                 } else {
-                    note.textContent = `${result.symbol} est coté en ${chart.currency ?? "monnaie inconnue"}, sans taux de change trouvé : cours à saisir à la main, ou choisissez une place en euros dans la fiche du titre.`;
+                    note.textContent = window.t("{symbol} est coté en {currency}, sans taux de change trouvé : cours à saisir à la main, ou choisissez une place en euros dans la fiche du titre.", { symbol: result.symbol, currency: chart.currency ?? window.t("monnaie inconnue") });
                 }
             } catch {
-                if (mine === seq) note.textContent = "Cours en ligne indisponible : vous pourrez choisir la place dans la fiche du titre.";
+                if (mine === seq) note.textContent = window.t("Cours en ligne indisponible : vous pourrez choisir la place dans la fiche du titre.");
             }
         }
 
         function show(results, query) {
             if (!results.length) {
-                list.replaceChildren(h("li", { class: "market-sub" }, "Rien trouvé : gardez votre saisie."));
+                list.replaceChildren(h("li", { class: "market-sub" }, window.t("Rien trouvé : gardez votre saisie.")));
                 list.hidden = false;
                 return;
             }
@@ -1451,7 +1454,7 @@
             list.hidden = false;
         }
 
-        name.placeholder = "Nom, symbole ou ISIN : la recherche propose des titres";
+        name.placeholder = window.t("Nom, symbole ou ISIN : la recherche propose des titres");
         name.autocomplete = "off";
         name.addEventListener("input", () => {
             clearTimeout(timer);
@@ -1487,7 +1490,7 @@
             if (!list.contains(document.activeElement)) hide();
         }, 150));
         const node = h("div", { class: "field span-2 placements-lookup" },
-            h("label", { for: name.id || (name.id = `placements-field-${++fieldSeq}`) }, "Nom du titre"), name, list, note);
+            h("label", { for: name.id || (name.id = `placements-field-${++fieldSeq}`) }, window.t("Nom du titre")), name, list, note);
         return { node, symbol: () => picked, price: () => pickedPrice };
     }
 
@@ -1512,12 +1515,12 @@
     function instrumentChooser(instruments, selectedId, allowNew) {
         const select = h("select", {}, ...instruments.map((instrument) => h("option", {
             value: String(instrument.id), selected: instrument.id === selectedId,
-        }, instrument.name)), allowNew ? h("option", { value: "new", selected: instruments.length === 0 }, "Nouveau titre...") : null);
+        }, instrument.name)), allowNew ? h("option", { value: "new", selected: instruments.length === 0 }, window.t("Nouveau titre...")) : null);
         const name = h("input", { type: "text", maxLength: 200 });
         const isin = h("input", { type: "text", maxLength: 30, placeholder: "FR0000120073", autocomplete: "off" });
         const kind = kindSelect();
         const lookup = securityLookup(name, kind, isin, known);
-        const added = [lookup.node, field("Nature", kind), field("Code ISIN (facultatif)", isin)];
+        const added = [lookup.node, field(window.t("Nature"), kind), field(window.t("Code ISIN (facultatif)"), isin)];
         const sync = () => {
             const isNew = select.value === "new";
             for (const node of added) node.hidden = !isNew;
@@ -1529,7 +1532,7 @@
             if (!match || select.value !== "new") return false;
             select.value = String(match.id);
             sync();
-            window.showToast(`Déjà dans vos titres : ${match.name} est choisi`);
+            window.showToast(window.t("Déjà dans vos titres : {name} est choisi", { name: match.name }));
             return true;
         }
         select.addEventListener("change", sync);
@@ -1537,7 +1540,7 @@
         let created = null;
         return {
             select,
-            fields: [field("Titre", select, true), ...added],
+            fields: [field(window.t("Titre"), select, true), ...added],
             /** Online price in euros read for a new security, null for one chosen from the list. */
             onlinePrice: () => (select.value === "new" ? lookup.price() : null),
             /** The chosen instrument; a new one is created once, even if the rest of the entry is then refused. */
@@ -1554,9 +1557,9 @@
         const held = new Set([...state.portfolio.lines.map((line) => line.instrument), ...state.extra].map((instrument) => instrument.id));
         const chooser = instrumentChooser(state.instruments.filter((instrument) => !held.has(instrument.id)), null, true);
         openWindow({
-            title: "Ajouter un titre au relevé",
+            title: window.t("Ajouter un titre au relevé"),
             fields: chooser.fields,
-            submitLabel: "Ajouter",
+            submitLabel: window.t("Ajouter"),
             onSubmit: async () => {
                 const instrument = await chooser.resolve();
                 // What is already typed on the statement survives the redraw.
@@ -1569,7 +1572,7 @@
                 }
                 state.extra.push(instrument);
             },
-            extra: h("p", { class: "hint" }, "Indiquez ensuite son nombre, son cours et son coût dans le relevé. Le cours lu en ligne est prérempli si le relevé est daté du jour. Pour un achat payé avec les espèces du compte, utilisez plutôt Achat."),
+            extra: h("p", { class: "hint" }, window.t("Indiquez ensuite son nombre, son cours et son coût dans le relevé. Le cours lu en ligne est prérempli si le relevé est daté du jour. Pour un achat payé avec les espèces du compte, utilisez plutôt Achat.")),
         });
     }
 
@@ -1583,7 +1586,7 @@
         const isStatement = kind === "statement";
         const choices = kind === "sell" && !operation ? state.portfolio.lines.map((line) => line.instrument) : state.instruments;
         if (kind === "sell" && choices.length === 0) {
-            window.showToast("Aucun titre à vendre à cette date", true);
+            window.showToast(window.t("Aucun titre à vendre à cette date"), true);
             return;
         }
         const chooser = instrumentChooser(choices, operation?.instrument_id ?? null, kind === "buy" && !operation);
@@ -1597,7 +1600,7 @@
         /** The security chosen is quoted in % of its nominal (a new one never is yet). */
         const percentQuoted = () => Boolean(state.instruments.find((item) => String(item.id) === chooser.select.value)?.quoted_in_percent);
         const percentHint = h("p", { class: "hint placements-percent" },
-            "Titre coté en % du nominal : tapez le cours en pourcentage (103,85) ou par unité (1,0385). Le nombre est le nominal détenu.");
+            window.t("Titre coté en % du nominal : tapez le cours en pourcentage (103,85) ou par unité (1,0385). Le nombre est le nominal détenu."));
         const preview = () => {
             percentHint.hidden = isStatement || !percentQuoted();
             const values = [quantity, price].map((input) => decimalText(input.value));
@@ -1612,32 +1615,32 @@
             const unit = percentQuoted() && typed >= 10 && !kept ? typed / 100 : typed;
             const gross = Math.round(Number(values[0]) * unit * 100) / 100;
             const move = kind === "buy" ? -gross - Number(charge) : gross - Number(charge);
-            const cash = operation ? "" : ` Espèces après : ${window.ui.money(Number(state.portfolio.cash) + move)}.`;
-            effect.textContent = `Effet sur les espèces : ${window.ui.money(move)}.${cash}`;
+            const cash = operation ? "" : ` ${window.t("Espèces après : {amount}.", { amount: window.ui.money(Number(state.portfolio.cash) + move) })}`;
+            effect.textContent = window.t("Effet sur les espèces : {move}.{cash}", { move: window.ui.money(move), cash });
         };
         for (const input of [quantity, price, fees]) input.addEventListener("input", preview);
         chooser.select.addEventListener("change", preview);
         preview();
         openWindow({
-            title: operation ? `Modifier : ${OPERATION_LABELS[kind].toLowerCase()}` : kind === "buy" ? "Acheter un titre" : "Vendre un titre",
+            title: operation ? window.t("Modifier : {label}", { label: OPERATION_LABELS[kind].toLowerCase() }) : kind === "buy" ? window.t("Acheter un titre") : window.t("Vendre un titre"),
             fields: [
-                ...chooser.fields, field("Date", date), field("Nombre", quantity),
-                isStatement ? null : field("Cours", price), isStatement ? null : field("Frais", fees),
-                isStatement ? field("Coût total (facultatif)", cost) : null, field("Note", note, true),
+                ...chooser.fields, field(window.t("Date"), date), field(window.t("Nombre"), quantity),
+                isStatement ? null : field(window.t("Cours"), price), isStatement ? null : field(window.t("Frais"), fees),
+                isStatement ? field(window.t("Coût total (facultatif)"), cost) : null, field(window.t("Note"), note, true),
             ],
             extra: h("div", {}, percentHint, effect),
             onSubmit: async () => {
-                const body = { date: date.value, kind, quantity: readNumber(quantity, "Nombre"), note: note.value.trim() || null };
+                const body = { date: date.value, kind, quantity: readNumber(quantity, window.t("Nombre")), note: note.value.trim() || null };
                 if (isStatement) {
-                    body.cost = readNumber(cost, "Coût total", null);
+                    body.cost = readNumber(cost, window.t("Coût total"), null);
                 } else {
-                    body.unit_price = readNumber(price, "Cours");
-                    body.fees = readNumber(fees, "Frais", "0");
+                    body.unit_price = readNumber(price, window.t("Cours"));
+                    body.fees = readNumber(fees, window.t("Frais"), "0");
                 }
                 body.instrument_id = (await chooser.resolve()).id;
                 if (operation) await window.api.updatePortfolioOperation(operation.id, body);
                 else await window.api.addPortfolioOperation(state.accountId, body);
-                window.showToast("Enregistré");
+                window.showToast(window.t("Enregistré"));
             },
         });
     }
@@ -1649,7 +1652,7 @@
     async function openIncome(transaction) {
         if (!(await leaveEdits())) return;
         if (state.instruments.length === 0) {
-            window.showToast("Ajoutez d'abord un titre", true);
+            window.showToast(window.t("Ajoutez d'abord un titre"), true);
             return;
         }
         let categories;
@@ -1670,7 +1673,7 @@
             && (category.kind === "revenu" || category.id === transaction?.category_id)));
         const guess = transaction ? transaction.category_id
             : ordered.map((item) => item.category ?? item).find((category) => /dividende/i.test(category.name))?.id ?? null;
-        const category = h("select", {}, h("option", { value: "" }, "(sans catégorie)"), ...ordered.map((item) => {
+        const category = h("select", {}, h("option", { value: "" }, window.t("(sans catégorie)")), ...ordered.map((item) => {
             const row = item.category ?? item;
             const parent = categories.find((other) => other.id === row.parent_id);
             return h("option", { value: String(row.id), selected: row.id === guess }, parent ? `${parent.name} : ${row.name}` : row.name);
@@ -1678,13 +1681,13 @@
         // A neutral movement (capital returned) has no category: giving one would make it an income.
         const neutral = Boolean(transaction?.is_transfer);
         openWindow({
-            title: neutral ? "Modifier le mouvement" : transaction ? "Modifier le revenu" : "Noter un revenu",
-            fields: [...chooser.fields, field("Date", date), field("Montant reçu", amount),
-                field(transaction ? "Libellé" : "Sorte", payee), neutral ? null : field("Catégorie", category)],
-            extra: h("p", { class: "hint" }, neutral ? "Ce mouvement change les espèces sans compter dans les états." : "Le montant s'ajoute aux espèces du compte et compte comme un revenu dans les états."),
+            title: neutral ? window.t("Modifier le mouvement") : transaction ? window.t("Modifier le revenu") : window.t("Noter un revenu"),
+            fields: [...chooser.fields, field(window.t("Date"), date), field(window.t("Montant reçu"), amount),
+                field(transaction ? window.t("Libellé") : window.t("Sorte"), payee), neutral ? null : field(window.t("Catégorie"), category)],
+            extra: h("p", { class: "hint" }, neutral ? window.t("Ce mouvement change les espèces sans compter dans les états.") : window.t("Le montant s'ajoute aux espèces du compte et compte comme un revenu dans les états.")),
             onSubmit: async () => {
-                const value = Number(readNumber(amount, "Montant reçu"));
-                if (!(value > 0)) throw new Error("Montant reçu : indiquez un montant supérieur à zéro.");
+                const value = Number(readNumber(amount, window.t("Montant reçu")));
+                if (!(value > 0)) throw new Error(window.t("Montant reçu : indiquez un montant supérieur à zéro."));
                 const instrument = await chooser.resolve();
                 const negative = transaction && transaction.amount < 0;
                 const body = {
@@ -1695,7 +1698,7 @@
                 if (transaction) await window.api.updateTransaction(transaction.id, body);
                 else await window.api.createTransaction({ ...body, account_id: state.accountId });
                 document.dispatchEvent(new CustomEvent("transactions:changed"));
-                window.showToast("Enregistré");
+                window.showToast(window.t("Enregistré"));
             },
         });
     }
@@ -1761,9 +1764,9 @@
      */
     function placeChooser(instrument, { name, isin, onPriceKept }) {
         const symbol = h("input", { type: "text", maxLength: 40, value: instrument.symbol ?? "", autocomplete: "off",
-            id: "placements-symbol", placeholder: "aucun" });
+            id: "placements-symbol", placeholder: window.t("aucun") });
         const query = h("input", { type: "search", maxLength: 60, value: instrument.isin ?? "", autocomplete: "off",
-            id: "placements-place-query", "aria-label": "Code ISIN ou texte à chercher" });
+            id: "placements-place-query", "aria-label": window.t("Code ISIN ou texte à chercher") });
         const results = h("div", { class: "placements-places", "aria-live": "polite" });
 
         /** Save the price read for a result on its own day, as an online price. */
@@ -1771,7 +1774,7 @@
             const note = row.querySelector(".placements-place-note");
             try {
                 await window.api.setDatedPrices([{ instrument_id: instrument.id, date: day, price: String(chart.price) }], "yahoo");
-                note.textContent = `Cours du ${window.ui.date(day)} enregistré.`;
+                note.textContent = window.t("Cours du {day} enregistré.", { day: window.ui.date(day) });
                 row.querySelector(".placements-keep")?.remove();
                 await onPriceKept();
             } catch (error) {
@@ -1787,25 +1790,25 @@
         async function check(result, row) {
             const note = row.querySelector(".placements-place-note");
             row.querySelector(".placements-keep")?.remove();
-            note.textContent = "Lecture du cours...";
+            note.textContent = window.t("Lecture du cours...");
             try {
                 const chart = await window.api.getMarketChart(result.symbol, "1M");
                 const day = chartDay(chart);
-                const shown = day ? window.ui.date(day) : "date inconnue";
+                const shown = day ? window.ui.date(day) : window.t("date inconnue");
                 let euro;
                 try {
                     euro = await euroPrice(chart);
                 } catch {
-                    note.textContent = `${frenchText(chart.price)} ${chart.currency ?? ""} au ${shown} : taux de change introuvable, refusé.`;
+                    note.textContent = window.t("{price} {currency} au {shown} : taux de change introuvable, refusé.", { price: frenchText(chart.price), currency: chart.currency ?? "", shown });
                     note.className = "placements-place-note err";
                     return;
                 }
-                note.textContent = `${euro.text} au ${shown}`;
+                note.textContent = window.t("{text} au {shown}", { text: euro.text, shown });
                 note.className = "placements-place-note";
                 symbol.value = result.symbol;
                 symbol.dispatchEvent(new Event("input"));
                 if (day && euro.price > 0) {
-                    row.append(button("Garder ce cours", () => keep({ ...chart, price: euro.price }, day, row), { class: "small placements-keep" }));
+                    row.append(button(window.t("Garder ce cours"), () => keep({ ...chart, price: euro.price }, day, row), { class: "small placements-keep" }));
                 }
             } catch (error) {
                 note.textContent = error.message;
@@ -1816,14 +1819,14 @@
         function resultRow(result) {
             const euro = euroPlace(result);
             const row = h("div", { class: `placements-place${euro ? " placements-place-euro" : ""}` },
-                h("span", {}, h("strong", {}, result.symbol), ` ${result.name} (${result.exchange ?? "place inconnue"})`,
-                    euro ? h("span", { class: "placements-place-tag" }, "en euros en principe") : ""),
+                h("span", {}, h("strong", {}, result.symbol), ` ${result.name} (${result.exchange ?? window.t("place inconnue")})`,
+                    euro ? h("span", { class: "placements-place-tag" }, window.t("en euros en principe")) : ""),
                 h("span", { class: "placements-place-note" }));
-            row.prepend(button("Choisir", () => check(result, row), { class: "small" }));
+            row.prepend(button(window.t("Choisir"), () => check(result, row), { class: "small" }));
             return row;
         }
 
-        const search = button("Chercher", (event) => window.ui.busy(event.currentTarget, async () => {
+        const search = button(window.t("Chercher"), (event) => window.ui.busy(event.currentTarget, async () => {
             const text = query.value.trim();
             if (!text) return;
             try {
@@ -1837,26 +1840,25 @@
                     byName = (await window.api.searchMarket(title).catch(() => [])).filter((result) => !seen.has(result.symbol));
                 }
                 const rows = [...euroFirst(found).map(resultRow)];
-                if (byName.length) rows.push(h("p", { class: "hint" }, `Par le nom « ${title} » (d'autres places, souvent en euros) :`), ...euroFirst(byName).map(resultRow));
+                if (byName.length) rows.push(h("p", { class: "hint" }, window.t("Par le nom « {title} » (d'autres places, souvent en euros) :", { title })), ...euroFirst(byName).map(resultRow));
                 if (rows.length && ![...found, ...byName].some(euroPlace)) {
-                    rows.push(h("p", { class: "hint" }, "Aucune place en euros dans ces réponses (Yahoo en donne sept au plus) : une place en dollars sera convertie au taux du jour. "
-                        + "Pour un cours direct en euros, essayez le nom complet (« Tesla Inc ») ou le symbole allemand (« TL0 »)."));
+                    rows.push(h("p", { class: "hint" }, window.t("Aucune place en euros dans ces réponses (Yahoo en donne sept au plus) : une place en dollars sera convertie au taux du jour. Pour un cours direct en euros, essayez le nom complet (« Tesla Inc ») ou le symbole allemand (« TL0 »).")));
                 }
-                results.replaceChildren(...(rows.length ? rows : [h("p", { class: "hint" }, "Rien trouvé : gardez la saisie à la main.")]));
+                results.replaceChildren(...(rows.length ? rows : [h("p", { class: "hint" }, window.t("Rien trouvé : gardez la saisie à la main."))]));
             } catch (error) {
                 results.replaceChildren(h("p", { class: "notice err" }, error.message));
             }
         }), { class: "small" });
         const node = h("div", { class: "placements-place-chooser" },
-            h("h3", {}, "Place de cotation"),
-            h("p", { class: "hint" }, "Pour lire le cours en ligne. Un ISIN désigne le titre, pas la place : préférez une place en euros ; un cours en dollars est converti au taux du jour, approximatif. Seul le texte cherché part sur internet."),
+            h("h3", {}, window.t("Place de cotation")),
+            h("p", { class: "hint" }, window.t("Pour lire le cours en ligne. Un ISIN désigne le titre, pas la place : préférez une place en euros ; un cours en dollars est converti au taux du jour, approximatif. Seul le texte cherché part sur internet.")),
             h("div", { class: "toolbar" }, query, search),
             results,
-            h("div", { class: "field" }, h("label", { for: "placements-symbol" }, "Symbole retenu (vide : saisie à la main)"), symbol));
+            h("div", { class: "field" }, h("label", { for: "placements-symbol" }, window.t("Symbole retenu (vide : saisie à la main)")), symbol));
         return { node, symbol: () => symbol.value.trim() || null, input: symbol };
     }
 
-    const PRICE_SOURCES = { manual: "Saisi", yahoo: "En ligne", money: "Money" };
+    const PRICE_SOURCES = { manual: window.t("Saisi"), yahoo: window.t("En ligne"), money: "Money" };
 
     /**
      * "Ajouter à Bourse" button of a security sheet (I-171): follows the chosen symbol in the
@@ -1867,23 +1869,23 @@
      */
     function watchButton(symbolInput, nameInput) {
         let followed = new Set();
-        const node = button("Ajouter à Bourse", async () => {
+        const node = button(window.t("Ajouter à Bourse"), async () => {
             const symbol = symbolInput.value.trim().toUpperCase();
             if (!symbol) return;
             node.disabled = true;
             try {
                 await window.api.addWatchlistItem({ symbol, name: nameInput.value.trim() || symbol, quote_type: null, exchange: null });
                 followed.add(symbol);
-                window.showToast(`${symbol} ajouté à la liste de l'onglet Bourse`);
+                window.showToast(window.t("{symbol} ajouté à la liste de l'onglet Bourse", { symbol }));
             } catch (error) {
-                window.showToast(error.status === 409 ? "Déjà dans la liste de l'onglet Bourse" : error.message, true);
+                window.showToast(error.status === 409 ? window.t("Déjà dans la liste de l'onglet Bourse") : error.message, true);
             }
             sync();
         }, { class: "small", icon: "plus" });
         function sync() {
             const symbol = symbolInput.value.trim().toUpperCase();
             node.disabled = !symbol || followed.has(symbol);
-            node.title = !symbol ? "Choisissez d'abord une place de cotation" : followed.has(symbol) ? "Déjà suivi dans l'onglet Bourse" : `Suivre ${symbol} dans l'onglet Bourse`;
+            node.title = !symbol ? window.t("Choisissez d'abord une place de cotation") : followed.has(symbol) ? window.t("Déjà suivi dans l'onglet Bourse") : window.t("Suivre {symbol} dans l'onglet Bourse", { symbol });
         }
         symbolInput.addEventListener("input", sync);
         sync();
@@ -1919,7 +1921,7 @@
         } });
         const isinNote = h("p", { class: "hint placements-lookup-note", "aria-live": "polite" });
         fillIsin(isin, instrument.symbol).then((filled) => {
-            if (filled) isinNote.textContent = "ISIN trouvé sur Euronext d'après la place : enregistrez pour le garder.";
+            if (filled) isinNote.textContent = window.t("ISIN trouvé sur Euronext d'après la place : enregistrez pour le garder.");
         });
         const dialog = document.getElementById("placements-dialog");
         /** Table of the recorded prices, with where each one comes from (I-168). */
@@ -1927,7 +1929,7 @@
             const rows = list.map((price) => {
                 const row = h("tr", {}, h("td", {}, window.ui.date(price.date)), h("td", { class: "num" }, priceText(price.price)),
                     h("td", { class: "placements-muted" }, PRICE_SOURCES[price.source] ?? price.source),
-                    h("td", { class: "actions" }, iconButton("trash-2", `Supprimer le cours du ${window.ui.date(price.date)}`, async () => {
+                    h("td", { class: "actions" }, iconButton("trash-2", window.t("Supprimer le cours du {date}", { date: window.ui.date(price.date) }), async () => {
                         try {
                             await window.api.deleteInstrumentPrice(instrument.id, price.date);
                             row.remove();
@@ -1939,19 +1941,19 @@
                     }, "danger")));
                 return row;
             });
-            return list.length ? table([["Date"], ["Cours", "num"], ["Source"], [""]], rows, "Cours enregistrés")
-                : h("p", { class: "hint" }, "Aucun cours saisi. Le cours d'un achat ou d'une vente compte aussi, à sa date.");
+            return list.length ? table([[window.t("Date")], [window.t("Cours"), "num"], [window.t("Source")], [""]], rows, window.t("Cours enregistrés"))
+                : h("p", { class: "hint" }, window.t("Aucun cours saisi. Le cours d'un achat ou d'une vente compte aussi, à sa date."));
         }
         let pricesChanged = false;
         pricesBox.append(pricesTable(prices));
         const extra = h("div", { class: "placements-prices" },
             place.node,
             h("div", { class: "toolbar" }, watchButton(place.input, name)),
-            h("h3", {}, "Cours enregistrés"),
+            h("h3", {}, window.t("Cours enregistrés")),
             pricesBox,
-            button("Supprimer ce titre", async () => {
+            button(window.t("Supprimer ce titre"), async () => {
                 dialog.close();
-                await removeRow(`Supprimer ${instrument.name} et ses cours ? Refusé tant qu'un mouvement ou un revenu l'utilise.`,
+                await removeRow(window.t("Supprimer {name} et ses cours ? Refusé tant qu'un mouvement ou un revenu l'utilise.", { name: instrument.name }),
                     async () => {
                         await window.api.deleteInstrument(instrument.id);
                         state.extra = state.extra.filter((item) => item.id !== instrument.id);
@@ -1959,8 +1961,8 @@
             }, { class: "small danger", icon: "trash-2" }));
         openWindow({
             title: instrument.name,
-            fields: [field("Nom", name, true), field("Nature", kind), field("Code ISIN", isin), isinNote,
-                h("div", { class: "field field-check span-2" }, h("label", {}, percent, " Coté en % du nominal (obligation) : un cours lu en ligne de 103,85 devient 1,0385"))],
+            fields: [field(window.t("Nom"), name, true), field(window.t("Nature"), kind), field(window.t("Code ISIN"), isin), isinNote,
+                h("div", { class: "field field-check span-2" }, h("label", {}, percent, ` ${window.t("Coté en % du nominal (obligation) : un cours lu en ligne de 103,85 devient 1,0385")}`))],
             extra,
             onSubmit: async () => {
                 const updated = await window.api.updateInstrument(instrument.id, {
@@ -2020,7 +2022,7 @@
         try {
             const instrument = (await window.api.listInstruments()).find((item) => item.id === instrumentId);
             if (instrument) await openInstrument(instrument, onPricesChanged);
-            else window.showToast("Titre introuvable", true);
+            else window.showToast(window.t("Titre introuvable"), true);
         } catch (error) {
             showError(error);
         }

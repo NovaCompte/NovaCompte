@@ -1,5 +1,5 @@
 /**
- * Import tab: analyze a QIF/OFX file for an account, show the preview, then commit it.
+ * Import tab: analyze a QIF, OFX or CSV file for an account (columns of a CSV: csv-import.js), show the preview, then commit it.
  * Uses POST /imports/analyze then POST /imports/commit with the returned token.
  * Also the "Importer depuis Microsoft Money" card (GET /imports/money/available, POST /imports/money, GET /imports/money/last-result).
  */
@@ -73,13 +73,13 @@ function applyHideDuplicates(hide) {
  * @returns {string}
  */
 function lineStatusLabel(line) {
-    if (line.is_duplicate) return "Doublon";
-    if (line.is_probable_duplicate) return "Doublon probable";
-    if (line.mirror_of) return "Virement déjà saisi";
-    if (line.is_transfer) return "Transfert";
-    if (line.is_split) return "Ventilé";
-    if (line.is_uncategorized) return "Non catégorisée";
-    return "Nouvelle";
+    if (line.is_duplicate) return window.t("Doublon");
+    if (line.is_probable_duplicate) return window.t("Doublon probable");
+    if (line.mirror_of) return window.t("Virement déjà saisi");
+    if (line.is_transfer) return window.t("Transfert");
+    if (line.is_split) return window.t("Ventilé");
+    if (line.is_uncategorized) return window.t("Non catégorisée");
+    return window.t("Nouvelle");
 }
 
 /**
@@ -108,7 +108,9 @@ function renderLedgerBalance(analysis) {
         return;
     }
     ledgerEl.textContent =
-        `Solde relevé (OFX) au ${window.ui.date(analysis.ledger_balance_date)} : ${window.ui.amount(analysis.ledger_balance)}`;
+        window.t("Solde relevé ({format}) au {date} : {amount}", {
+            format: analysis.csv ? "CSV" : "OFX", date: window.ui.date(analysis.ledger_balance_date), amount: window.ui.amount(analysis.ledger_balance),
+        });
 }
 
 /**
@@ -171,17 +173,19 @@ function renderPreview(analysis) {
     forcedLines.clear();
     lineEdits.clear();
     summaryEl.replaceChildren(
-        importStat("Total", total),
-        importStat("Nouvelles", newCount),
-        importStat("Doublons", duplicates),
-        ...(probable > 0 ? [importStat("Doublons probables", probable)] : []),
-        ...(mirrors > 0 ? [importStat("Virements déjà saisis", mirrors)] : []),
-        importStat("Non catégorisées", uncategorized),
-        importStat("Transferts", transfers)
+        importStat(window.t("Total"), total),
+        importStat(window.t("Nouvelles"), newCount),
+        importStat(window.t("Doublons"), duplicates),
+        ...(probable > 0 ? [importStat(window.t("Doublons probables"), probable)] : []),
+        ...(mirrors > 0 ? [importStat(window.t("Virements déjà saisis"), mirrors)] : []),
+        importStat(window.t("Non catégorisées"), uncategorized),
+        importStat(window.t("Transferts"), transfers)
     );
     renderProbableNotice(probable);
-    document.getElementById("import-result").hidden = false;
-    document.getElementById("import-preview-card").hidden = false;
+    // A CSV whose columns or account are still to be chosen has no line to show yet.
+    const ready = window.csvImport.render(analysis);
+    document.getElementById("import-result").hidden = !ready;
+    document.getElementById("import-preview-card").hidden = !ready;
 
     renderLedgerBalance(analysis);
     renderDateNotice(analysis);
@@ -203,7 +207,7 @@ function renderPreview(analysis) {
         } else {
             // category_label: the category the line will get (rule, memory, classifier, transfer);
             // category_path: the category written in a Money file. A bank file has only the first.
-            appendCell(row, line.mirror_of ? "Virement" : (line.category_label ?? line.category_path ?? ""));
+            appendCell(row, line.mirror_of ? window.t("Virement") : (line.category_label ?? line.category_path ?? ""));
         }
         const amountCell = appendCell(row, window.ui.amount(line.amount));
         amountCell.className = line.amount < 0 ? "amount negative" : "amount";
@@ -259,7 +263,7 @@ function categoryEditorCell(line, position, pill) {
     const select = document.createElement("select");
     select.dataset.combo = "";
     select.className = "import-category";
-    select.setAttribute("aria-label", "Catégorie");
+    select.setAttribute("aria-label", window.t("Catégorie"));
     // Options built with textContent: category names never become HTML.
     const option = (value, text) => {
         const node = document.createElement("option");
@@ -267,7 +271,7 @@ function categoryEditorCell(line, position, pill) {
         node.textContent = text;
         return node;
     };
-    select.appendChild(option("", "(sans catégorie)"));
+    select.appendChild(option("", window.t("(sans catégorie)")));
     const targets = importAccounts.filter((account) => !account.is_closed && account.id !== importAccountId);
     const ruleTargetOffered = targets.some((account) => account.id === line.transfer_account_id);
     if (line.transfer_account_id && !ruleTargetOffered) {
@@ -275,9 +279,9 @@ function categoryEditorCell(line, position, pill) {
     }
     if (targets.length > 0) {
         const group = document.createElement("optgroup");
-        group.label = "Virements";
+        group.label = window.t("Virements");
         for (const account of window.ui.accountsMenuOrder(targets)) {
-            group.appendChild(option(`${IMPORT_TRANSFER_PREFIX}${account.id}`, `Virement : ${account.name}`));
+            group.appendChild(option(`${IMPORT_TRANSFER_PREFIX}${account.id}`, window.t("Virement : {name}", { name: account.name })));
         }
         select.appendChild(group);
     }
@@ -312,7 +316,7 @@ function categoryEditorCell(line, position, pill) {
         if (!line.is_probable_duplicate) {
             const uncategorized = value === "";
             pill.className = `pill ${uncategorized ? "warn" : isTransfer ? "" : "ok"}`.trim();
-            pill.textContent = uncategorized ? "Non catégorisée" : isTransfer ? "Transfert" : "Nouvelle";
+            pill.textContent = uncategorized ? window.t("Non catégorisée") : isTransfer ? window.t("Transfert") : window.t("Nouvelle");
         }
     });
     cell.appendChild(select);
@@ -332,7 +336,7 @@ function memoEditorCell(line, position) {
     input.type = "text";
     input.className = "import-memo";
     input.maxLength = 1000;
-    input.setAttribute("aria-label", "Commentaire");
+    input.setAttribute("aria-label", window.t("Commentaire"));
     const initial = line.memo ?? "";
     input.value = initial;
     input.addEventListener("input", () => {
@@ -358,9 +362,8 @@ function renderProbableNotice(count) {
     const text = document.createElement("div");
     text.className = "notice-text";
     text.textContent =
-        `${count} ligne${count > 1 ? "s ressemblent" : " ressemble"} à des opérations déjà présentes ` +
-        "(même montant, date proche, libellé voisin ou tronqué). Elles ne seront pas importées, " +
-        "sauf si vous cochez \"Importer quand même\" sur la ligne.";
+        window.tn(count, "{count} ligne ressemble à des opérations déjà présentes", "{count} lignes ressemblent à des opérations déjà présentes") +
+        ` ${window.t("(même montant, date proche, libellé voisin ou tronqué). Elles ne seront pas importées, sauf si vous cochez \"Importer quand même\" sur la ligne.")}`;
     notice.append(window.ui.icon("triangle-alert"), text);
     stack.replaceChildren(notice);
 }
@@ -377,7 +380,7 @@ function probableDuplicateDetail(line, position) {
     detail.className = "probable-duplicate-detail";
     const existing = document.createElement("div");
     existing.className = "hint";
-    existing.textContent = `Déjà présent : ${window.ui.date(line.duplicate_of.date)} ${line.duplicate_of.payee ?? ""}`;
+    existing.textContent = window.t("Déjà présent : {date} {payee}", { date: window.ui.date(line.duplicate_of.date), payee: line.duplicate_of.payee ?? "" });
     const label = document.createElement("label");
     label.className = "check";
     const checkbox = document.createElement("input");
@@ -387,7 +390,7 @@ function probableDuplicateDetail(line, position) {
         else forcedLines.delete(position);
         updateCommitButton();
     });
-    label.append(checkbox, " Importer quand même");
+    label.append(checkbox, ` ${window.t("Importer quand même")}`);
     detail.append(existing, label);
     return detail;
 }
@@ -405,7 +408,7 @@ function mirrorDetail(line, position) {
     detail.className = "probable-duplicate-detail";
     const existing = document.createElement("div");
     existing.className = "hint";
-    existing.textContent = `Remplace : ${window.ui.date(line.mirror_of.date)} ${line.mirror_of.payee ?? ""}`;
+    existing.textContent = window.t("Remplace : {date} {payee}", { date: window.ui.date(line.mirror_of.date), payee: line.mirror_of.payee ?? "" });
     const label = document.createElement("label");
     label.className = "check";
     const checkbox = document.createElement("input");
@@ -415,7 +418,7 @@ function mirrorDetail(line, position) {
         else forcedLines.delete(position);
         updateCommitButton();
     });
-    label.append(checkbox, " Importer à part");
+    label.append(checkbox, ` ${window.t("Importer à part")}`);
     detail.append(existing, label);
     return detail;
 }
@@ -433,7 +436,7 @@ function updateCommitButton() {
         count = lastAnalysis.summary.new + (lastAnalysis.summary.mirrors ?? 0) + forcedProbable.length;
     }
     button.disabled = count === 0;
-    button.textContent = count > 0 ? `Importer (${count})` : "Importer";
+    button.textContent = count > 0 ? window.t("Importer ({count})", { count }) : window.t("Importer");
 }
 
 /**
@@ -454,6 +457,7 @@ function clearImportPreview(discard = false) {
     document.getElementById("import-summary").replaceChildren();
     document.getElementById("import-ledger-balance").textContent = "";
     document.getElementById("import-date-notice").hidden = true;
+    window.csvImport.hide();
     renderProbableNotice(0);
     document.getElementById("import-preview-tbody").replaceChildren();
     document.getElementById("import-hide-duplicates-label").hidden = true;
@@ -503,19 +507,19 @@ function formatImportDate(isoString) {
 function undoPanelText(preview, batch) {
     const parts = [];
     if (batch) {
-        parts.push(`Import ${batch.filename} (${batch.account_name}, ${formatImportDate(batch.imported_at)}).`);
+        parts.push(window.t("Import {filename} ({account_name}, {imported_at}).", { filename: batch.filename, account_name: batch.account_name, imported_at: formatImportDate(batch.imported_at) }));
     }
-    parts.push(`${preview.transactions} opérations seront supprimées`);
+    parts.push(window.t("{transactions} opérations seront supprimées", { transactions: preview.transactions }));
     const last = parts.length - 1;
     if (preview.modified_since_import > 0) {
-        parts[last] += `, dont ${preview.modified_since_import} modifiées depuis l'import`;
+        parts[last] += window.t(", dont {modified_since_import} modifiées depuis l'import", { modified_since_import: preview.modified_since_import });
     }
     if (preview.reconciled > 0) {
-        parts[last] += `, dont ${preview.reconciled} déjà rapprochées`;
+        parts[last] += window.t(", dont {reconciled} déjà rapprochées", { reconciled: preview.reconciled });
     }
     parts[last] += ".";
     if (preview.linked_transfers_outside > 0) {
-        parts.push(`${preview.linked_transfers_outside} virements liés dans d'autres comptes repasseront en attente.`);
+        parts.push(window.t("{linked_transfers_outside} virements liés dans d'autres comptes repasseront en attente.", { linked_transfers_outside: preview.linked_transfers_outside }));
     }
     const removed = [];
     if (preview.splits > 0) {
@@ -525,9 +529,9 @@ function undoPanelText(preview, batch) {
         removed.push(`${preview.suggestions} propositions`);
     }
     if (removed.length > 0) {
-        parts.push(`${removed.join(" et ")} seront supprimées.`);
+        parts.push(window.t("{list} seront supprimées.", { list: removed.join(` ${window.t("et")} `) }));
     }
-    parts.push("Une sauvegarde est créée avant.");
+    parts.push(window.t("Une sauvegarde est créée avant."));
     return parts.join(" ");
 }
 
@@ -563,10 +567,10 @@ function renderImportHistory(batches) {
         const undoButton = document.createElement("button");
         undoButton.type = "button";
         undoButton.className = "small";
-        undoButton.textContent = "Annuler";
+        undoButton.textContent = window.t("Annuler");
         undoButton.disabled = batch.remaining === 0;
         if (batch.remaining === 0) {
-            undoButton.title = "Plus aucune opération de cet import";
+            undoButton.title = window.t("Plus aucune opération de cet import");
         }
         undoButton.addEventListener("click", () => openUndoPanel(batch));
         actionCell.appendChild(undoButton);
@@ -626,7 +630,7 @@ async function confirmUndo() {
     try {
         const result = await window.api.undoImport(pendingUndoId);
         closeUndoPanel();
-        window.showToast(`Import annulé. Sauvegarde : ${result.backup}`);
+        window.showToast(window.t("Import annulé. Sauvegarde : {backup}", { backup: result.backup }));
         await refreshImportHistory();
         refreshFreshnessCard();
         if (window.transactionsUi) {
@@ -661,7 +665,7 @@ function initDecryptCopy() {
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-                window.showToast("Fichier d'origine téléchargé. Il n'est pas chiffré : supprimez-le après usage.");
+                window.showToast(window.t("Fichier d'origine téléchargé. Il n'est pas chiffré : supprimez-le après usage."));
             } catch (error) {
                 window.showToast(error.message, true);
             } finally {
@@ -703,7 +707,7 @@ function renderFreshnessCard(accounts, freshness) {
         pick.type = "button";
         pick.className = "account-name-link";
         pick.textContent = account.name;
-        pick.title = "Choisir ce compte pour le prochain import";
+        pick.title = window.t("Choisir ce compte pour le prochain import");
         pick.addEventListener("click", () => {
             const select = document.getElementById("import-account-select");
             select.value = String(account.id);
@@ -723,7 +727,9 @@ function renderFreshnessCard(accounts, freshness) {
     hint.textContent =
         never === 0
             ? ""
-            : `${never} compte${never > 1 ? "s" : ""} jamais importé${never > 1 ? "s" : ""} (tenu${never > 1 ? "s" : ""} à la main ou repris de Money) : leur âge est dans l'onglet Comptes.`;
+            : window.tn(never,
+                "{count} compte jamais importé (tenu à la main ou repris de Money) : leur âge est dans l'onglet Comptes.",
+                "{count} comptes jamais importés (tenus à la main ou repris de Money) : leur âge est dans l'onglet Comptes.");
 }
 
 /**
@@ -816,11 +822,11 @@ function openDataFolderOptions() {
  */
 function renderMoneyImportResult(result) {
     document.getElementById("money-import-summary").replaceChildren(
-        importStat("Comptes", result.accounts),
-        importStat("Opérations", result.transactions),
-        importStat("Catégories", result.categories),
-        importStat("Virements liés", result.transfers_linked),
-        importStat("Non catégorisées", result.uncategorized)
+        importStat(window.t("Comptes"), result.accounts),
+        importStat(window.t("Opérations"), result.transactions),
+        importStat(window.t("Catégories"), result.categories),
+        importStat(window.t("Virements liés"), result.transfers_linked),
+        importStat(window.t("Non catégorisées"), result.uncategorized)
     );
     const tbody = document.getElementById("money-import-balances-tbody");
     tbody.replaceChildren();
@@ -863,30 +869,30 @@ function renderMoneyImportReport(result) {
     const { rows, portfolio } = result;
     target.replaceChildren();
     if (portfolio.status === "included") {
-        target.append(line("h3", "Titres"),
-            line("p", `${portfolio.accounts} compte(s), ${portfolio.instruments} titre(s), ${portfolio.operations} mouvement(s), ${portfolio.incomes} revenu(s) et frais, ${portfolio.prices} cours.`));
+        target.append(line("h3", window.t("Titres")),
+            line("p", window.t("{accounts} compte(s), {instruments} titre(s), {operations} mouvement(s), {incomes} revenu(s) et frais, {prices} cours.", { accounts: portfolio.accounts, instruments: portfolio.instruments, operations: portfolio.operations, incomes: portfolio.incomes, prices: portfolio.prices })));
         for (const check of portfolio.checks) {
             const total = window.ui.money(Number(check.total));
-            const money = check.total_money === null ? "" : `, Money : ${window.ui.money(Number(check.total_money))}`;
+            const money = check.total_money === null ? "" : window.t(", Money : {total_money}", { total_money: window.ui.money(Number(check.total_money)) });
             target.append({
-                same: () => notice(`${check.account} : ${total}, identique à Money (recalcul séparé).`, "ok"),
-                partial: () => notice(`${check.account} : ${total}. Espèces et nombres de parts identiques à Money ; valeur non comparée, faute de cours assez récent ou en euros.`, "warn"),
+                same: () => notice(window.t("{account} : {total}, identique à Money (recalcul séparé).", { account: check.account, total }), "ok"),
+                partial: () => notice(window.t("{account} : {total}. Espèces et nombres de parts identiques à Money ; valeur non comparée, faute de cours assez récent ou en euros.", { account: check.account, total }), "warn"),
                 different: () => notice(`${check.account} : ${total}${money}. ${check.differences.join(" ; ")}.`, "err"),
             }[check.status]());
         }
         if (portfolio.issues.length > 0) {
-            target.append(line("h3", `À vérifier (${portfolio.issues_total})`),
+            target.append(line("h3", window.t("À vérifier ({issues_total})", { issues_total: portfolio.issues_total })),
                 list(portfolio.issues.map((issue) => [issue.account, issue.date && window.ui.date(issue.date), issue.security, issue.message].filter(Boolean).join(", "))));
             if (portfolio.issues_total > portfolio.issues.length) {
-                target.append(line("p", `Seuls les ${portfolio.issues.length} premiers cas sont affichés.`, "hint"));
+                target.append(line("p", window.t("Seuls les {count} premiers cas sont affichés.", { count: portfolio.issues.length }), "hint"));
             }
         }
         if (portfolio.prices_aside.length > 0) {
-            target.append(line("h3", "Cours non repris"), list(portfolio.prices_aside.map((item) => `${item.reason} : ${item.count}`)));
+            target.append(line("h3", window.t("Cours non repris")), list(portfolio.prices_aside.map((item) => `${item.reason} : ${item.count}`)));
         }
     }
-    target.append(line("h3", "Lignes du fichier"),
-        line("p", `${rows.read} lues = ${rows.imported} reprises + ${rows.merged} fusionnées + ${rows.set_aside} écartées.`));
+    target.append(line("h3", window.t("Lignes du fichier")),
+        line("p", window.t("{read} lues = {imported} reprises + {merged} fusionnées + {set_aside} écartées.", { read: rows.read, imported: rows.imported, merged: rows.merged, set_aside: rows.set_aside })));
     if (rows.reasons.length > 0) {
         target.append(list(rows.reasons.map((item) => `${item.reason} : ${item.count}`)));
     }
@@ -935,14 +941,14 @@ async function handleMoneyImportError(error, afterSuccess, fileInput) {
         refreshMoneyImportCard();
         return;
     }
-    const state = await window.activity.track(waitForMoneyImport(), "Reprise du fichier Money...");
+    const state = await window.activity.track(waitForMoneyImport(), window.t("Reprise du fichier Money..."));
     if (state === null || state.running) {
-        window.showToast("Impossible de savoir pour l'instant si la reprise a abouti : NovaCompte travaille encore ou ne répond pas. Rechargez la page dans quelques minutes : l'onglet Import affichera le résultat.");
+        window.showToast(window.t("Impossible de savoir pour l'instant si la reprise a abouti : NovaCompte travaille encore ou ne répond pas. Rechargez la page dans quelques minutes : l'onglet Import affichera le résultat."));
         refreshMoneyImportCard();
         return;
     }
     if (state.available) {
-        window.showToast("La reprise n'a pas abouti : la réponse de NovaCompte s'est perdue et votre base est toujours vide. Vous pouvez réessayer.", true);
+        window.showToast(window.t("La reprise n'a pas abouti : la réponse de NovaCompte s'est perdue et votre base est toujours vide. Vous pouvez réessayer."), true);
         refreshMoneyImportCard();
         return;
     }
@@ -957,7 +963,7 @@ async function handleMoneyImportError(error, afterSuccess, fileInput) {
     if (result) {
         renderMoneyImportResult(result);
     } else {
-        window.showToast("La reprise a abouti, mais sa réponse s'est perdue : vérifiez vos comptes et leurs soldes dans l'onglet Comptes.");
+        window.showToast(window.t("La reprise a abouti, mais sa réponse s'est perdue : vérifiez vos comptes et leurs soldes dans l'onglet Comptes."));
         refreshMoneyImportCard();
     }
     await afterSuccess();
@@ -1020,7 +1026,7 @@ function initMoneyImport(reloadAccounts) {
     button.addEventListener("click", () => {
         const file = fileInput.files[0];
         if (!file) {
-            window.showToast("Choisir votre fichier Money (.mny)", true);
+            window.showToast(window.t("Choisir votre fichier Money (.mny)"), true);
             return;
         }
         // The only copy of the password is this local variable: the field is emptied before any await.
@@ -1029,7 +1035,7 @@ function initMoneyImport(reloadAccounts) {
         window.ui.busy(button, async () => {
             let result;
             try {
-                result = await window.activity.track(window.api.importMoneyFile(file, password), "Reprise du fichier Money...");
+                result = await window.activity.track(window.api.importMoneyFile(file, password), window.t("Reprise du fichier Money..."));
             } catch (error) {
                 await handleMoneyImportError(error, afterSuccess, fileInput);
                 return;
@@ -1152,21 +1158,36 @@ function initImportsTab() {
     }
     window.importsUi = { showAnalysis: showImportAnalysis };
 
+    window.csvImport.init({
+        reread: async (mapping) => {
+            const shown = lastAnalysis;
+            // Written meanwhile, or being written: its file no longer waits for columns.
+            if (!shown || shown.token === committingToken) return;
+            try {
+                const analysis = await window.activity.track(window.api.rereadCsv(shown.token, mapping), window.t("Analyse du fichier..."));
+                if (lastAnalysis === shown) await showImportAnalysis(analysis, importAccountId);
+            } catch (error) {
+                window.showToast(error.message, true);
+            }
+        },
+        cancel: () => document.getElementById("import-cancel-button").click(),
+    });
+
     analyzeButton.addEventListener("click", () => {
         const file = fileInput.files[0];
         if (!accountSelect.value) {
-            window.showToast("Choisir le compte de destination", true);
+            window.showToast(window.t("Choisir le compte de destination"), true);
             return;
         }
         if (!file) {
-            window.showToast("Choisir un fichier QIF ou OFX", true);
+            window.showToast(window.t("Choisir un fichier OFX, QIF ou CSV"), true);
             return;
         }
         window.ui.busy(analyzeButton, async () => {
             try {
                 // Read before the awaits: the menu may change while the file is analyzed.
                 const accountId = Number(accountSelect.value);
-                const analysis = await window.activity.track(window.api.analyzeImport(accountId, file), "Analyse du fichier...");
+                const analysis = await window.activity.track(window.api.analyzeImport(accountId, file), window.t("Analyse du fichier..."));
                 await showImportAnalysis(analysis, accountId);
             } catch (error) {
                 window.showToast(error.message, true);
@@ -1186,7 +1207,7 @@ function initImportsTab() {
 
     document.getElementById("import-cancel-button").addEventListener("click", () => {
         clearImportPreview(true);
-        window.showToast("Import annulé, rien n'a été écrit.");
+        window.showToast(window.t("Import annulé, rien n'a été écrit."));
     });
 
     commitButton.addEventListener("click", () => {
@@ -1203,7 +1224,7 @@ function initImportsTab() {
                 committingToken = committed.token;
                 // "Annuler" cannot stop a write already sent: it would claim nothing was written.
                 cancelButton.disabled = true;
-                result = await window.activity.track(window.api.commitImport(committed.token, [...forcedLines], edits), "Enregistrement des opérations...");
+                result = await window.activity.track(window.api.commitImport(committed.token, [...forcedLines], edits), window.t("Enregistrement des opérations..."));
             } catch (error) {
                 window.showToast(error.message, true);
                 return;
@@ -1213,7 +1234,7 @@ function initImportsTab() {
             }
             if (lastAnalysis !== committed) {
                 // Another preview was opened meanwhile (file or bank read): leave it on screen.
-                window.showToast("Import précédent terminé.");
+                window.showToast(window.t("Import précédent terminé."));
                 refreshAfterImport();
                 return;
             }
@@ -1225,17 +1246,19 @@ function initImportsTab() {
             const mirrorCount = result?.summary?.mirrors ?? 0;
             doneText.textContent =
                 mirrorCount > 0
-                    ? `Import terminé. ${mirrorCount} virement${mirrorCount > 1 ? "s" : ""} déjà saisi${mirrorCount > 1 ? "s" : ""} complété${mirrorCount > 1 ? "s" : ""} par le relevé.`
-                    : "Import terminé.";
+                    ? window.tn(mirrorCount,
+                        "Import terminé. {count} virement déjà saisi complété par le relevé.",
+                        "Import terminé. {count} virements déjà saisis complétés par le relevé.")
+                    : window.t("Import terminé.");
             done.append(window.ui.icon("circle-check"), doneText);
             const importedCount = result?.summary?.new ?? 0;
             if (result?.import_batch_id && importedCount > 0) {
-                const label = `Import : ${importedCount} opération${importedCount > 1 ? "s" : ""}`;
+                const label = window.tn(importedCount, "Import : {count} opération", "Import : {count} opérations");
                 const show = document.createElement("button");
                 show.type = "button";
                 show.className = "small";
                 show.id = "import-show-imported";
-                show.textContent = importedCount > 1 ? `Voir les ${importedCount} opérations importées` : "Voir l'opération importée";
+                show.textContent = importedCount > 1 ? window.t("Voir les {importedCount} opérations importées", { importedCount }) : window.t("Voir l'opération importée");
                 show.addEventListener("click", () =>
                     window.selectTransactionsImport(importedAccountId, result.import_batch_id, label)
                 );

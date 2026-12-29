@@ -55,8 +55,21 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 
+; The user picks the language; French, the first one, is offered whatever the language of Windows.
+; An update offers the language of the previous installation (UsePreviousLanguage, on by default).
+ShowLanguageDialog=yes
+LanguageDetectionMethod=none
+
 [Languages]
-Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+; The names are the codes NovaCompte reads in language.txt (see CurStepChanged).
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+fr.FolderNotEmpty=Ce dossier contient déjà d'autres fichiers. Choisissez un dossier vide ou un nouveau dossier : NovaCompte y installe son propre code et le remplace à chaque mise à jour.
+en.FolderNotEmpty=This folder already holds other files. Choose an empty folder or a new one: NovaCompte installs its own code there and replaces it at each update.
+fr.FolderNotWritable=Impossible d'écrire dans ce dossier sans droits administrateur. Choisissez un dossier de votre profil ou d'un autre disque, par exemple D:\NovaCompte.
+en.FolderNotWritable=This folder cannot be written without administrator rights. Choose a folder of your profile or of another disk, for example D:\NovaCompte.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -91,6 +104,7 @@ Type: filesandordirs; Name: "{app}\backend"; Check: IsOwnCodeFolder(ExpandConsta
 Type: filesandordirs; Name: "{app}\launcher"; Check: IsOwnCodeFolder(ExpandConstant('{app}\launcher'))
 Type: filesandordirs; Name: "{app}\money"; Check: IsOwnCodeFolder(ExpandConstant('{app}\money'))
 Type: filesandordirs; Name: "{app}\licenses"; Check: IsOwnCodeFolder(ExpandConstant('{app}\licenses'))
+Type: files; Name: "{app}\language.txt"
 Type: dirifempty; Name: "{app}"
 
 [Code]
@@ -102,6 +116,10 @@ begin
   // Just before [InstallDelete] runs: the checks use this answer, not the files being deleted.
   if CurStep = ssInstall then
     PreviousInstallFound := FileExists(ExpandConstant('{app}\launcher\newmoney_launcher.py'));
+  // The language chosen here is the one of the first start (backend.app_settings.read_language), until the
+  // user chooses another in NovaCompte. A failure only means a first start in French.
+  if CurStep = ssPostInstall then
+    SaveStringToFile(ExpandConstant('{app}\language.txt'), ActiveLanguage, False);
 end;
 
 // True when Folder may be deleted: {app} held NovaCompte before this installation, or Folder does
@@ -163,14 +181,12 @@ begin
   if DirExists(Folder) and not FileExists(AddBackslash(Folder) + 'launcher\newmoney_launcher.py')
      and not IsEmptyFolder(Folder) then
   begin
-    MsgBox('Ce dossier contient déjà d''autres fichiers. Choisissez un dossier vide ou un nouveau dossier : '
-      + 'NovaCompte y installe son propre code et le remplace à chaque mise à jour.', mbError, MB_OK);
+    MsgBox(CustomMessage('FolderNotEmpty'), mbError, MB_OK);
     Result := False;
   end
   else if not CanWriteIn(Folder) then
   begin
-    MsgBox('Impossible d''écrire dans ce dossier sans droits administrateur. '
-      + 'Choisissez un dossier de votre profil ou d''un autre disque, par exemple D:\NovaCompte.', mbError, MB_OK);
+    MsgBox(CustomMessage('FolderNotWritable'), mbError, MB_OK);
     Result := False;
   end;
 end;

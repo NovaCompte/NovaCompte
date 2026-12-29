@@ -32,7 +32,7 @@
     function updateProbableCounter(count) {
         const button = document.getElementById("probable-transfers-btn");
         if (!button) return;
-        button.textContent = `Virements probables (${count})`;
+        button.textContent = window.t("Virements probables ({count})", { count });
         button.classList.toggle("has-pending", count > 0);
     }
 
@@ -61,28 +61,28 @@
             const row = document.createElement("tr");
             row.append(
                 pairCell(window.ui.date(from.date)),
-                pairCell(from.account_name ?? `Compte ${from.account_id}`),
+                pairCell(from.account_name ?? window.t("Compte {account_id}", { account_id: from.account_id })),
                 pairCell(from.payee, "payee-col"),
-                pairCell(to.account_name ?? `Compte ${to.account_id}`),
+                pairCell(to.account_name ?? window.t("Compte {account_id}", { account_id: to.account_id })),
                 pairCell(to.payee, "payee-col"),
                 pairCell(window.ui.amount(Math.abs(from.amount)), "amount"),
-                pairCell(pair.date_diff_days === 0 ? "même jour" : `${pair.date_diff_days} j`)
+                pairCell(pair.date_diff_days === 0 ? window.t("même jour") : `${pair.date_diff_days} j`)
             );
             const actions = document.createElement("td");
             actions.className = "row-actions";
             const link = document.createElement("button");
             link.type = "button";
             link.className = "small primary";
-            link.textContent = "Relier";
-            link.title = `Faire un virement de ${from.account_name ?? ""} vers ${to.account_name ?? ""}`;
-            link.addEventListener("click", () => decide(link, () => window.api.linkTransfer(from.id, to.id), "Virement relié"));
+            link.textContent = window.t("Relier");
+            link.title = window.t("Faire un virement de {account_name} vers {account_name2}", { account_name: from.account_name ?? "", account_name2: to.account_name ?? "" });
+            link.addEventListener("click", () => decide(link, () => window.api.linkTransfer(from.id, to.id), window.t("Virement relié")));
             const dismiss = document.createElement("button");
             dismiss.type = "button";
             dismiss.className = "small";
-            dismiss.textContent = "Pas un virement";
-            dismiss.title = "Ne plus proposer cette paire";
+            dismiss.textContent = window.t("Pas un virement");
+            dismiss.title = window.t("Ne plus proposer cette paire");
             dismiss.addEventListener("click", () =>
-                decide(dismiss, () => window.api.dismissTransferSuggestion(from.id, to.id), "Paire écartée")
+                decide(dismiss, () => window.api.dismissTransferSuggestion(from.id, to.id), window.t("Paire écartée"))
             );
             actions.append(link, dismiss);
             row.appendChild(actions);

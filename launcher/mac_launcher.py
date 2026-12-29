@@ -94,6 +94,7 @@ try:
     from backend.services import folder_picker
     from launcher import edge, instance  # noqa: F401 - newmoney_launcher reports these in the Windows way
     from launcher import newmoney_launcher as common
+    from launcher.texts import tr
 except Exception:
     report_broken_install()
     raise SystemExit(1)
@@ -319,7 +320,8 @@ class _Run:
         return box[0]
 
     def _tell(self, message: str) -> None:
-        """Log message and show it."""
+        """Log message and show it, translated."""
+        message = tr(message)
         logger.error("Message shown to the user: %s", message)
         on_main(self.window.alert, message)
 

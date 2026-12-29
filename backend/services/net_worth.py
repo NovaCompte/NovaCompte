@@ -99,12 +99,8 @@ def check_range(date_from: date, date_to: date) -> None:
         )
 
 
-def networth_accounts(session: Session, choice: AccountChoice) -> tuple[list[Account], str, list[str]]:
-    """Accounts a net worth figure adds up, their currency, and the currencies left out.
-
-    The currency is the user's. Accounts chosen by one of the lists are read in it when one of
-    them is held in it, else in theirs. An id that no longer exists is ignored.
-    """
+def chosen_accounts(session: Session, choice: AccountChoice) -> list[Account]:
+    """The accounts of a choice, whatever their currency. An id that no longer exists is ignored."""
     query = select(Account).order_by(Account.sort_order, Account.id)
     if choice.account_ids:
         query = query.where(Account.id.in_(choice.account_ids))
@@ -112,9 +108,16 @@ def networth_accounts(session: Session, choice: AccountChoice) -> tuple[list[Acc
         query = query.where(Account.person_id.in_(choice.person_ids))
     if not choice.account_ids and not choice.person_ids and choice.tracked != "with":
         query = query.where(Account.tracked_separately.is_(choice.tracked == "only"))
-    every_account = of_kind(
-        session.exec(query).all(), choice.account_types or None, choice.availabilities or None
-    )
+    return of_kind(session.exec(query).all(), choice.account_types or None, choice.availabilities or None)
+
+
+def networth_accounts(session: Session, choice: AccountChoice) -> tuple[list[Account], str, list[str]]:
+    """Accounts a net worth figure adds up, their currency, and the currencies left out.
+
+    The currency is the user's. Accounts chosen by one of the lists are read in it when one of
+    them is held in it, else in theirs.
+    """
+    every_account = chosen_accounts(session, choice)
     currency = user_currency(session)
     if choice.account_ids or choice.person_ids or choice.account_types or choice.availabilities:
         currency = leading_currency(every_account, currency)

@@ -5,15 +5,15 @@
 (function () {
     "use strict";
 
-    const FIELD_LABELS = { payee: "Libellé", memo: "Mémo", raw_payee: "Libellé brut" };
+    const FIELD_LABELS = { payee: window.t("Libellé"), memo: window.t("Mémo"), raw_payee: window.t("Libellé brut") };
     const MATCH_LABELS = {
-        contient: "contient",
-        exact: "est exactement",
-        regex: "correspond à (regex)",
-        commence: "commence par",
+        contient: window.t("contient"),
+        exact: window.t("est exactement"),
+        regex: window.t("correspond à (regex)"),
+        commence: window.t("commence par"),
     };
-    const DIRECTION_LABELS = { any: "Tous", expense: "Dépense", income: "Revenu" };
-    const SOURCE_LABELS = { user: "Utilisateur", claude: "Claude" };
+    const DIRECTION_LABELS = { any: window.t("Tous"), expense: window.t("Dépense"), income: window.t("Revenu") };
+    const SOURCE_LABELS = { user: window.t("Utilisateur"), claude: "Claude" };
     const PREVIEW_DELAY_MS = 400;
     const THRESHOLD_DEFAULTS = {
         classifier_auto_threshold: 0.95,
@@ -61,10 +61,6 @@
         window.showToast(message, isError);
     }
 
-    function plural(count, word) {
-        return `${count} ${word}${count > 1 ? "s" : ""}`;
-    }
-
     // ---- Labels ----
 
     function categoryLabel(category) {
@@ -77,7 +73,7 @@
     /** What a rule does in plain words: "Virement : <compte>" or the category path. */
     function ruleTarget(rule) {
         if (rule.transfer_account_id) {
-            return `Virement : ${accountsById[rule.transfer_account_id]?.name ?? "?"}`;
+            return window.t("Virement : {name}", { name: accountsById[rule.transfer_account_id]?.name ?? "?" });
         }
         return categoryPath(rule.category_id);
     }
@@ -98,7 +94,7 @@
         );
         let text = all
             .map((c) => `${FIELD_LABELS[c.field] ?? c.field} ${MATCH_LABELS[c.match_type] ?? c.match_type} ${c.pattern}`)
-            .join(" et ");
+            .join(` ${window.t("et")} `);
         const extras = [];
         if (rule.direction && rule.direction !== "any") {
             extras.push(DIRECTION_LABELS[rule.direction] ?? rule.direction);
@@ -145,13 +141,13 @@
     function fillEditorCategories(selectedId, selectedTransferId = null) {
         const items = orderedCategoryItems(categories.filter((c) => !c.is_archived || c.id === selectedId));
         const select = byId("rule-category");
-        fillSelect(select, "(choisir une catégorie ou un virement)", items, selectedId);
+        fillSelect(select, window.t("(choisir une catégorie ou un virement)"), items, selectedId);
         const targets = accounts.filter((a) => !a.is_closed || a.id === selectedTransferId);
         if (targets.length > 0) {
             const group = document.createElement("optgroup");
-            group.label = "Virements";
+            group.label = window.t("Virements");
             for (const account of targets) {
-                const option = el("option", null, `Virement : ${account.name}${account.is_closed ? " (clos)" : ""}`);
+                const option = el("option", null, `${window.t("Virement : {name}", { name: account.name })}${account.is_closed ? ` ${window.t("(clos)")}` : ""}`);
                 option.value = `${TRANSFER_PREFIX}${account.id}`;
                 group.appendChild(option);
             }
@@ -188,10 +184,10 @@
         categoriesById = Object.fromEntries(categories.map((c) => [c.id, c]));
         accountsById = Object.fromEntries(accounts.map((a) => [a.id, a]));
         const filterItems = orderedCategoryItems(categories);
-        fillSelect(byId("rules-filter-category"), "Toutes catégories", filterItems, selectedNumber("rules-filter-category"));
+        fillSelect(byId("rules-filter-category"), window.t("Toutes catégories"), filterItems, selectedNumber("rules-filter-category"));
         fillSelect(
             byId("rule-account"),
-            "(tous les comptes)",
+            window.t("(tous les comptes)"),
             // Closed accounts last, marked, so an existing scope stays selectable.
             [
                 ...window.ui.accountsMenuOrder(accounts.filter((a) => !a.is_closed)),
@@ -242,7 +238,7 @@
             const card = el("div", "rule-card");
             card.dataset.ruleId = rule.id;
             card.appendChild(el("div", "rule-card-title", describeConditions(rule)));
-            const meta = `Cible : ${ruleTarget(rule)} - ${plural(rule.match_count ?? 0, "opération")} correspondante${(rule.match_count ?? 0) > 1 ? "s" : ""}`;
+            const meta = window.tn(rule.match_count ?? 0, "Cible : {target} - {count} opération correspondante", "Cible : {target} - {count} opérations correspondantes", { target: ruleTarget(rule) });
             card.appendChild(el("div", "rule-card-meta", meta));
             if (rule.note) {
                 card.appendChild(el("p", "rule-card-note", rule.note));
@@ -252,9 +248,9 @@
             }
             const buttons = el("div", "rule-card-actions");
             buttons.append(
-                actionButton("Activer", "small primary", () => activateRule(rule.id)),
-                actionButton("Modifier", "small", () => window.openRuleEditor(rule)),
-                actionButton("Rejeter", "small danger", () => rejectRule(rule.id))
+                actionButton(window.t("Activer"), "small primary", () => activateRule(rule.id)),
+                actionButton(window.t("Modifier"), "small", () => window.openRuleEditor(rule)),
+                actionButton(window.t("Rejeter"), "small danger", () => rejectRule(rule.id))
             );
             card.appendChild(buttons);
             container.appendChild(card);
@@ -291,7 +287,7 @@
             toggle.type = "checkbox";
             toggle.className = "switch";
             toggle.checked = rule.status === "active";
-            toggle.setAttribute("aria-label", "Règle active");
+            toggle.setAttribute("aria-label", window.t("Règle active"));
             toggle.addEventListener("change", () => toggleRule(rule, toggle.checked));
             toggleCell.appendChild(toggle);
 
@@ -307,9 +303,9 @@
 
             const actions = el("td", "actions");
             const actionGroup = el("span", "row-actions");
-            const editButton = window.ui.iconButton("pencil", "Modifier cette règle");
+            const editButton = window.ui.iconButton("pencil", window.t("Modifier cette règle"));
             editButton.addEventListener("click", () => window.openRuleEditor(rule));
-            const deleteButton = window.ui.iconButton("trash-2", "Supprimer cette règle", "danger");
+            const deleteButton = window.ui.iconButton("trash-2", window.t("Supprimer cette règle"), "danger");
             deleteButton.addEventListener("click", () => deleteRule(rule.id));
             actionGroup.append(editButton, deleteButton);
             actions.appendChild(actionGroup);
@@ -318,7 +314,7 @@
                 toggleCell,
                 conditionCell,
                 cell(ruleTarget(rule)),
-                cell(rule.scope_account_id ? accountsById[rule.scope_account_id]?.name ?? "?" : "Tous"),
+                cell(rule.scope_account_id ? accountsById[rule.scope_account_id]?.name ?? "?" : window.t("Tous")),
                 cell(String(rule.priority), "num"),
                 cell(String(rule.match_count ?? 0), "num"),
                 cell(SOURCE_LABELS[rule.source] ?? rule.source),
@@ -371,7 +367,7 @@
     function activateRule(id) {
         return guarded(async () => {
             await window.api.activateRule(id);
-            notify("Règle activée");
+            notify(window.t("Règle activée"));
             await refreshRules();
             await refreshSideLists();
         });
@@ -386,9 +382,9 @@
         const proposed = rules.filter((r) => r.status === "proposed");
         if (proposed.length === 0) return;
         const confirmed = await window.ui.confirm({
-            title: `Activer les ${plural(proposed.length, "règle")} proposée${proposed.length > 1 ? "s" : ""} ?`,
-            message: "Elles s'appliqueront aux prochains imports. Les opérations déjà présentes ne changent pas.",
-            confirmLabel: "Tout activer",
+            title: window.tn(proposed.length, "Activer la règle proposée ?", "Activer les {count} règles proposées ?"),
+            message: window.t("Elles s'appliqueront aux prochains imports. Les opérations déjà présentes ne changent pas."),
+            confirmLabel: window.t("Tout activer"),
         });
         if (!confirmed) return;
         let done = 0;
@@ -397,9 +393,9 @@
                 await window.api.activateRule(rule.id);
                 done += 1;
             }
-            notify(`${plural(done, "règle")} activée${done > 1 ? "s" : ""}`);
+            notify(window.tn(done, "{count} règle activée", "{count} règles activées"));
         } catch (error) {
-            notify(`${done} sur ${proposed.length} activée(s) : ${error.message}`, true);
+            notify(window.t("{done} sur {count} activée(s) : {message}", { done, count: proposed.length, message: error.message }), true);
         }
         await guarded(async () => {
             await refreshRules();
@@ -409,30 +405,30 @@
 
     async function rejectRule(id) {
         const confirmed = await window.ui.confirm({
-            title: "Rejeter cette règle proposée ?",
-            message: "La proposition est supprimée.",
-            confirmLabel: "Rejeter",
+            title: window.t("Rejeter cette règle proposée ?"),
+            message: window.t("La proposition est supprimée."),
+            confirmLabel: window.t("Rejeter"),
             danger: true,
         });
         if (!confirmed) return;
         await guarded(async () => {
             await window.api.deleteRule(id);
-            notify("Règle rejetée");
+            notify(window.t("Règle rejetée"));
             await refreshRules();
         });
     }
 
     async function deleteRule(id) {
         const confirmed = await window.ui.confirm({
-            title: "Supprimer cette règle ?",
-            message: "Les opérations déjà catégorisées gardent leur catégorie.",
-            confirmLabel: "Supprimer",
+            title: window.t("Supprimer cette règle ?"),
+            message: window.t("Les opérations déjà catégorisées gardent leur catégorie."),
+            confirmLabel: window.t("Supprimer"),
             danger: true,
         });
         if (!confirmed) return;
         await guarded(async () => {
             await window.api.deleteRule(id);
-            notify("Règle supprimée");
+            notify(window.t("Règle supprimée"));
             await refreshRules();
             await refreshSideLists();
         });
@@ -460,7 +456,7 @@
     function refreshConditionRows() {
         const rows = conditionRows();
         rows.forEach((row, index) => {
-            row.querySelector(".rule-condition-join").textContent = index === 0 ? "Si" : "Et";
+            row.querySelector(".rule-condition-join").textContent = index === 0 ? window.t("Si") : window.t("Et");
             row.querySelector("[data-remove-condition]").disabled = rows.length === 1;
         });
     }
@@ -479,17 +475,17 @@
 
     function addConditionRow(condition) {
         const row = el("div", "rule-condition-row");
-        const fieldSelect = optionSelect(FIELD_LABELS, "Champ", condition.field || "payee");
+        const fieldSelect = optionSelect(FIELD_LABELS, window.t("Champ"), condition.field || "payee");
         fieldSelect.dataset.part = "field";
-        const matchSelect = optionSelect(MATCH_LABELS, "Type de correspondance", condition.match_type || "contient");
+        const matchSelect = optionSelect(MATCH_LABELS, window.t("Type de correspondance"), condition.match_type || "contient");
         matchSelect.dataset.part = "match_type";
         const pattern = el("input");
         pattern.type = "text";
-        pattern.placeholder = "Motif";
-        pattern.setAttribute("aria-label", "Motif");
+        pattern.placeholder = window.t("Motif");
+        pattern.setAttribute("aria-label", window.t("Motif"));
         pattern.dataset.part = "pattern";
         pattern.value = condition.pattern || "";
-        const remove = actionButton("Retirer", "small", () => {
+        const remove = actionButton(window.t("Retirer"), "small", () => {
             row.remove();
             refreshConditionRows();
             schedulePreview();
@@ -504,17 +500,17 @@
         const title = byId("rule-editor-title");
         const hint = byId("rule-editor-hint");
         const notActive = editingRule && editingRule.status !== "active";
-        title.textContent = editingRule ? `Modifier la règle #${editingRule.id}` : "Nouvelle règle";
+        title.textContent = editingRule ? window.t("Modifier la règle #{id}", { id: editingRule.id }) : window.t("Nouvelle règle");
         hint.hidden = !notActive;
         if (editingRule && editingRule.status === "proposed") {
             hint.textContent =
-                "Règle proposée : l'enregistrer ne l'active pas. Utiliser Activer dans la liste des règles proposées.";
+                window.t("Règle proposée : l'enregistrer ne l'active pas. Utiliser Activer dans la liste des règles proposées.");
         } else if (notActive) {
-            hint.textContent = "Règle désactivée : l'enregistrer ne la reactive pas. Utiliser l'interrupteur de la liste.";
+            hint.textContent = window.t("Règle désactivée : l'enregistrer ne la reactive pas. Utiliser l'interrupteur de la liste.");
         }
         for (const id of ["rule-apply-uncategorized", "rule-apply-all"]) {
             byId(id).disabled = busy || Boolean(notActive);
-            byId(id).title = notActive ? "Une règle doit être active pour être appliquée" : "";
+            byId(id).title = notActive ? window.t("Une règle doit être active pour être appliquée") : "";
         }
         byId("rule-save").disabled = busy;
     }
@@ -589,18 +585,22 @@
     function renderPreview(result, hasCategory) {
         const box = byId("rule-preview");
         box.replaceChildren();
-        let summary = `${plural(result.match_count, "opération")} correspondante${result.match_count > 1 ? "s" : ""}, dont ${result.uncategorized_count} non catégorisée${result.uncategorized_count > 1 ? "s" : ""}`;
+        const parts = [
+            window.tn(result.match_count, "{count} opération correspondante", "{count} opérations correspondantes"),
+            window.tn(result.uncategorized_count, "dont {count} non catégorisée", "dont {count} non catégorisées"),
+        ];
         if (hasCategory) {
-            summary += `, ${result.would_change_count} ${result.would_change_count > 1 ? "changeraient" : "changerait"} de catégorie`;
+            parts.push(window.tn(result.would_change_count, "{count} changerait de catégorie", "{count} changeraient de catégorie"));
         }
+        const summary = parts.join(", ");
         box.appendChild(el("p", "rule-preview-summary", summary));
         const samples = (result.samples || []).slice(0, 20);
         if (samples.length === 0) return;
         const wrapper = el("div", "table-scroll");
         const table = el("table", "rule-preview-table");
         const head = el("tr");
-        for (const label of ["Date", "Compte", "Libellé", "Mémo", "Montant", "Catégorie actuelle"]) {
-            head.appendChild(el("th", label === "Montant" ? "num" : null, label));
+        for (const label of [window.t("Date"), window.t("Compte"), window.t("Libellé"), window.t("Mémo"), window.t("Montant"), window.t("Catégorie actuelle")]) {
+            head.appendChild(el("th", label === window.t("Montant") ? "num" : null, label));
         }
         const thead = el("thead");
         thead.appendChild(head);
@@ -615,7 +615,7 @@
                 cell(sample.payee),
                 cell(sample.memo),
                 amount,
-                cell(sample.current_category_path || "(aucune)")
+                cell(sample.current_category_path || window.t("(aucune)"))
             );
             tbody.appendChild(row);
         }
@@ -634,7 +634,7 @@
 
     async function fetchPreview(payload) {
         const body = previewBody(payload);
-        if (!body) throw new Error("Aucune catégorie disponible");
+        if (!body) throw new Error(window.t("Aucune catégorie disponible"));
         return window.api.previewRule(body);
     }
 
@@ -642,7 +642,7 @@
         const seq = ++previewSeq;
         const payload = buildPayload();
         if (!payload) {
-            renderPreviewMessage("Saisir un motif pour voir l'aperçu.");
+            renderPreviewMessage(window.t("Saisir un motif pour voir l'aperçu."));
             return;
         }
         try {
@@ -651,7 +651,7 @@
             renderPreview(result, hasTarget(payload));
         } catch (error) {
             if (seq !== previewSeq) return;
-            renderPreviewMessage(`Aperçu indisponible : ${error.message}`, true);
+            renderPreviewMessage(window.t("Aperçu indisponible : {message}", { message: error.message }), true);
         }
     }
 
@@ -664,11 +664,11 @@
     function validatedPayload() {
         const payload = buildPayload();
         if (!payload) {
-            notify("Saisir un motif", true);
+            notify(window.t("Saisir un motif"), true);
             return null;
         }
         if (!hasTarget(payload)) {
-            notify("Choisir une catégorie ou un virement", true);
+            notify(window.t("Choisir une catégorie ou un virement"), true);
             return null;
         }
         return payload;
@@ -707,7 +707,7 @@
             const payload = validatedPayload();
             if (!payload) return;
             await saveRule(payload);
-            notify("Règle enregistrée");
+            notify(window.t("Règle enregistrée"));
             await refreshRules();
             await refreshSideLists();
             runPreview();
@@ -719,24 +719,27 @@
             const payload = validatedPayload();
             if (!payload) return;
             if (editingRule && editingRule.status !== "active") {
-                notify("Une règle doit être active pour être appliquée", true);
+                notify(window.t("Une règle doit être active pour être appliquée"), true);
                 return;
             }
             if (includeCategorized) {
                 const fresh = await fetchPreview(payload);
                 const changed = fresh.would_change_count;
                 const added = fresh.uncategorized_count;
-                const message = `${plural(changed, "opération")} déjà catégorisée${changed > 1 ? "s" : ""} ${changed > 1 ? "changeront" : "changera"} de catégorie, ${added} non catégorisée${added > 1 ? "s" : ""} ${added > 1 ? "seront" : "sera"} catégorisée${added > 1 ? "s" : ""}.`;
+                const message = [
+                    window.tn(changed, "{count} opération déjà catégorisée changera de catégorie", "{count} opérations déjà catégorisées changeront de catégorie"),
+                    window.tn(added, "{count} non catégorisée sera catégorisée.", "{count} non catégorisées seront catégorisées."),
+                ].join(", ");
                 const confirmed = await window.ui.confirm({
-                    title: "Appliquer la règle à toutes les opérations ?",
+                    title: window.t("Appliquer la règle à toutes les opérations ?"),
                     message,
-                    confirmLabel: "Appliquer",
+                    confirmLabel: window.t("Appliquer"),
                 });
                 if (!confirmed) return;
             }
             const saved = await saveRule(payload);
-            const result = await window.activity.track(window.api.applyRule(saved.id, includeCategorized), "Application de la règle...");
-            notify(`${plural(result.updated, "opération")} catégorisée${result.updated > 1 ? "s" : ""}`);
+            const result = await window.activity.track(window.api.applyRule(saved.id, includeCategorized), window.t("Application de la règle..."));
+            notify(window.tn(result.updated, "{count} opération catégorisée", "{count} opérations catégorisées"));
             await refreshRules();
             await refreshSideLists();
             runPreview();
@@ -785,7 +788,7 @@
             const amount = cell(formatAmount(conflict.amount), "num amount");
             amount.classList.toggle("negative", conflict.amount < 0);
             const ruleText = conflict.rules
-                .map((r) => `#${r.id} ${r.category_path ?? "(sans catégorie)"}`)
+                .map((r) => `#${r.id} ${r.category_path ?? window.t("(sans catégorie)")}`)
                 .join(" ; ");
             row.append(
                 cell(window.ui.date(conflict.date)),
@@ -817,7 +820,7 @@
             total.classList.toggle("negative", payee.total < 0);
             const actions = el("td", "actions");
             actions.appendChild(
-                actionButton("Créer une règle", "small", () =>
+                actionButton(window.t("Créer une règle"), "small", () =>
                     guarded(async () => {
                         const draft = await window.api.getRuleDraft(payee.sample_transaction_id);
                         await window.openRuleEditor(draft);
@@ -860,14 +863,14 @@
     function saveThreshold(key, input) {
         const value = parseThreshold(input.value.trim());
         if (value === null) {
-            notify("Le seuil doit être un nombre entre 0 et 1", true);
+            notify(window.t("Le seuil doit être un nombre entre 0 et 1"), true);
             input.value = String(savedThresholds[key]);
             return Promise.resolve();
         }
         return guarded(async () => {
             await window.api.setSetting(key, String(value));
             savedThresholds[key] = value;
-            notify("Seuil enregistré");
+            notify(window.t("Seuil enregistré"));
         });
     }
 
@@ -876,7 +879,7 @@
         const table = byId("classifier-evaluation");
         const button = byId("classifier-evaluate");
         button.disabled = true;
-        info.textContent = "Évaluation en cours...";
+        info.textContent = window.t("Évaluation en cours...");
         try {
             const result = await window.api.evaluateClassifier();
             const tbody = table.querySelector("tbody");
@@ -884,9 +887,12 @@
             table.hidden = result.rows.length === 0;
             info.textContent = result.message
                 ? result.message
-                : `Entraînement : ${plural(result.train_size, "opération")}, test : ${plural(result.test_size, "opération")}.`;
+                : window.t("Entraînement : {train}, test : {test}.", {
+                    train: window.tn(result.train_size, "{count} opération", "{count} opérations"),
+                    test: window.tn(result.test_size, "{count} opération", "{count} opérations"),
+                });
             for (const item of result.rows) {
-                const percent = (value) => (value === null || value === undefined ? "-" : `${(value * 100).toFixed(1).replace(".", ",")} %`);
+                const percent = (value) => (value === null || value === undefined ? "-" : `${(value * 100).toFixed(1).replace(".", window.i18n.decimalMark)} %`);
                 const row = el("tr");
                 row.append(cell(String(item.threshold), "num"), cell(percent(item.coverage), "num"), cell(percent(item.precision), "num"));
                 tbody.appendChild(row);

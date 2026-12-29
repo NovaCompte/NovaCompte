@@ -16,19 +16,19 @@
 
     /** Display key -> French label, in the order offered to the user. */
     const DISPLAY_LABELS = {
-        table: "Tableau",
-        bars: "Barres",
-        line: "Courbe",
-        area: "Aires",
-        donut: "Anneau",
-        kpi: "Chiffre clé",
+        table: window.t("Tableau"),
+        bars: window.t("Barres"),
+        line: window.t("Courbe"),
+        area: window.t("Aires"),
+        donut: window.t("Anneau"),
+        kpi: window.t("Chiffre clé"),
         sankey: "Sankey",
     };
 
-    const SECTION_LABELS = { expense: "Dépenses", income: "Revenus", balance: "Solde", both: "Dépenses et revenus" };
+    const SECTION_LABELS = { expense: window.t("Dépenses"), income: window.t("Revenus"), balance: window.t("Solde"), both: window.t("Dépenses et revenus") };
     /** Displays that can draw income and expenses together (section "both"). */
     const BOTH_DISPLAYS = ["bars", "line"];
-    const SANKEY_DIRECTION_LABELS = { expense: "Dépenses", income: "Revenus", flow: "Flux complet" };
+    const SANKEY_DIRECTION_LABELS = { expense: window.t("Dépenses"), income: window.t("Revenus"), flow: window.t("Flux complet") };
 
     /**
      * Displays that make sense for report parameters. Mirrors compatible_displays() of
@@ -86,7 +86,7 @@
             for (const column of columns) {
                 values[column.key] = rest.reduce((sum, row) => sum + (row.values[column.key] || 0), 0);
             }
-            kept.push({ label: "Autres", values, total: rest.reduce((sum, row) => sum + row.total, 0), other: true });
+            kept.push({ label: window.t("Autres"), values, total: rest.reduce((sum, row) => sum + row.total, 0), other: true });
         }
         return kept;
     }
@@ -135,7 +135,7 @@
         const incomeSection = sections.find((section) => section.key === "income");
         const expenseSection = sections.find((section) => section.key === "expense");
         const keys = temporal ? columns.map((column) => column.key) : [null];
-        const labels = temporal ? columns.map((column) => column.label) : ["Total"];
+        const labels = temporal ? columns.map((column) => column.label) : [window.t("Total")];
         const value = (section, key) => {
             if (!section) return 0;
             return key === null ? section.total || 0 : section.column_totals?.[key] || 0;
@@ -175,7 +175,7 @@
             tension: 0.25,
             fill: false,
         });
-        const balanceCurve = curve("Solde", balance, theme.text);
+        const balanceCurve = curve(window.t("Solde"), balance, theme.text);
         // Hex theme colours with an alpha suffix, as the area display does.
         balanceCurve.fill = { target: "origin", above: `${theme.income}33`, below: `${theme.expense}33` };
         balanceCurve.borderDash = [5, 3];
@@ -183,7 +183,7 @@
             type: "line",
             data: {
                 labels,
-                datasets: [curve("Revenus", income, theme.income), curve("Dépenses", expense, theme.expense), balanceCurve],
+                datasets: [curve(window.t("Revenus"), income, theme.income), curve(window.t("Dépenses"), expense, theme.expense), balanceCurve],
             },
             options,
         };
@@ -212,7 +212,7 @@
                 labels,
                 datasets: [
                     {
-                        label: "Revenus",
+                        label: window.t("Revenus"),
                         data: income,
                         backgroundColor: theme.income,
                         borderRadius: 2,
@@ -220,7 +220,7 @@
                         order: 2,
                     },
                     {
-                        label: "Dépenses",
+                        label: window.t("Dépenses"),
                         data: expenseData,
                         backgroundColor: theme.expense,
                         borderRadius: 2,
@@ -230,7 +230,7 @@
                     {
                         // A line drawn over the bars, on its own stack so it is not added to them.
                         type: "line",
-                        label: "Solde",
+                        label: window.t("Solde"),
                         data: balance,
                         stack: "balance",
                         borderColor: theme.text,
@@ -259,7 +259,7 @@
                 labels: bars.map((row) => row.label),
                 datasets: [
                     {
-                        label: "Total",
+                        label: window.t("Total"),
                         data: bars.map((row) => row.total),
                         backgroundColor: theme.series[0],
                         borderRadius: 3,
@@ -444,7 +444,7 @@
         box.appendChild(value);
         if (delta !== null && delta !== undefined) {
             const sign = delta > 0 ? "+" : "";
-            const percent = deltaPct === null || deltaPct === undefined ? "" : ` (${sign}${deltaPct.toFixed(1).replace(".", ",")} %)`;
+            const percent = deltaPct === null || deltaPct === undefined ? "" : ` (${sign}${deltaPct.toFixed(1).replace(".", window.i18n.decimalMark)} %)`;
             const change = el("div", "kpi-delta", `${sign}${window.ui.money(delta, result.currency)}${percent}`);
             // Red ink convention of the app: only the bad direction is coloured (more
             // spending, less income, a worse balance); a good change stays neutral.
@@ -455,11 +455,11 @@
                 el(
                     "div",
                     "hint kpi-compare",
-                    `contre ${window.ui.money(compareTotal, result.currency)} du ${window.ui.date(result.compare.start)} au ${window.ui.date(result.compare.end)}`
+                    window.t("contre {compareTotal} du {start} au {end}", { compareTotal: window.ui.money(compareTotal, result.currency), start: window.ui.date(result.compare.start), end: window.ui.date(result.compare.end) })
                 )
             );
         }
-        box.appendChild(el("div", "hint", `Du ${window.ui.date(result.start)} au ${window.ui.date(result.end)}`));
+        box.appendChild(el("div", "hint", window.t("Du {start} au {end}", { start: window.ui.date(result.start), end: window.ui.date(result.end) })));
         container.replaceChildren(box);
     }
 

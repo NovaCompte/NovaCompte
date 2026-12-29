@@ -13,8 +13,8 @@
     "use strict";
 
     const PICK_URL = "/security/pick-folder";
-    const BROWSE_LABEL = "Parcourir...";
-    const NETWORK_MESSAGE = "NovaCompte ne répond pas : vérifiez que l'application est lancée";
+    const BROWSE_LABEL = window.t("Parcourir...");
+    const NETWORK_MESSAGE = window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée");
 
     /**
      * Ask the server for the folder dialog, starting at the folder typed in the field.
@@ -32,9 +32,9 @@
         } catch {
             return { path: null, error: NETWORK_MESSAGE };
         }
-        const body = await response.json().catch(() => null);
+        const body = window.i18n.fromServer(await response.json().catch(() => null));
         if (!response.ok) {
-            const detail = body && typeof body.detail === "string" ? body.detail : `Erreur inattendue (code ${response.status})`;
+            const detail = body && typeof body.detail === "string" ? body.detail : window.t("Erreur inattendue (code {status})", { status: response.status });
             return { path: null, error: detail };
         }
         return { path: body && typeof body.path === "string" ? body.path : null, error: null };
@@ -53,7 +53,9 @@
         button.className = "folder-browse";
         button.textContent = BROWSE_LABEL;
         const nameWindow = () => {
-            button.title = `Choisir le dossier dans une fenêtre ${window.platform.is("mac") ? "du Mac" : "de Windows"}`;
+            button.title = window.platform.is("mac")
+                ? window.t("Choisir le dossier dans une fenêtre du Mac")
+                : window.t("Choisir le dossier dans une fenêtre de Windows");
         };
         nameWindow();
         window.platform.ready.then(nameWindow); // the first screen may be drawn before the server says it

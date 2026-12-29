@@ -1,8 +1,10 @@
+import pytest
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from backend.models import Category
+from backend.models import Category, Setting
 from backend.services.seed_categories import (
     DEFAULT_CATEGORIES_CSV,
+    load_english_names,
     match_key,
     parse_categories_csv,
     seed_categories,
@@ -177,3 +179,47 @@ def test_seed_twice_on_a_money_base_creates_nothing_the_second_time():
     assert len(session.exec(select(Category)).all()) == count
     names = {c.name for c in session.exec(select(Category).where(Category.parent_id.is_(None))).all()}
     assert "Assurances" not in names and "Impôts et taxes" not in names
+
+
+def _tree(session: Session) -> set[tuple[str, str]]:
+    categories = session.exec(select(Category)).all()
+    names = {category.id: category.name for category in categories}
+    return {(names.get(category.parent_id, ""), category.name) for category in categories}
+
+
+def test_every_default_name_has_its_english():
+    rows = parse_categories_csv(DEFAULT_CATEGORIES_CSV)
+    names = load_english_names()
+    used = {row[field] for row in rows for field in ("category", "subcategory", "report_group") if row[field]}
+    assert used == set(names)
+    assert all(english.strip() == english != "" for english in names.values())
+
+
+def test_the_two_languages_give_trees_of_the_same_size():
+    """Two French names sharing one English one under a parent would merge two categories."""
+    french, english = make_session(), make_session()
+    assert seed_categories_from_csv(french, language="fr")["created"] == 131
+    assert seed_categories_from_csv(english, language="en")["created"] == 131
+    assert ("Insurance", "Home") in _tree(english)
+    assert ("Assurances", "Habitation") in _tree(french)
+
+
+@pytest.mark.parametrize("first, second", [("fr", "en"), ("en", "fr")])
+def test_a_tree_of_the_other_language_is_not_doubled(first: str, second: str):
+    session = make_session()
+    seed_categories_from_csv(session, language=first)
+    before = _tree(session)
+
+    assert seed_categories_from_csv(session, language=second)["created"] == 0
+    assert _tree(session) == before
+
+
+def test_the_language_of_the_interface_decides():
+    session = make_session()
+    session.add(Setting(key="language", value="en"))
+    session.commit()
+
+    seed_categories_from_csv(session)
+
+    assert ("", "Food") in _tree(session)
+    assert ("", "Alimentation") not in _tree(session)

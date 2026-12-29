@@ -41,7 +41,7 @@ backend/
   schemas.py         schémas d'entrée et de sortie de l'API (Pydantic)
   routers/           une route REST par fichier et par domaine
   services/          règles métier, partagées par REST et MCP
-    data/            liste de catégories par défaut (categories_seed.csv)
+    data/            liste de catégories par défaut (categories_seed.csv) et ses noms anglais (categories_seed_en.csv)
   mcp/               serveur MCP : interrupteur, session, outils, rappel du dossier ouvert (folder_note.py)
   app_settings.py    liste des dossiers de comptes, dossier ouvert, empreintes des jetons de Claude (%APPDATA%\New Money\settings.json)
   runtime.py         demandes d'arrêt et de redémarrage du processus
@@ -88,7 +88,7 @@ flowchart TB
     CC -- MCP HTTP --> M
 ```
 
-Les erreurs métier sont des exceptions `ServiceError` (et sous-classes `NotFoundError`, `ConflictError`, `ValidationError`). `main.py` les convertit en réponse JSON `{"detail": ...}` avec leur code HTTP ; le MCP montre leur message en français à Claude.
+Les erreurs métier sont des exceptions `ServiceError` (et sous-classes `NotFoundError`, `ConflictError`, `ValidationError`). `main.py` les convertit en réponse JSON `{"detail": ...}` avec leur code HTTP, et `detail_fr` quand la phrase française est différente ; le MCP montre leur message en français à Claude.
 
 ## Démarrage
 
@@ -287,6 +287,7 @@ Un **dossier de comptes** est un dossier de données complet (base, fichier de c
 - **Migration** : un fichier en version 1 (`data_dir` et la liste `recent_data_dirs`) est converti à sa première lecture, puis réécrit en version 2. `data_dir` puis chaque dossier récent deviennent des entrées nommées d'après le dernier élément de leur chemin (suffixe " (2)" en cas de doublon) ; `recent_data_dirs` disparaît ; `previous_data_dir` est gardé tel quel et n'entre pas dans la liste. Les entrées créées par la migration portent `"from_v1": true` (absent partout ailleurs, gardé par chaque écriture) : ce sont les dossiers connus avant la mise à jour, les seuls dont la base peut passer ses empreintes de jetons à l'ordinateur (voir [Serveur MCP](#serveur-mcp)). Une liste `folders` déjà présente dans un fichier en version 1 (la 3.0.0 garde les clés inconnues mais réécrit la version 1 quand elle efface un réglage) est conservée telle quelle, identifiants, noms et marques compris ; seuls les chemins absents s'y ajoutent. Une erreur d'écriture à ce moment est journalisée et ignorée (la migration se refait à la lecture suivante). La marque appartient aux données, pas au chemin : elle les suit lors d'un déplacement depuis Options, et elle est retirée dès que l'entrée peut désigner une autre base ("Retrouver", import d'une base existante, restauration d'un export).
 - Les écritures lisent le fichier en mode strict (`_load(strict=True)`) : un fichier verrouillé par un autre programme ou abîmé n'est jamais reconstruit à partir de rien, ce qui ferait perdre la liste. L'écriture est atomique (fichier temporaire du même dossier, `fsync`, puis `os.replace`). Une clé inconnue est conservée. Chaque lecture-modification-écriture du module se fait sous un même verrou réentrant du processus (`_settings_update`), pour qu'un déverrouillage dans un onglet et la création d'un jeton dans un autre ne réécrivent pas l'un par-dessus l'autre.
 - `clear_data_dir` (écran `data_dir_missing`, "Choisir un autre dossier") efface `data_dir` et garde la liste : l'écran de choix propose alors aussi les dossiers connus. Un dossier choisi au premier lancement (`/security/data-dir`) ou déplacé depuis Options (`/security/data-dir/move`) met la liste à jour : le premier y entre, le second change de chemin en gardant son nom (`write_data_dir`).
+- `GET /security/status` donne aussi, pour le poste local et hors mode serveur, `language` (`app_settings.read_language`) quand une langue a été choisie : un navigateur qui n'en retient aucune la prend.
 - `GET /security/status` ajoute, pour le poste local et hors mode serveur, `folder_count`, et `folder_id` / `folder_name` dès que le dossier en cours est dans la liste. L'interface s'en sert pour nommer le dossier (écran du mot de passe, menu, titre de l'onglet si `folder_count >= 2`) et pour détecter la fin d'un redémarrage : le `folder_id` change, alors que l'état est souvent `locked` avant comme après.
 
 **Routes.** Le routeur `backend/routers/folders.py` (préfixe `/security/folders`) a pour dépendance de routeur `refuse_in_server_mode` : en mode serveur, la liste n'existe pas et chaque route répond 409. Les trois routes sans session, `GET /folders`, `POST /folders` et `POST /folders/open`, sont dans `FREE_PATHS` (`backend/security/guard.py`, qui ne connaît que des chemins exacts : d'où l'identifiant dans le corps pour l'ouverture), parce qu'on doit pouvoir quitter un dossier dont le mot de passe est perdu. Elles ne lisent ni n'effacent aucune donnée de comptes, et n'ont que la règle du poste local (`_require_local_client`, et liste vide pour un autre appareil) : elles restent donc servies à qui est sur le poste, même quand l'application est déverrouillée dans un autre navigateur du même poste. C'est assumé : le changement verrouille tout, et le dossier d'arrivée demande son mot de passe. Ces trois routes ne répondent qu'à ce poste (contrôles Origin, Host et boucle locale) : un autre compte Windows du même PC pourrait donc lire les noms et chemins des dossiers, forcer un verrouillage et un redémarrage, et créer l'arborescence vide d'un nouveau dossier ; risque accepté. Le tableau des routes figure plus haut ; les identifiants de dossier sont dans l'URL des routes qui effacent ou modifient (jamais un chemin arbitraire).
@@ -415,7 +416,7 @@ Au démarrage dans l'état `setup` seulement, `backend/security/setup_token.py` 
 - `POST /security/data-dir`, `data-dir/reset`, `data-dir/move`, `data-dir/delete-old`, `pick-folder` et toutes les routes `/security/folders*` (`refuse_in_server_mode`) répondent 409 (dossier fixé par `NEWMONEY_DATA_DIR`). `POST /app/heartbeat` et `/app/closing` répondent 204 sans effet.
 - Les redémarrages demandés par l'application (`runtime.restarts_by_itself()`) arrêtent le processus proprement ; la politique `restart: unless-stopped` de Docker le relance, et la page attend comme sous le lanceur. Un redémarrage reverrouille la base.
 - `GET /health` renvoie `source_url`, l'adresse du code source (nulle tant que `PUBLIC_REPO` n'est pas renseigné) : Options > À propos en fait un lien, demandé par l'article 13 de l'AGPL.
-- `GET /health` renvoie aussi `update_check` (vrai quand `services/update_check.PUBLIC_REPO` est renseigné : l'interface n'affiche alors le bouton « Vérifier les mises à jour » de Options > A propos). `GET /updates/check` (`routers/updates.py`, application déverrouillée) interroge l'API GitHub (`/repos/<dépôt>/releases/latest`, `User-Agent: NovaCompte`, rien d'autre) et rend `{current, latest, newer, url}` ; GitHub injoignable ou refusant donne 503, jamais 401 ni 423. Aucun appel hors du clic sur le bouton.
+- `GET /health` renvoie aussi `update_check` (vrai quand `services/update_check.PUBLIC_REPO` est renseigné : l'interface n'affiche alors le bouton « Vérifier les mises à jour » de Options > A propos). `GET /updates/check` (`routers/updates.py`, application déverrouillée) interroge l'API GitHub (`/repos/<dépôt>/releases/latest`, `User-Agent: NovaCompte`, rien d'autre) et rend `{current, latest, newer, url}` ; GitHub injoignable ou refusant donne 503, jamais 401 ni 423. `GET /updates/notice` (`services/update_notice.py`) sert l'annonce en bas du menu, sans réseau : `{choice, latest, newer, url, due}`. Quand `due` est vrai, la page appelle `POST /updates/notice/search`, qui interroge GitHub sans garder de session de base ouverte (une restauration ou un verrouillage n'attend donc pas GitHub) et rend la même réponse. L'accord est le réglage `update_notice` de la base (`on`, `off`, absent tant que la question n'a pas de réponse) ; sans `on`, GitHub n'est jamais contacté. Avec `on`, un essai par 24 heures au plus, noté dans `update_last_check` avant l'appel ; un échec est silencieux et la dernière version connue reste annoncée. La version est comparée à chaque lecture : l'annonce cesse dès la mise à jour. Aucun autre appel à GitHub.
 - `GET /health` renvoie aussi `server_mode`. L'interface (`frontend/js/api.js`) pose alors la classe `server-mode` sur `body`, et la feuille de style masque les éléments marqués `exe-only`, qui n'ont de sens que sur le PC : dossier de données, bouton « Ouvrir le dossier de l'extension » et son étape, connexion automatique de Claude Code. Options > Assistants IA affiche à la place la commande `claude mcp add` à copier.
 
 ### Image
@@ -531,6 +532,42 @@ flowchart LR
     S --> M
     M --> O[Résultat JSON : sections + solde]
     O --> T[Tableau, graphique, CSV, détail d'une cellule]
+```
+
+### Bilan
+
+La vue Bilan de l'onglet États (`GET /reports/review`, `services/review.py`) ne porte aucune règle de calcul : elle réunit, pour une période et un choix de comptes, les chiffres des services des autres onglets. Un chiffre du bilan est donc toujours celui de son onglet. Un seul calcul lui est propre : la variation du patrimoine, expliquée par ce qui reste des revenus, l'effet des titres et le reste. La page reçoit tout en une fois ; cocher une zone ne redemande rien au serveur. L'impression et le PDF sont ceux du navigateur.
+
+```mermaid
+flowchart LR
+    N[net_worth_daily] --> B[review.build_review]
+    P[pivot] --> B
+    G[portfolio_gains, portfolio_service] --> B
+    A[subscriptions_service] --> B
+    L[loans_service] --> B
+    B --> F[Feuille : review.js]
+    B --> M[Outil MCP get_review]
+    F --> I[Impression, PDF]
+```
+
+### Abonnements
+
+L'onglet Abonnements ne stocke que des décisions (`subscriptions` : suivi, écarté ou résilié, avec les mots et le montant qui reconnaissent les paiements). Tout le reste est recalculé à chaque lecture depuis les opérations : un import, une correction ou une suppression est donc toujours pris en compte. `services/recurring.py` trouve les séries régulières (fonctions pures, sans base) ; `services/subscriptions_service.py` les rapproche des décisions, puis calcule coûts, dates et alertes. Rien n'écrit dans les opérations.
+
+Ce que l'utilisateur dit d'une opération passe avant la détection : `subscription_links` (rattachée à une décision, ou détachée d'elle) et `subscription_names` (les noms appris en rattachant). Avant la détection, un paiement rattaché ou porteur d'un nom appris prend la clé de sa décision ; un paiement détaché en est retiré.
+
+```mermaid
+flowchart LR
+    T[(transactions)] --> N[_rename : noms appris, liens]
+    L[(subscription_links, subscription_names)] --> N
+    N --> R[recurring.find_streams]
+    R --> S[subscriptions_service.overview]
+    D[(subscriptions : décisions)] --> S
+    S --> P[Paiements proposés]
+    S --> F[Suivis : coût, prochain, évolution]
+    S --> A[Alertes]
+    A --> B[Tableau de bord, bloc À faire]
+    P -- Suivre / Écarter --> D
 ```
 
 ### Bourse
@@ -843,6 +880,31 @@ erDiagram
         VARCHAR key PK
         VARCHAR value
     }
+    subscription_links {
+        INTEGER id PK
+        INTEGER subscription_id FK
+        INTEGER transaction_id FK
+        BOOLEAN attached
+    }
+    subscription_names {
+        INTEGER id PK
+        INTEGER subscription_id FK
+        VARCHAR payee_key
+    }
+    subscriptions {
+        INTEGER id PK
+        VARCHAR name
+        VARCHAR payee_key
+        FLOAT amount
+        VARCHAR kind
+        VARCHAR rhythm
+        VARCHAR status
+        DATE ended_on
+        DATE seen_until
+        VARCHAR note
+        DATETIME created_at
+        DATETIME updated_at
+    }
     transaction_splits {
         INTEGER id PK
         INTEGER transaction_id FK
@@ -913,6 +975,9 @@ erDiagram
     categories ||--o{ rules : "category_id"
     accounts ||--o{ rules : "transfer_account_id"
     accounts ||--o{ rules : "scope_account_id"
+    subscriptions ||--o{ subscription_links : "subscription_id"
+    transactions ||--o{ subscription_links : "transaction_id"
+    subscriptions ||--o{ subscription_names : "subscription_id"
     transactions ||--o{ transaction_splits : "transaction_id"
     categories ||--o{ transaction_splits : "category_id"
     accounts ||--o{ transactions : "account_id"
@@ -996,6 +1061,7 @@ Routes générées depuis `backend.main.app` :
 | GET | `/help/search` | help |
 | GET | `/imports` | imports |
 | DELETE | `/imports/analysis/{token}` | imports |
+| POST | `/imports/analysis/{token}/columns` | imports |
 | POST | `/imports/analyze` | imports |
 | POST | `/imports/commit` | imports |
 | POST | `/imports/decrypt` | imports |
@@ -1066,6 +1132,7 @@ Routes générées depuis `backend.main.app` :
 | GET | `/reports/pivot/saved` | reports |
 | POST | `/reports/pivot/saved` | reports |
 | PUT | `/reports/pivot/saved/{saved_report_id}` | reports |
+| GET | `/reports/review` | reports |
 | POST | `/reports/run` | reports |
 | POST | `/reports/sankey` | reports |
 | GET | `/reports/saved` | reports |
@@ -1114,6 +1181,14 @@ Routes générées depuis `backend.main.app` :
 | POST | `/security/unlock` | security |
 | GET | `/settings/{key}` | settings |
 | PUT | `/settings/{key}` | settings |
+| GET | `/subscriptions` | subscriptions |
+| POST | `/subscriptions` | subscriptions |
+| GET | `/subscriptions/alerts` | subscriptions |
+| DELETE | `/subscriptions/{subscription_id}` | subscriptions |
+| PATCH | `/subscriptions/{subscription_id}` | subscriptions |
+| GET | `/subscriptions/{subscription_id}/links` | subscriptions |
+| POST | `/subscriptions/{subscription_id}/links` | subscriptions |
+| DELETE | `/subscriptions/{subscription_id}/names/{name_id}` | subscriptions |
 | GET | `/suggestions` | suggestions |
 | POST | `/suggestions/accept-all` | suggestions |
 | POST | `/suggestions/{suggestion_id}/accept` | suggestions |
@@ -1134,6 +1209,8 @@ Routes générées depuis `backend.main.app` :
 | GET | `/transfers/suggestions` | transfers |
 | POST | `/transfers/unlink` | transfers |
 | GET | `/updates/check` | updates |
+| GET | `/updates/notice` | updates |
+| POST | `/updates/notice/search` | updates |
 <!-- /AUTO:api-routes -->
 
 ## Serveur MCP
@@ -1190,10 +1267,12 @@ Outils générés depuis le serveur MCP :
 | `get_dashboard` | lecture | Lit le tableau de bord (onglet Summary) : ses blocs dans l'ordre de lecture. |
 | `get_loan` | lecture | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | `get_portfolio` | lecture | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |
+| `get_review` | lecture | Bilan d'une période (vue Bilan de l'onglet États) : à utiliser pour « fais le bilan de mon année » ou « pourquoi mon patrimoine a-t-il changé ». date_from et date_to : JJ inclus, au format AAAA-MM-JJ (une fin future est ramenée à aujourd'hui). tracked : without (défaut, le patrimoine de l'utilisateur), with (avec les comptes suivis à part) ou only ; person_ids : les comptes de ces personnes. |
 | `get_transaction_splits` | lecture | Lit la ventilation d'une opération (transaction_id) : ses parts, chacune avec sa catégorie (category_id, category_path), son montant signé et son mémo. search_transactions signale une opération ventilée par is_split. |
-| `import_analyze` | lecture | Analyse un fichier de relevé (.qif ou .ofx, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
+| `import_analyze` | lecture | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | `import_commit` | écriture | Importe définitivement un fichier analysé par import_analyze (token renvoyé par l'analyse). |
 | `link_loan_payments` | écriture | Rattache à un crédit (loan_id) des prélèvements bancaires, après accord de l'utilisateur sur la liste exacte. |
+| `link_subscription_transactions` | écriture | Rattache des opérations à un paiement suivi, ou les en détache (attached false), à la demande de l'utilisateur. |
 | `list_accounts` | lecture | Liste tous les comptes : id, nom, type, établissement, devise, propriétaire (owner_name, null si aucun), disponibilité (daily, immediate, locked, invested, debt ou null si non renseignée), compte fermé ou non (is_closed), compte suivi à part ou non (tracked_separately : compte commun ou d'un enfant, hors patrimoine de l'utilisateur) et solde courant (balance, arrondi à 2 décimales). |
 | `list_categories` | lecture | Renvoie l'arbre des catégories : chaque catégorie a id, name, kind (depense, revenu ou transfert), report_group, color (#rrggbb ou null), is_archived et children (ses sous-catégories). |
 | `list_loans` | lecture | Liste les crédits suivis dans l'onglet Crédits avec leur état : loan_id, account_id (le compte Crédit), name, kind, remaining (capital restant dû), remaining_share (part de l'utilisateur), principal, paid_ratio, interest_paid, interest_remaining, insurance_paid, total_cost, end_date, next_installment (number, due_date, amount mensualité + assurance), installment_gap et checks (écarts entre le tableau et les prélèvements rattachés : missing, amount, date). |
@@ -1206,6 +1285,7 @@ Outils générés depuis le serveur MCP :
 | `list_saved_reports` | lecture | Liste les états sauvegardés (favoris de l'onglet États) : id, name, config (paramètres du tableau croisé), on_dashboard (true si un bloc du tableau de bord l'affiche). |
 | `list_securities` | lecture | Liste tous les titres enregistrés : id, name, isin, kind (action, etf, fonds, obligation, fonds_euros, autre), symbol (place de cotation Yahoo), quoted_in_percent, accounts (comptes qui l'utilisent), operation_count, income_count, price_count et deletable. |
 | `list_security_prices` | lecture | Cours enregistrés d'un titre (instrument_id), du plus récent au plus ancien : date, price, source (manual = saisi, yahoo = lu en ligne, money = repris de Money). |
+| `list_subscriptions` | lecture | Paiements réguliers de l'onglet Abonnements (abonnements, factures, assurances), calculés depuis les opérations. items : ceux que l'utilisateur suit ; proposals : ceux que NovaCompte a trouvés et qui attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. |
 | `list_unrecognized_payees` | lecture | Liste les libellés (normalisés) des opérations non catégorisées, regroupés : normalized_payee, count, total, last_date et sample_transaction_id, du plus fréquent au moins fréquent. limit (50 par défaut) borne le nombre de groupes. |
 | `list_watchlist` | lecture | Liste de surveillance de l'onglet Bourse (lecture seule) : les valeurs suivies dans l'ordre de l'utilisateur, chacune avec symbol, name, exchange, currency et son cours du jour lu sur Yahoo (quote : price, change_pct en %, fetched_at en secondes epoch), ou error et error_kind (unknown = symbole inconnu ou radié, unavailable = pas de connexion). |
 | `merge_category` | écriture | Fusionne une catégorie (source_id) dans une autre (target_id) : les transactions, parts de ventilation, règles, mémoires de libellés (compteurs additionnés) et propositions passent sur la cible, sans marquer les opérations « catégorie manuelle », puis la source est supprimée. |
@@ -1228,6 +1308,7 @@ Outils générés depuis le serveur MCP :
 | `search_transactions` | lecture | Cherche des transactions sur tous les comptes. |
 | `set_loan_schedule` | écriture | Remplace le tableau d'amortissement d'un crédit (loan_id) par celui de la banque, lu sur un PDF ou une capture : rows = liste de lignes. |
 | `set_security_prices` | écriture | Enregistre le cours de plusieurs titres à une date (date AAAA-MM-JJ, jamais dans le futur ; prices = liste de {instrument_id, price}), comme "Actualiser tous les cours". |
+| `track_subscription` | écriture | Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. |
 | `unlink_loan_payment` | écriture | Détache un prélèvement d'un crédit (loan_id) : transaction_id est le débit bancaire ou sa contrepartie sur le compte Crédit, ou une échéance déclarée payée ailleurs ou sans relevé (supprimée). |
 | `update_account` | écriture | Modifie un compte (account_id). |
 | `update_category` | écriture | Modifie ou déplace une catégorie (category_id). |
@@ -1237,6 +1318,7 @@ Outils générés depuis le serveur MCP :
 | `update_portfolio_operation` | écriture | Remplace un mouvement du journal des titres (operation_id, voir list_portfolio_operations) : tous ses champs sont réécrits, le mouvement reste dans son compte. kind : buy (achat : le nombre de parts augmente, les espèces du compte baissent de quantity x unit_price + fees), sell (vente : les parts baissent, les espèces montent de quantity x unit_price - fees) ou statement (relevé : fixe le nombre de parts détenu à cette date sans toucher aux espèces, avec cost = coût total facultatif, pour des frais pris en parts, des parts gratuites, un abondement ou une position de départ). |
 | `update_rule` | écriture | Modifie une règle existante (rule_id), par exemple pour la faire viser une autre catégorie pendant un rangement des catégories. |
 | `update_security` | écriture | Modifie un titre existant (instrument_id, voir list_securities) : seuls les champs donnés changent (name, kind, isin, symbol, quoted_in_percent). |
+| `update_subscription` | écriture | Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un paramètre omis ne change pas : name, kind (un de kinds, ou un nouveau nom de type), rhythm, note (texte vide = effacer), status (active, ended = résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). |
 | `update_transaction` | écriture | Corrige directement la catégorie et/ou le mémo d'une opération (transaction_id), à n'utiliser que sur demande explicite de l'utilisateur : pour une simple suggestion, préférer propose_categories. category_id : nouvelle catégorie (non archivée) ; clear_category=True retire la catégorie (jamais avec category_id). memo : nouveau mémo, une chaîne vide l'efface ; absent, le mémo ne change pas. |
 | `update_transaction_amounts` | écriture | Corrige le montant d'une ou plusieurs opérations (corrections : liste de {transaction_id, amount}, 100 au plus par appel), par exemple des centimes perdus ou un montant mal saisi. |
 | `update_transaction_splits` | écriture | Remplace la ventilation d'une opération (transaction_id) : splits est la liste COMPLÈTE des nouvelles parts ({category_id, amount, memo facultatif}), deux au moins. |
@@ -1245,6 +1327,8 @@ Outils générés depuis le serveur MCP :
 ## Aide intégrée
 
 L'onglet Aide affiche les documents déclarés dans `backend/services/help_docs.py` (`DOCS`). Le serveur fournit le Markdown brut et la liste des titres avec leurs ancres ; le navigateur rend le Markdown (marked), le nettoie (DOMPurify), dessine les diagrammes (Mermaid) et applique les ancres du serveur aux titres, dans l'ordre. La recherche est faite côté serveur, pour que l'onglet Aide et les outils MCP `search_help` et `read_help` donnent les mêmes résultats.
+
+Le paramètre `lang` (`fr` par défaut, `en`) des trois routes `/help` choisit les documents : en anglais, le démarrage et le guide viennent de `docs/en/` et prennent les ancres des titres français, les deux documents techniques restent en français et passent en dernier dans la recherche. Les outils MCP lisent toujours le français.
 
 ## Tenir ce document à jour
 

@@ -9,13 +9,13 @@
 (function (root) {
     /** Period key -> French label, in the order of the Etats form. */
     const LABELS = {
-        current_month: "Mois en cours",
-        previous_month: "Mois précédent",
-        current_quarter: "Trimestre en cours",
-        previous_quarter: "Trimestre précédent",
-        year: "Année en cours",
-        previous_year: "Année précédente",
-        last_12_months: "12 derniers mois",
+        current_month: window.t("Mois en cours"),
+        previous_month: window.t("Mois précédent"),
+        current_quarter: window.t("Trimestre en cours"),
+        previous_quarter: window.t("Trimestre précédent"),
+        year: window.t("Année en cours"),
+        previous_year: window.t("Année précédente"),
+        last_12_months: window.t("12 derniers mois"),
     };
 
     /** YYYY-MM-DD of a local date (toISOString would shift the day with the time zone). */

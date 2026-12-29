@@ -12,7 +12,7 @@ Les sections suivantes décrivent NovaCompte sous Windows. Sur un Mac, lisez [Su
 
 Vous recevez deux fichiers au choix, sans rien d'autre à installer (ni Python, ni Java) :
 
-- **`NovaCompte-Setup-<version>.exe`**, l'installateur. Double-cliquez dessus, suivez les écrans (en français). Il n'a pas besoin des droits administrateur : NovaCompte s'installe pour vous seul. L'écran du dossier de destination propose `%LOCALAPPDATA%\Programs\NovaCompte` ; le bouton "Parcourir" permet d'en choisir un autre (par exemple sur le disque D:), et `NovaCompte` est ajouté au nom du dossier choisi. Le dossier doit être vide ou nouveau, et accessible sans droits administrateur : un dossier qui contient déjà d'autres fichiers, ou `C:\Program Files`, est refusé avec un message. Cet écran n'apparaît qu'à la première installation : une mise à jour s'installe dans le même dossier que la précédente. Il ajoute un raccourci "NovaCompte" dans le menu Démarrer et, si vous laissez la case cochée, sur le bureau. À la fin, la case "Lancer NovaCompte" ouvre le logiciel tout de suite.
+- **`NovaCompte-Setup-<version>.exe`**, l'installateur. Double-cliquez dessus, choisissez votre langue (le français est proposé d'abord, voir [Affichage et densité](#affichage-et-densite)), puis suivez les écrans. Il n'a pas besoin des droits administrateur : NovaCompte s'installe pour vous seul. L'écran du dossier de destination propose `%LOCALAPPDATA%\Programs\NovaCompte` ; le bouton "Parcourir" permet d'en choisir un autre (par exemple sur le disque D:), et `NovaCompte` est ajouté au nom du dossier choisi. Le dossier doit être vide ou nouveau, et accessible sans droits administrateur : un dossier qui contient déjà d'autres fichiers, ou `C:\Program Files`, est refusé avec un message. Cet écran n'apparaît qu'à la première installation : une mise à jour s'installe dans le même dossier que la précédente. Il ajoute un raccourci "NovaCompte" dans le menu Démarrer et, si vous laissez la case cochée, sur le bureau. À la fin, la case "Lancer NovaCompte" ouvre le logiciel tout de suite.
 - **`NovaCompte-<version>.zip`**, la version à décompresser. Décompressez le dossier `NovaCompte` où vous voulez, puis double-cliquez sur `NovaCompte.bat` à l'intérieur. Une fenêtre noire apparaît un instant, puis NovaCompte s'ouvre. Rien n'est ajouté au menu Démarrer : créez vous-même un raccourci vers `NovaCompte.bat` si vous le souhaitez.
 
 Pour mettre à jour, lancez simplement le nouvel installateur : il remplace le programme et ne touche pas à vos données. Fermez NovaCompte avant (menu de l'icône près de l'horloge, "Quitter") ; l'installateur essaie aussi de le fermer lui-même. Avec le zip : quittez NovaCompte, supprimez l'ancien dossier `NovaCompte` et décompressez le nouveau à sa place ; vos données, rangées dans un autre dossier, ne bougent pas.
@@ -31,6 +31,8 @@ Au tout premier lancement, NovaCompte demande **où ranger vos données** : la b
 - Si une base NovaCompte se trouvait déjà à côté du programme (cas de l'utilisation depuis le code source), la case "Déplacer ma base actuelle" la copie dans le nouveau dossier, vérifie chaque fichier, puis seulement la supprime de l'ancien emplacement. Arrêtez d'abord l'ancienne version de NovaCompte si elle tourne encore (`stop.bat` dans son dossier, ou fermez sa fenêtre noire) : tant qu'elle tient la base ouverte, le déplacement est refusé avec "Fermez l'ancien NovaCompte avant de déplacer vos données." et rien n'est touché.
 - Si le dossier choisi contient déjà une base, la vôtre n'est pas déplacée : NovaCompte le signale ("Le dossier choisi contient déjà une base NovaCompte : elle est utilisée telle quelle.") et votre ancienne base reste à côté du programme.
 - Après le déplacement, NovaCompte signale les fichiers non chiffrés arrivés dans le nouveau dossier avec vos données : extraction Money (`data\mny_extract`), relevés bancaires restés en clair (`data\import_cache` et `imports`), anciennes sauvegardes en clair (`backups`). Ils contiennent vos données en clair. Rien n'est supprimé d'office : supprimez-les vous-même une fois votre base vérifiée.
+
+En haut de cet écran, "Français" et "English" changent la langue de NovaCompte. Le français est la langue de départ, sauf si vous avez choisi l'anglais dans l'installateur.
 
 Une fois le dossier enregistré, NovaCompte redémarre en quelques secondes et affiche l'assistant du mot de passe (voir [Sécurité et mot de passe](#securite-et-mot-de-passe)). Le choix est gardé dans `%APPDATA%\New Money\settings.json`, en dehors du programme : mettre à jour ou réinstaller NovaCompte ne le change pas.
 
@@ -69,7 +71,7 @@ Paramètres Windows > Applications > NovaCompte > Désinstaller. Le programme es
 
 ### Si NovaCompte ne démarre pas
 
-Un message en français indique le problème (un autre programme occupe les ports 8000 à 8010, installation incomplète, démarrage impossible). Le détail est dans le journal `newmoney.log`, dans le dossier `logs` de votre dossier de données (ou dans `%APPDATA%\New Money\logs` tant qu'aucun dossier n'est choisi ou atteignable). Il ne contient aucun mot de passe.
+Un message indique le problème (un autre programme occupe les ports 8000 à 8010, installation incomplète, démarrage impossible). Le détail est dans le journal `newmoney.log`, dans le dossier `logs` de votre dossier de données (ou dans `%APPDATA%\New Money\logs` tant qu'aucun dossier n'est choisi ou atteignable). Il ne contient aucun mot de passe.
 
 ### Sur un Mac (bêta)
 
@@ -217,7 +219,7 @@ Le tableau de bord. Il est fait de **blocs** que vous choisissez, rangez et dime
 
 - les **blocs intégrés**, présents au départ :
   - "Patrimoine" : le patrimoine total (la somme des soldes des comptes ouverts, hors [comptes suivis à part](#compte-suivi-a-part)), avec sa variation sur le mois en cours et depuis le début de la courbe (un compte clôturé depuis garde son passé dans la courbe : en sortir l'argent n'est pas un gain) ;
-  - "À faire" : opérations sans catégorie (les virements n'en font jamais partie, ni les comptes marqués "Exclure du total des non catégorisées"), virements probables à confirmer, virements en attente de leur contrepartie. "Voir ces transactions" et "Voir ces virements" ouvrent Transactions sur "Tous les comptes", filtré sur exactement les lignes comptées ; pour les virements probables, "Voir ces virements" ouvre la liste [Virements probables](#confirmer-les-virements-probables). Ce bloc ne s'affiche que s'il a quelque chose à signaler ;
+  - "À faire" : opérations sans catégorie (les virements n'en font jamais partie, ni les comptes marqués "Exclure du total des non catégorisées"), virements probables à confirmer, virements en attente de leur contrepartie, alertes des [abonnements](#onglet-abonnements) suivis et paiements réguliers à examiner. "Voir ces transactions" et "Voir ces virements" ouvrent Transactions sur "Tous les comptes", filtré sur exactement les lignes comptées ; pour les virements probables, "Voir ces virements" ouvre la liste [Virements probables](#confirmer-les-virements-probables). Ce bloc ne s'affiche que s'il a quelque chose à signaler ;
   - "Évolution du solde" : le solde total sur les 12 derniers mois ;
   - "Top catégories du mois" : les 5 catégories où vous avez le plus dépensé ce mois-ci (les revenus, comme le salaire, n'y figurent pas ; virements entre comptes exclus), avec une barre proportionnelle à la plus grosse ;
   - "Par compte" et "Par personne" : les soldes (cliquer sur un compte ouvre ses opérations). "Par compte" affiche aussi le type de chaque compte et se trie d'un clic sur un en-tête : "Compte" (nom), "Type" ou "Solde". Un second clic inverse l'ordre ; le tri choisi est retenu d'une ouverture à l'autre ;
@@ -417,7 +419,7 @@ Sans règle, choisissez vous-même "Virement : <votre carte>" sur la ligne du pr
 
 Un compte clôturé ne compte plus dans le présent, mais son passé est gardé :
 
-- Il disparaît du Résumé, de l'épargne disponible, des contrôles et de la liste des comptes d'import.
+- Il disparaît du tableau de bord, de l'épargne disponible, des contrôles et de la liste des comptes d'import.
 - Ses opérations sans catégorie ne comptent plus dans le total des non catégorisées (alerte du tableau de bord, contrôles et bilan du mois que Claude consulte), comme pour un compte [exclu du total](#exclure-un-compte-du-total-des-non-categorisees) : sa pastille "N à classer" reste, en gris.
 - Dans le Patrimoine, il compte jusqu'au mois de sa dernière opération (jusqu'au jour dans la vue par jour), puis plus du tout, même s'il garde un reste de solde.
 - Ses anciennes opérations comptent toujours dans les états (case "Inclure les comptes clos" du tableau croisé, cochée par défaut).
@@ -692,7 +694,7 @@ Choisissez "Tous les comptes" dans la liste des comptes pour chercher une opéra
 
 ## Onglet États
 
-L'onglet "États" produit vos rapports. Il a deux vues : "Tableau croisé" et "Patrimoine".
+L'onglet "États" produit vos rapports. Il a trois vues : "Tableau croisé", "Patrimoine" et "Bilan".
 
 ### Tableau croisé
 
@@ -827,6 +829,35 @@ Au mois, le point du mois en cours donne la valeur à la date du jour : une opé
 Un compte ne compte qu'à partir de sa date d'ouverture. Un compte clôturé compte jusqu'au mois de sa dernière opération (jusqu'au jour de cette opération dans la vue par jour), puis plus du tout ; il ne compte jamais dans la valeur du jour. Un crédit partagé compte pour sa quotité, écrite à côté du nom du compte dans la liste.
 
 Ce total ne se compare pas au "Solde" du tableau croisé. Le Solde additionne les revenus et les dépenses d'une période. Le patrimoine est la valeur de vos comptes à une date. Par exemple, le capital remboursé d'un crédit peut être une dépense dans le tableau croisé, alors qu'il ne change pas votre patrimoine : le compte baisse, la dette aussi.
+
+### Bilan
+
+Le bilan résume une période sur quelques feuilles, prêtes à imprimer ou à garder en PDF : bilan de l'année, dossier pour la banque, point à deux.
+
+1. Cliquez sur "Bilan", en haut à droite de l'onglet États.
+2. Choisissez la "Période" et les "Comptes" : les vôtres, avec les [comptes suivis à part](#compte-suivi-a-part), ou ceux d'une personne.
+3. Cochez les zones à montrer. La feuille change tout de suite.
+4. Écrivez, si vous voulez, un titre et une note en tête.
+5. Cliquez sur "Imprimer ou enregistrer en PDF". Dans la fenêtre d'impression, choisissez votre imprimante ou "Enregistrer au format PDF".
+
+Vos choix sont retenus pour la fois suivante. Les zones :
+
+| Zone | Ce qu'elle montre |
+| --- | --- |
+| Chiffres clés | Patrimoine à la fin, revenus, dépenses, reste, et pourquoi le patrimoine a changé |
+| Patrimoine | La courbe jour par jour, puis chaque compte au début et à la fin de la période |
+| Revenus et dépenses par mois | Un graphique et un tableau ; au-delà de 24 mois, une ligne par année |
+| Catégories | Dépenses et revenus par catégorie, avec leur part du total |
+| Plus grosses dépenses | Les 10 plus grosses dépenses, une par une |
+| Abonnements et factures | Les paiements suivis dans l'[onglet Abonnements](#onglet-abonnements) et leur coût par an |
+| Placements | Valeur des comptes de titres, plus-value depuis l'achat, gain sur la période |
+| Crédits | Reste à rembourser, capital remboursé et intérêts de la période |
+
+**Pourquoi le patrimoine a changé** : la variation est la somme de trois causes. "Revenus moins dépenses" est ce que vous avez gardé. "Plus ou moins-values des titres" vient des cours. "Autres mouvements" n'est ni un revenu ni une dépense : un virement vers un compte non compté dans ce bilan (le compte commun, par exemple), le capital d'un crédit, un compte ouvert avec un solde.
+
+**Comparer à l'année d'avant** : la même période, un an plus tôt. La comparaison n'apparaît pas si vos opérations ne couvrent pas le début de cette période : une année à moitié remplie donnerait de fausses hausses.
+
+Une période en cours s'arrête à aujourd'hui. Les montants sont dans une seule devise ; les comptes dans une autre devise sont cités en tête, non comptés. Si les montants sont masqués (mode discret), ils sont flous aussi sur le papier. Un PDF enregistré n'est pas chiffré : rangez-le en lieu sûr.
 
 ## Onglet Placements
 
@@ -1111,6 +1142,143 @@ Chaque ligne est vérifiée (aucun montant négatif, capital plus intérêts ég
 - Les contrôles ne remontent pas dans l'alerte "À faire" du tableau de bord.
 - La reprise d'un fichier Money ne crée pas de crédit.
 
+## Onglet Abonnements
+
+L'onglet "Abonnements" répond à trois questions : combien coûtent vos paiements réguliers sur une année, lesquels ont augmenté, lesquels s'arrêtent ou continuent alors qu'ils ne devraient pas. NovaCompte les trouve dans vos opérations ; vous décidez lesquels suivre. L'onglet ne modifie jamais une opération.
+
+### Les paiements réguliers trouvés
+
+L'onglet "À trier" liste les dépenses qui reviennent au même rythme : chaque semaine, chaque mois, tous les 2 mois, chaque trimestre, tous les 6 mois ou chaque année. Deux sortes de paiements sont reconnues :
+
+- les paiements **au même prix** : une plateforme de films, une assurance, un forfait. Un changement de prix ne coupe pas la série, il est noté comme une augmentation ou une baisse ;
+- les **factures dont le montant change** à chaque fois : l'énergie, l'eau, la cantine. Le prix affiché est alors une moyenne de la dernière année, écrite "env.".
+
+Il faut en général trois paiements au même rythme ; deux suffisent pour un paiement annuel, six sont demandés pour un paiement hebdomadaire. Les virements entre vos comptes et les lignes produites par l'onglet Crédits ne sont pas comptés.
+
+Deux lignes peuvent avoir le même nom, le même prix et la même date : le compte est alors écrit après le nom. Une banque prend par exemple les mêmes frais de tenue de compte sur chacun de vos comptes. Ce sont deux paiements : chaque ligne se suit, s'écarte et se renomme sans toucher à l'autre. Sur un même compte, deux paiements égaux sont séparés par leur date : un forfait pris le 5, un autre le 19. Pris le même jour sur le même compte, ils sont additionnés.
+
+1. Cliquez sur une ligne pour voir à droite les opérations trouvées et leur courbe.
+2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé. Le paiement suivant s'affiche à sa place : vous pouvez trier toute la liste sans quitter le panneau.
+3. Si le nom ne vous dit rien, cliquez sur "Modifier..." : donnez le vôtre, ajoutez une note si besoin, puis cliquez sur "Suivre".
+4. "Tout suivre" garde toute la liste d'un coup. "Tout écarter" l'écarte, après une question : les paiements passent dans l'onglet "Écartés".
+
+Le type proposé se change dans le détail, avant de cliquer sur "Suivre" : voir [Choisir ou ajouter un type](#choisir-ou-ajouter-un-type).
+
+Un magasin où vous allez souvent peut être proposé par erreur : écartez-le.
+
+### Les paiements suivis
+
+En haut, une phrase donne le coût des paiements suivis : par mois en moyenne, puis par an. Les montants de devises différentes ne sont jamais additionnés : chaque devise a sa ligne.
+
+Dessous, l'écran a deux parties : la liste à gauche, le détail à droite. Quatre onglets choisissent la liste ; un onglet vide ne s'affiche pas.
+
+| Onglet | Ce qu'il contient |
+| --- | --- |
+| Suivis | Les paiements que vous suivez |
+| À trier | Ceux que NovaCompte a trouvés et qui attendent votre choix |
+| Résiliés | Ceux que vous avez arrêtés |
+| Écartés | Ceux que vous ne voulez pas suivre |
+
+La liste des paiements suivis donne pour chacun :
+
+| Colonne | Ce qu'elle dit |
+| --- | --- |
+| Nom | Votre nom, puis votre note ; le compte, si deux paiements ont le même nom ; le libellé de la dernière opération s'affiche quand la souris est sur le nom |
+| Nb | Le nombre de paiements trouvés, sur cinq ans au plus ; la souris dessus donne la date du premier |
+| Prix | Le dernier prix payé et son rythme, ou la moyenne de la dernière année pour une facture ("env.") ; une hausse de moins d'un an est écrite devant |
+| Par an | Le prix ramené à une année |
+| Prochain | La date attendue du prochain paiement, ou "En retard" (paiement attendu, pas vu), "Arrêté ?" (plusieurs paiements manqués), "Aucun paiement" |
+
+Au-dessus, des boutons montrent un seul type de paiement : abonnements, factures, assurances...
+
+"En retard" ne s'affiche que si le compte a des opérations plus récentes que la date attendue : un relevé pas encore importé n'est pas un paiement manqué.
+
+### Le détail d'un paiement
+
+Cliquez sur une ligne : le panneau de droite montre ce paiement, et la ligne reste marquée. Vous y trouvez son prix, son dernier changement de prix, son type, sa catégorie, son compte, le nombre de paiements et la date du prochain, puis sa courbe, les boutons pour agir et ses dernières opérations. "Voir les ... paiements" les affiche toutes.
+
+La croix ferme le détail. Le panneau montre alors le total suivi et sa part par type : abonnements, factures, assurances, prêts, vos types.
+
+Sur un petit écran, le détail prend la place de la liste ; "Retour à la liste" y revient.
+
+### Voir et comparer les courbes
+
+La courbe du panneau est celle du paiement choisi, suivi ou non. Sans paiement choisi, c'est le total des paiements suivis. Les paiements résiliés y comptent jusqu'à leur dernier paiement, sinon le passé paraîtrait moins cher qu'il ne l'était.
+
+Pour comparer plusieurs paiements suivis :
+
+1. Cliquez sur "Comparer", au-dessus du panneau : une case s'affiche devant chaque nom.
+2. Cliquez sur les lignes voulues. Seize courbes au plus s'affichent ensemble ; à partir de la neuvième, les couleurs reviennent, en pointillés.
+3. "Tout décocher" revient au total. Cliquez de nouveau sur "Comparer" pour revenir au détail ; vos cases sont gardées.
+
+Choisissez la période au-dessus de la courbe : 1 an, 3 ans, 5 ans, ou "Dates" pour donner les vôtres. La courbe compte en mois entiers et remonte à cinq ans au plus.
+
+| Choix | Pour un paiement | Pour le total |
+|---|---|---|
+| Par mois | Son prix ramené à un mois : 60 € par an comptent pour 5 € | Le coût mensuel de tous les paiements |
+| Prix payé | Le dernier prix payé, tel quel | La somme vraiment payée chaque mois |
+
+"Par mois" permet de comparer un paiement annuel et un paiement mensuel. Une facture dont le montant change y compte pour son montant du mois : la fin de la courbe peut donc différer un peu de la moyenne écrite en haut de l'onglet. Un paiement n'a pas de courbe avant sa première opération connue : le total des mois les plus anciens peut être incomplet.
+
+Des montants de deux devises ne s'additionnent pas : le total garde la devise principale et dit laquelle il laisse de côté.
+
+NovaCompte se souvient de la période, du choix des montants et des cases cochées.
+
+### Trier, choisir les colonnes, serrer les lignes
+
+- Cliquez sur le titre d'une colonne pour trier la liste ; cliquez encore pour inverser l'ordre. Une petite flèche montre la colonne du tri.
+- Le bouton "Colonnes", au-dessus du détail, choisit celles à afficher dans "Suivis" et dans "À trier". Vous pouvez y ajouter "Catégorie", "Compte", "Type", "Rythme", "Par mois", "Évolution", "Dernier", "État", "Libellé" et "Note", que le détail donne aussi. "Colonnes d'origine" revient au choix de départ.
+- "Lignes serrées", en haut du même menu, tient chaque paiement sur une ligne. Un texte coupé s'affiche en entier quand la souris est dessus. Décochez-la pour des lignes plus aérées.
+
+NovaCompte se souvient de ces choix, liste par liste.
+
+### Choisir ou ajouter un type
+
+Le type est une liste, dans le détail d'un paiement et dans la colonne "Type" si vous l'affichez : cliquez dessus pour le changer. NovaCompte connaît Abonnement, Facture, Assurance, Prêt et Autre.
+
+Pour ajouter le vôtre, choisissez "Nouveau type...", donnez son nom (par exemple "Dons" ou "École"), puis enregistrez. Il est ensuite proposé pour tous les paiements, avec son total et son filtre. Un type que plus aucun paiement ne porte disparaît de la liste.
+
+Un prêt déjà suivi dans l'[onglet Crédits](#onglet-credits) n'apparaît pas ici si ses prélèvements y sont rattachés : il serait compté deux fois.
+
+### Rapprocher les opérations d'un paiement
+
+Une banque change parfois le libellé d'un prélèvement, et le même paiement n'a pas toujours le même nom selon la façon de l'importer. NovaCompte reconnaît seul la plupart de ces changements. Quand il n'y arrive pas, le paiement passe "En retard" alors qu'il a bien été prélevé. Si des opérations du même prix sont passées aux dates attendues, le détail affiche alors "1 opération proche" : cliquez dessus.
+
+Cette fenêtre s'ouvre aussi par le bouton "Rapprocher..." du détail :
+
+- **Rattacher une opération** : les opérations qui ressemblent au paiement sont proposées, les plus probables en premier. Vous pouvez aussi en chercher une par son nom. Cliquez sur "Rattacher".
+- **Noms reconnus** : le nom d'une opération rattachée est retenu, et les paiements suivants sous ce nom sont reconnus seuls. La croix oublie un nom, avec les opérations rattachées sous ce nom.
+- **Opérations de ce paiement** : "Détacher" en retire une qui n'a rien à y faire. Elle n'y reviendra pas toute seule.
+- **Opérations détachées** : "Remettre" en rend une au paiement.
+
+Une opération n'appartient qu'à un seul paiement : la rattacher ici la retire de l'autre. Le rapprochement ne modifie jamais l'opération elle-même.
+
+Si un paiement proposé est en fait un paiement déjà suivi sous un autre libellé, le même bouton de son détail permet de choisir lequel : toutes ses opérations y sont rattachées.
+
+### Modifier, résilier, ne plus suivre
+
+Cliquez sur la ligne d'un paiement suivi, puis sur "Modifier...". Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple). Le nom et la note s'affichent dans la liste ; ils ne changent ni vos opérations ni la reconnaissance des paiements suivants.
+
+- **"Résilié..."** demande la date de résiliation. NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Le paiement sort des totaux et passe dans l'onglet "Résiliés". Si un paiement passe quand même après cette date, une alerte vous prévient.
+- **"Ne plus suivre"** oublie votre choix : le paiement est de nouveau proposé s'il est toujours régulier.
+- Les onglets "Résiliés" et "Écartés" ont un bouton "Suivre de nouveau".
+
+### Les alertes
+
+Trois alertes s'affichent en haut de l'onglet et dans le bloc "À faire" du tableau de bord : un prix a augmenté (dans les 100 derniers jours), un paiement attendu n'est pas venu, un paiement est passé après une résiliation. "Voir" affiche le paiement ; "Vu" efface l'alerte ; une nouvelle augmentation en crée une autre. Les alertes ne citent aucun montant : elles restent lisibles quand les montants sont masqués.
+
+### Ajouter un paiement à la main
+
+NovaCompte ne peut pas deviner un abonnement annuel payé une seule fois. Cliquez sur "Ajouter un paiement", cherchez une de ses opérations par son nom, choisissez-la, donnez son rythme, puis cliquez sur "Suivre". Les paiements suivants seront rattachés seuls.
+
+### Choisir les comptes
+
+Les listes en haut de l'onglet filtrent les paiements par compte et par personne. Un paiement est rangé sous le compte qui l'a payé en dernier. Les totaux et les alertes de l'onglet suivent ce choix, que NovaCompte retient.
+
+Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant) sont laissés de côté au départ. Choisissez "Avec" ou "Seulement" dans "Comptes suivis à part" pour les voir. Un compte ou une personne coché est toujours montré.
+
+Quand des paiements suivis sont sur d'autres comptes, une ligne sous la liste dit combien. "Voir tous les comptes" les affiche.
+
 ## Onglet Bourse
 
 L'onglet "Bourse" vous permet de suivre des valeurs (actions, ETF, indices, cryptomonnaies) et de regarder leurs courbes, comme dans une application de bourse. C'est une liste de surveillance : elle n'a aucun lien avec vos comptes, vos opérations ou votre patrimoine, et vous n'y saisissez ni quantité ni prix d'achat.
@@ -1132,7 +1300,7 @@ Cliquez sur une valeur pour afficher sa courbe à droite. Les boutons "1J", "1S"
 
 Les cours viennent de Yahoo Finance. Ils sont différés (de quelques minutes à un quart d'heure selon la place) et mis à jour quand vous ouvrez l'onglet ou cliquez sur "Actualiser" ; pendant le chargement, le haut de l'onglet affiche "Chargement des cours..." et le bouton reste grisé. NovaCompte les garde quelques minutes pour ne pas redemander à Yahoo à chaque clic : l'heure affichée ensuite ("Mis à jour a ...") est celle où Yahoo a réellement été lu, pas celle du clic.
 
-NovaCompte va sur internet à trois endroits seulement : les cours (cet onglet et l'onglet Placements), la connexion bancaire si vous l'avez configurée, et le bouton « Vérifier les mises à jour ». Pour les cours, les demandes partent de votre ordinateur, pour votre usage personnel. Seuls les symboles que vous suivez et le texte que vous recherchez sont envoyés à Yahoo : jamais vos comptes, vos montants ou vos données personnelles. La liste des valeurs suivies est enregistrée dans votre base chiffrée, avec vos sauvegardes.
+NovaCompte va sur internet à trois endroits seulement : les cours (cet onglet et l'onglet Placements), la connexion bancaire si vous l'avez configurée, et la recherche d'une nouvelle version (à votre clic, ou une fois par jour si vous avez accepté d'être prévenu). Pour les cours, les demandes partent de votre ordinateur, pour votre usage personnel. Seuls les symboles que vous suivez et le texte que vous recherchez sont envoyés à Yahoo : jamais vos comptes, vos montants ou vos données personnelles. La liste des valeurs suivies est enregistrée dans votre base chiffrée, avec vos sauvegardes.
 
 Sans connexion, ou si Yahoo ne répond pas, l'onglet affiche "Cours indisponibles : pas de connexion ou service Yahoo injoignable." Votre liste n'est pas perdue : cliquez sur "Actualiser" une fois la connexion revenue (NovaCompte attend une minute avant de redemander à Yahoo un cours qui n'a pas répondu). Une valeur que Yahoo ne connaît plus (société radiée, symbole changé) affiche un tiret à la place du cours, sans ce message : retirez-la de la liste.
 
@@ -1155,7 +1323,7 @@ flowchart LR
 ```
 
 1. Choisissez le compte qui reçoit les opérations.
-2. Choisissez le fichier : `.qif` ou `.ofx`.
+2. Choisissez le fichier : `.ofx`, `.qif` ou `.csv`.
 3. Cliquez sur "Analyser". Rien n'est encore enregistré. L'aperçu affiche le nombre d'opérations, de nouvelles, de **doublons**, d'opérations sans catégorie et de virements, puis chaque ligne avec son statut :
    - "Nouvelle" : sera importée ;
    - "Doublon" : déjà présente, sera ignorée ;
@@ -1168,7 +1336,7 @@ flowchart LR
    La colonne "Catégorie" montre la catégorie que la ligne recevra (par une règle, la mémoire des libellés ou le classifieur), ou "Virement : <compte>" pour une règle de virement ; "(sans catégorie)" pour une ligne qui restera sans catégorie.
    Vous pouvez la changer avant d'importer : cliquez dans la case et tapez une partie du nom pour filtrer la liste ("bou" trouve "Alimentation > Boulangerie"), ou choisissez "(sans catégorie)". Le groupe "Virements", en haut de la liste, propose "Virement : <compte>" pour chaque compte ouvert autre que celui importé ("vir" le trouve) : la ligne devient un virement, reliée à l'opération d'en face si l'autre compte l'a déjà, sinon en attente jusqu'à l'import de l'autre compte, comme dans l'onglet Opérations. Le statut passe de "Non catégorisée" à "Nouvelle" quand vous donnez une catégorie, à "Transfert" pour un virement. Une catégorie choisie ici compte comme un choix à la main : la mémoire des libellés la retient pour les prochains imports.
    La colonne "Commentaire" reprend le commentaire du fichier (champ M d'un QIF ; vide pour un OFX) et se modifie de la même façon. Les doublons exacts, jamais importés, ne sont pas modifiables.
-   Pour un fichier OFX, le solde indiqué par la banque est affiché : comparez-le au solde du compte.
+   Pour un fichier OFX, ou un CSV dont le solde est vérifié, le solde indiqué par la banque est affiché : comparez-le au solde du compte.
    Le bouton "Annuler", à côté de "Importer", abandonne l'analyse sans rien enregistrer et vide l'aperçu, par exemple quand toutes les lignes sont des doublons et que "Importer" reste grisé. La copie du fichier que NovaCompte gardait pour l'import est alors effacée. Une analyse laissée en plan sans "Annuler" (écran quitté, fenêtre fermée) est effacée d'elle-même au bout de 24 heures.
    Les dates d'un fichier QIF sont lues jour en premier (JJ/MM/AAAA, comme les banques françaises et Money) ou mois en premier (MM/JJ/AAAA, à l'américaine) : c'est le fichier entier qui décide. Une année écrite sur deux chiffres est lue dans les années 2000 tant qu'elle ne dépasse pas l'année en cours de plus de 10 ans ; au-delà elle est lue dans les années 1900 (« 99 » donne 1999). Un fichier de plus de 10 Mo est refusé. Une date dont le premier nombre dépasse 12 (25/04) prouve le jour en premier, une date dont le second dépasse 12 (04/25) prouve le mois en premier. Un fichier lu mois en premier l'indique au-dessus de l'aperçu. Si aucune date ne permet de trancher (tous les jours sont à 12 ou moins, par exemple un relevé du 1er au 10 du mois), les dates sont lues jour en premier et un avertissement vous demande de les vérifier dans l'aperçu avant d'importer.
    Si le fichier ne peut pas être lu (une date de forme inconnue, une date impossible comme le 31/02, ou des dates des deux formats mélangées), un message "Fichier illisible" l'explique et rien n'est importé.
@@ -1182,11 +1350,45 @@ Vous pouvez réimporter un relevé qui chevauche le précédent : les opération
 - **OFX** : le format le plus fiable des banques. Chaque opération a un identifiant unique, ce qui évite les doublons à coup sûr. Le mémo d'une ligne (champ `MEMO`), quand la banque en met un, devient le mémo de l'opération. Les fichiers en UTF-8 ou Windows, au format OFX 1 ou OFX 2 (XML), sont lus, avec des montants à virgule ou à point.
 - **QIF de la banque** : pas d'identifiant unique ; les doublons sont reconnus à la date, au montant et au libellé. Comme le libellé d'une même opération varie d'un export à l'autre (coupé à 32 caractères, "VIR VIREMENT COMPTE COMMUN" puis "VIR Compte commun"), NovaCompte signale aussi les doublons probables, voir ci-dessus. Les montants sont lus avec une virgule décimale, à la française (`-139,20`, `1 234,56`), comme avec un point (`-139.20`, ou `-1,234.56` dans un export de Money). Deux opérations identiques le même jour comptent pour deux : si la base n'en a qu'une, la seconde est importée.
 
-Pour les relevés de banque (OFX et QIF), NovaCompte attribue la catégorie automatiquement : d'abord par les [règles](#onglet-regles), puis d'après vos choix passés pour le même tiers, enfin par le [classifieur](#classifieur), qui applique ou propose selon ses seuils. Les autres opérations restent sans catégorie.
+- **CSV de la banque** : le format que toutes les banques proposent. NovaCompte reconnaît les colonnes et les vérifie avec le solde, voir [Fichier CSV](#fichier-csv).
+
+Pour les relevés de banque (OFX, QIF et CSV), NovaCompte attribue la catégorie automatiquement : d'abord par les [règles](#onglet-regles), puis d'après vos choix passés pour le même tiers, enfin par le [classifieur](#classifieur), qui applique ou propose selon ses seuils. Les autres opérations restent sans catégorie.
 - **QIF exporté de Microsoft Money** : reconnu automatiquement. Les catégories, les ventilations et les virements de Money sont repris. Les catégories doivent exister avec le même nom dans NovaCompte (par exemple après "Importer les catégories par défaut").
 - **Fichier Money complet (.mny)** : repris directement par la carte "Importer depuis Microsoft Money" de cet onglet, avec son mot de passe. Une reprise complète apporte tout le contenu de Money (comptes, catégories, tiers, opérations, ventilations, virements, pointage, titres) dans un dossier de données neuf : voir [Reprendre votre historique Microsoft Money](#reprendre-votre-historique-microsoft-money).
 
-Un fichier ne doit contenir qu'un seul compte : un fichier de plusieurs comptes, un QIF de titres ou un fichier qui n'est ni OFX ni QIF est refusé avec un message, et rien n'est enregistré.
+Un fichier OFX ou QIF ne doit contenir qu'un seul compte : un fichier de plusieurs comptes, un QIF de titres ou un fichier d'un autre format est refusé avec un message, et rien n'est enregistré. Un classeur Excel (`.xlsx`) est refusé aussi : enregistrez-le depuis Excel au format « CSV UTF-8 ».
+
+### Fichier CSV
+
+Toutes les banques proposent un export CSV, mais chacune à sa façon. NovaCompte cherche seul les colonnes : la date, le libellé, le montant (en une colonne, en débit et crédit, ou sans signe avec une colonne qui dit D ou C), le solde et le commentaire. Il lit les fichiers séparés par des points-virgules, des virgules ou des tabulations, avec ou sans ligne de titres, et ignore les lignes d'informations que la banque écrit au-dessus ou au-dessous du tableau.
+
+**La vérification par le solde.** Quand le fichier donne le solde du compte, NovaCompte refait le calcul : chaque solde doit être le précédent plus l'opération. Si tout se recalcule, un message vert « Lecture vérifiée » s'affiche et vous pouvez importer sans crainte. Si le solde ne suit pas à une date, un message la cite : une opération manque peut-être dans le fichier.
+
+```mermaid
+flowchart LR
+    A[Fichier CSV] --> B[Colonnes reconnues]
+    B --> C{Les soldes se recalculent ?}
+    C -- oui --> D[Lecture vérifiée]
+    C -- non, ou pas de solde --> E[Contrôlez les colonnes dans la carte]
+    E --> F[Relire le fichier]
+    F --> B
+```
+
+**Corriger les colonnes.** La carte « Lecture du fichier CSV » montre le choix fait, avec un exemple pris dans chaque colonne. Elle est repliée quand tout va bien : cliquez sur son titre pour l'ouvrir.
+
+1. Changez les colonnes qui ne vont pas. "Montant" passe d'une seule colonne à deux colonnes, débit et crédit.
+2. Cochez "Inverser les signes" si les achats apparaissent en positif : certains relevés de carte n'écrivent pas le signe moins.
+3. Réglez "Ordre des dates" si le jour et le mois sont échangés.
+4. Cliquez sur "Relire le fichier". L'aperçu est refait ; rien n'est encore enregistré.
+
+Vos choix sont retenus après l'import : le prochain fichier de la même banque est lu de la même façon.
+
+- **Plusieurs comptes dans un fichier** : choisissez le compte dans "Compte à importer", puis "Relire le fichier". Importez ensuite les autres, un par un.
+- **Lignes non lues** : une ligne qui ressemble à une opération, mais sans date ou sans montant lisible, est citée avec son numéro. Rien n'est écarté en silence.
+- **Doublons** : un CSV n'a pas d'identifiant d'opération. Les doublons sont reconnus comme pour un QIF, à la date, au montant et au libellé.
+- **Catégories de la banque** : elles ne sont pas reprises. NovaCompte applique vos règles et vos habitudes.
+
+Si votre banque propose aussi l'OFX, préférez-le : ses doublons sont reconnus à coup sûr.
 
 ### Reprendre votre historique Microsoft Money
 
@@ -1446,6 +1648,13 @@ Les messages ci-dessous sont ceux que NovaCompte affiche, sous un champ de l'ong
 L'onglet a cinq parties : l'affichage, la sécurité, la connexion de Claude, les sauvegardes, puis la version installée. La connexion à vos banques a son propre onglet (voir [Onglet Banques](#onglet-banques)).
 
 ### Affichage et densité
+
+La liste "Langue" règle la langue de NovaCompte : **Français** (au départ) ou **English**. La page se recharge et tout suit : les écrans, les messages, les dates et les montants (`1 234,56 €` en français, `1,234.56 €` en anglais), l'aide et le bilan à imprimer.
+
+- Le choix est gardé avec vos comptes : chaque dossier de comptes a sa langue. Avant de saisir le mot de passe, "Français" et "English", en haut de l'écran de verrouillage, la changent aussi.
+- L'icône près de l'horloge, les menus du Mac et les messages de démarrage suivent la dernière langue choisie, au prochain lancement.
+- Vos données ne sont jamais traduites : noms des comptes, catégories, libellés. Un nouveau dossier reçoit ses catégories de départ dans la langue de sa création.
+- Restent en français : les titres des colonnes des exports CSV, quelques libellés que NovaCompte écrit dans vos comptes (par exemple les intérêts d'un crédit), les réponses données à Claude et les deux documents techniques de l'aide.
 
 La liste "Densité" règle l'espacement de toutes les pages :
 
@@ -1816,8 +2025,9 @@ La liste complète des outils, ceux qui consultent d'abord :
 | lecture | `get_dashboard` | Lit le tableau de bord (onglet Summary) : ses blocs dans l'ordre de lecture. |
 | lecture | `get_loan` | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | lecture | `get_portfolio` | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |
+| lecture | `get_review` | Bilan d'une période (vue Bilan de l'onglet États) : à utiliser pour « fais le bilan de mon année » ou « pourquoi mon patrimoine a-t-il changé ». date_from et date_to : JJ inclus, au format AAAA-MM-JJ (une fin future est ramenée à aujourd'hui). tracked : without (défaut, le patrimoine de l'utilisateur), with (avec les comptes suivis à part) ou only ; person_ids : les comptes de ces personnes. |
 | lecture | `get_transaction_splits` | Lit la ventilation d'une opération (transaction_id) : ses parts, chacune avec sa catégorie (category_id, category_path), son montant signé et son mémo. search_transactions signale une opération ventilée par is_split. |
-| lecture | `import_analyze` | Analyse un fichier de relevé (.qif ou .ofx, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
+| lecture | `import_analyze` | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | lecture | `list_accounts` | Liste tous les comptes : id, nom, type, établissement, devise, propriétaire (owner_name, null si aucun), disponibilité (daily, immediate, locked, invested, debt ou null si non renseignée), compte fermé ou non (is_closed), compte suivi à part ou non (tracked_separately : compte commun ou d'un enfant, hors patrimoine de l'utilisateur) et solde courant (balance, arrondi à 2 décimales). |
 | lecture | `list_categories` | Renvoie l'arbre des catégories : chaque catégorie a id, name, kind (depense, revenu ou transfert), report_group, color (#rrggbb ou null), is_archived et children (ses sous-catégories). |
 | lecture | `list_loans` | Liste les crédits suivis dans l'onglet Crédits avec leur état : loan_id, account_id (le compte Crédit), name, kind, remaining (capital restant dû), remaining_share (part de l'utilisateur), principal, paid_ratio, interest_paid, interest_remaining, insurance_paid, total_cost, end_date, next_installment (number, due_date, amount mensualité + assurance), installment_gap et checks (écarts entre le tableau et les prélèvements rattachés : missing, amount, date). |
@@ -1830,6 +2040,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | lecture | `list_saved_reports` | Liste les états sauvegardés (favoris de l'onglet États) : id, name, config (paramètres du tableau croisé), on_dashboard (true si un bloc du tableau de bord l'affiche). |
 | lecture | `list_securities` | Liste tous les titres enregistrés : id, name, isin, kind (action, etf, fonds, obligation, fonds_euros, autre), symbol (place de cotation Yahoo), quoted_in_percent, accounts (comptes qui l'utilisent), operation_count, income_count, price_count et deletable. |
 | lecture | `list_security_prices` | Cours enregistrés d'un titre (instrument_id), du plus récent au plus ancien : date, price, source (manual = saisi, yahoo = lu en ligne, money = repris de Money). |
+| lecture | `list_subscriptions` | Paiements réguliers de l'onglet Abonnements (abonnements, factures, assurances), calculés depuis les opérations. items : ceux que l'utilisateur suit ; proposals : ceux que NovaCompte a trouvés et qui attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. |
 | lecture | `list_unrecognized_payees` | Liste les libellés (normalisés) des opérations non catégorisées, regroupés : normalized_payee, count, total, last_date et sample_transaction_id, du plus fréquent au moins fréquent. limit (50 par défaut) borne le nombre de groupes. |
 | lecture | `list_watchlist` | Liste de surveillance de l'onglet Bourse (lecture seule) : les valeurs suivies dans l'ordre de l'utilisateur, chacune avec symbol, name, exchange, currency et son cours du jour lu sur Yahoo (quote : price, change_pct en %, fetched_at en secondes epoch), ou error et error_kind (unknown = symbole inconnu ou radié, unavailable = pas de connexion). |
 | lecture | `month_status` | Bilan d'un mois (month au format AAAA-MM, mois en cours par défaut), virements liés exclus : revenus, dépenses, mis de côté (revenus moins dépenses), taux d'épargne, virements du mois vers les comptes d'épargne, top des catégories de dépense et comparaison avec le mois précédent. |
@@ -1863,6 +2074,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `flag_transaction` | Pose ou retire le marqueur "!" d'une opération (transaction_id) : un pense-bête pour la garder de côté quand l'utilisateur a un doute (achat inconnu, erreur possible, quelqu'un à qui demander). flagged=True (par défaut) la marque, avec une note courte facultative (note, 200 caractères au plus) ; flagged=False retire le marqueur et sa note. |
 | écriture | `import_commit` | Importe définitivement un fichier analysé par import_analyze (token renvoyé par l'analyse). |
 | écriture | `link_loan_payments` | Rattache à un crédit (loan_id) des prélèvements bancaires, après accord de l'utilisateur sur la liste exacte. |
+| écriture | `link_subscription_transactions` | Rattache des opérations à un paiement suivi, ou les en détache (attached false), à la demande de l'utilisateur. |
 | écriture | `merge_category` | Fusionne une catégorie (source_id) dans une autre (target_id) : les transactions, parts de ventilation, règles, mémoires de libellés (compteurs additionnés) et propositions passent sur la cible, sans marquer les opérations « catégorie manuelle », puis la source est supprimée. |
 | écriture | `propose_categories` | Propose une catégorie pour des transactions (suggestions : liste de {transaction_id, category_id, reason}, 500 lignes maximum par appel ; reason, facultative, explique le choix). |
 | écriture | `propose_rule` | Propose une règle de catégorisation. |
@@ -1872,6 +2084,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `save_report` | Enregistre un état du tableau croisé : le crée (name et params), ou remplace le nom et les paramètres de l'état saved_report_id s'il est donné. params (paramètres d'un état du tableau croisé, tous facultatifs) : period (current_month, previous_month, current_quarter, previous_quarter, year = année en cours, previous_year, last_12_months, all, custom avec date_from et date_to au format AAAA-MM-JJ) ; rows = les lignes (category_tree = catégories et sous-catégories, category, subcategory, report_group, account, person, account_type = type du compte, availability = disponibilité du compte, payee) ; columns (none, month, quarter, year, account, person, account_type, availability) ; compare (none, previous_period, previous_year) ; direction (all, expense, income) ; filtres account_ids, person_ids, category_ids, exclude_category_ids (listes d'ids, une catégorie parente couvre ses sous-catégories), account_types (liste de types de compte tels que list_accounts les donne : courant, epargne, carte, especes, titres...) et availabilities (liste parmi daily, immediate, locked, invested, debt, et none pour les comptes sans disponibilité) : ces filtres de comptes se croisent entre eux ; text (tiers ou mémo), amount_min, amount_max ; exclude_transfers (true par défaut : écarte les virements entre comptes et les montants rangés dans une catégorie de type transfert) ; include_closed_accounts (true par défaut) ; small_threshold_pct (1 par défaut : les lignes pesant moins que ce pourcentage du total de leur section sont regroupées dans la ligne Petite somme, la plus petite d'abord, tant que cette ligne reste elle-même sous ce pourcentage ; 0 pour ne rien regrouper) ; include_securities_gains (false par défaut : ajoute les lignes Plus-values des titres et Moins-values des titres, calculées depuis les cours des titres, sans tenir compte des filtres de catégorie ; ce ne sont pas des opérations) ; include_loan_principal (false par défaut : ajoute aux dépenses la ligne Capital remboursé sous la catégorie des crédits, pour les mensualités payées depuis un compte de l'état ; intérêts et assurance suivent alors le compte qui paie et ne sont comptés qu'une fois ; sans effet si exclude_transfers vaut false). |
 | écriture | `set_loan_schedule` | Remplace le tableau d'amortissement d'un crédit (loan_id) par celui de la banque, lu sur un PDF ou une capture : rows = liste de lignes. |
 | écriture | `set_security_prices` | Enregistre le cours de plusieurs titres à une date (date AAAA-MM-JJ, jamais dans le futur ; prices = liste de {instrument_id, price}), comme "Actualiser tous les cours". |
+| écriture | `track_subscription` | Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. |
 | écriture | `unlink_loan_payment` | Détache un prélèvement d'un crédit (loan_id) : transaction_id est le débit bancaire ou sa contrepartie sur le compte Crédit, ou une échéance déclarée payée ailleurs ou sans relevé (supprimée). |
 | écriture | `update_account` | Modifie un compte (account_id). |
 | écriture | `update_category` | Modifie ou déplace une catégorie (category_id). |
@@ -1881,6 +2094,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `update_portfolio_operation` | Remplace un mouvement du journal des titres (operation_id, voir list_portfolio_operations) : tous ses champs sont réécrits, le mouvement reste dans son compte. kind : buy (achat : le nombre de parts augmente, les espèces du compte baissent de quantity x unit_price + fees), sell (vente : les parts baissent, les espèces montent de quantity x unit_price - fees) ou statement (relevé : fixe le nombre de parts détenu à cette date sans toucher aux espèces, avec cost = coût total facultatif, pour des frais pris en parts, des parts gratuites, un abondement ou une position de départ). |
 | écriture | `update_rule` | Modifie une règle existante (rule_id), par exemple pour la faire viser une autre catégorie pendant un rangement des catégories. |
 | écriture | `update_security` | Modifie un titre existant (instrument_id, voir list_securities) : seuls les champs donnés changent (name, kind, isin, symbol, quoted_in_percent). |
+| écriture | `update_subscription` | Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un paramètre omis ne change pas : name, kind (un de kinds, ou un nouveau nom de type), rhythm, note (texte vide = effacer), status (active, ended = résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). |
 | écriture | `update_transaction` | Corrige directement la catégorie et/ou le mémo d'une opération (transaction_id), à n'utiliser que sur demande explicite de l'utilisateur : pour une simple suggestion, préférer propose_categories. category_id : nouvelle catégorie (non archivée) ; clear_category=True retire la catégorie (jamais avec category_id). memo : nouveau mémo, une chaîne vide l'efface ; absent, le mémo ne change pas. |
 | écriture | `update_transaction_amounts` | Corrige le montant d'une ou plusieurs opérations (corrections : liste de {transaction_id, amount}, 100 au plus par appel), par exemple des centimes perdus ou un montant mal saisi. |
 | écriture | `update_transaction_splits` | Remplace la ventilation d'une opération (transaction_id) : splits est la liste COMPLÈTE des nouvelles parts ({category_id, amount, memo facultatif}), deux au moins. |
@@ -1925,7 +2139,9 @@ La section "À propos", en bas de l'onglet Options, affiche la version installé
 - `MAJEUR.MINEUR.CORRECTIF` : le deuxième chiffre augmente avec de nouvelles fonctions, le troisième avec des corrections seules.
 - Le suffixe `-dev` signale une version en cours de développement.
 - Le fichier `docs/changelog.md`, dans le dépôt, détaille ce que chaque version a ajouté ou corrigé (il n'est pas dans l'installateur).
-- Le bouton « Vérifier les mises à jour » (affiché quand le dépôt public du projet est connu) demande à GitHub quelle est la dernière version publiée et la compare à la vôtre. GitHub n'est contacté qu'à votre clic : jamais au démarrage ni à l'ouverture de l'onglet. Rien d'autre que la demande elle-même n'est envoyé (ni version installée, ni donnée, ni identifiant). Si une version plus récente existe, un lien « Voir la version » l'ouvre dans un nouvel onglet ; en mode serveur, pensez alors à mettre à jour l'image du serveur. Sans connexion, ou si GitHub refuse la demande, un message l'explique et vous pouvez réessayer plus tard.
+- Le bouton « Vérifier les mises à jour » (affiché quand le dépôt public du projet est connu) demande à GitHub quelle est la dernière version publiée et la compare à la vôtre. Rien d'autre que la demande elle-même n'est envoyé (ni version installée, ni donnée, ni identifiant) ; comme tout site, GitHub voit l'adresse internet d'où elle part. Si une version plus récente existe, un lien « Voir la version » l'ouvre dans un nouvel onglet ; en mode serveur, pensez alors à mettre à jour l'image du serveur. Sans connexion, ou si GitHub refuse la demande, un message l'explique et vous pouvez réessayer plus tard.
+- **Être prévenu d'une nouvelle version.** NovaCompte vous pose la question une fois, dans un bandeau en haut de la page. Avec « Oui, me prévenir », il demande lui-même à GitHub le numéro de la dernière version, une fois par jour au plus. Si elle est plus récente que la vôtre, « Version X.Y.Z disponible » apparaît en bas du menu : cliquez dessus pour ouvrir sa page. L'annonce disparaît une fois la mise à jour installée. Sans connexion, aucun message d'erreur : NovaCompte réessaie le lendemain.
+- **Changer d'avis** : la case « Me prévenir quand une nouvelle version sort », sous le bouton. Sans votre accord, NovaCompte ne contacte GitHub qu'au clic sur « Vérifier les mises à jour ». La réponse et la recherche du jour sont propres à chaque dossier de comptes, et suivent la base dans un export ou une sauvegarde. Les versions d'essai (bêta) ne sont pas annoncées.
 
 ## Utiliser l'aide
 

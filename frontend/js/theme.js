@@ -37,7 +37,7 @@ function renderThemeToggle(theme) {
     if (!button) {
         return;
     }
-    const label = theme === "dark" ? "Thème clair" : "Thème sombre";
+    const label = theme === "dark" ? window.t("Thème clair") : window.t("Thème sombre");
     const text = document.createElement("span");
     text.className = "nav-text";
     text.textContent = label;
@@ -144,7 +144,7 @@ function applyPrivacy(on) {
  * @param {boolean} on whether the amounts are currently hidden
  */
 function renderPrivacyToggles(on) {
-    const label = on ? "Afficher les montants" : "Masquer les montants";
+    const label = on ? window.t("Afficher les montants") : window.t("Masquer les montants");
     for (const button of document.querySelectorAll(".privacy-toggle")) {
         const nodes = [window.ui.icon(on ? "eye" : "eye-off")];
         if (button.querySelector(".nav-text")) {
@@ -218,7 +218,49 @@ async function initPrivacyOnUnlock() {
     }
 }
 
+/**
+ * Wire the Options > Affichage select "Langue" (setting "language", "fr" or "en"). The choice is
+ * also remembered in the browser, which the lock screen reads before the base is open, and the
+ * page reloads to show it. A browser that remembers another language than the base follows the
+ * base, except for a language just chosen on the lock screen or at the first start: that one is
+ * saved in the base. A base without a language takes the one shown.
+ */
+async function initLanguage() {
+    const select = document.getElementById("language-select");
+    if (!select) {
+        return;
+    }
+    select.value = window.i18n.lang;
+    select.addEventListener("change", async () => {
+        chosenHere.add("language");
+        try {
+            await window.api.setSetting("language", select.value);
+        } catch (error) {
+            select.value = window.i18n.lang;
+            window.showToast(error.message, true);
+            return;
+        }
+        if (window.i18n.remember(select.value)) {
+            window.location.reload();
+        }
+    });
+    try {
+        const setting = await window.api.getSetting("language");
+        const pending = window.i18n.takePending();
+        if (pending === window.i18n.lang ? setting.value !== pending : !setting.value && window.i18n.lang !== "fr") {
+            await window.api.setSetting("language", window.i18n.lang);
+            return;
+        }
+        if (!chosenHere.has("language") && setting.value && window.i18n.remember(setting.value)) {
+            window.location.reload();
+        }
+    } catch (error) {
+        // Server unreachable: keep the language remembered by the browser.
+    }
+}
+
 document.addEventListener("DOMContentLoaded", initTheme);
+document.addEventListener("DOMContentLoaded", initLanguage);
 document.addEventListener("DOMContentLoaded", initDensity);
 document.addEventListener("DOMContentLoaded", initPrivacy);
 document.addEventListener("DOMContentLoaded", initPrivacyOnUnlock);

@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from backend import app_lifecycle, database, platforms, runtime, server_mode
 from backend.database import DatabaseLocked
 from backend.mcp.server import gateway
-from backend.routers import accounts, app_presence, bank_sync, categories, classifier, dashboard, imports, market, mcp_info, payees, loans, persons, portfolio, reports, rules, settings, suggestions, summary, system, transactions, transfers, updates
+from backend.routers import accounts, app_presence, bank_sync, categories, classifier, dashboard, imports, market, mcp_info, payees, loans, persons, portfolio, reports, rules, settings, subscriptions, suggestions, summary, system, transactions, transfers, updates
 from backend.routers import folders as folders_router
 from backend.routers import security as security_router
 from backend.routers import help as help_router
@@ -114,8 +114,14 @@ app = FastAPI(title="NovaCompte", version=get_version(), lifespan=lifespan, docs
 
 @app.exception_handler(ServiceError)
 def handle_service_error(request: Request, exc: ServiceError) -> JSONResponse:
-    """Turn a domain error of the services into its HTTP status, with its message as detail."""
-    return JSONResponse({"detail": exc.message}, status_code=exc.status_code)
+    """Turn a domain error of the services into its HTTP status, with its message as detail.
+
+    detail_fr is added when the French sentence is another one: the page shows it to a French reader.
+    """
+    content = {"detail": exc.message}
+    if exc.message_fr and exc.message_fr != exc.message:
+        content["detail_fr"] = exc.message_fr
+    return JSONResponse(content, status_code=exc.status_code)
 
 
 @app.exception_handler(DatabaseLocked)
@@ -180,6 +186,7 @@ app.include_router(app_presence.router)
 app.include_router(market.router)
 app.include_router(portfolio.router)
 app.include_router(loans.router)
+app.include_router(subscriptions.router)
 app.include_router(bank_sync.router)
 app.include_router(updates.router)
 

@@ -84,7 +84,9 @@ $AppFiles = @(
     "docs/demarrage.md",
     "docs/guide-utilisateur.md",
     "docs/architecture.md",
-    "docs/developpeur.md"
+    "docs/developpeur.md",
+    "docs/en/demarrage.md",
+    "docs/en/guide-utilisateur.md"
 )
 # What the Money import adds to every build (compiled from the exported commit, see Add-MoneyRuntime).
 $MoneyToolSource = "tools/mny/MnyExtract.java"

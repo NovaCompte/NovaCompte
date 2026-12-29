@@ -11,7 +11,8 @@ CHARTS_JS = Path(__file__).resolve().parent.parent / "frontend" / "js" / "charts
 
 # Chart and window.ui stubbed: only the data handed to Chart.js is read.
 RUNNER_JS = """
-global.window = { ui: { chartTheme: () => ({ series: [] }), chartOptions: () => ({ scales: { x: {}, y: {} } }) } };
+const text = (sentence) => sentence;
+global.window = { t: text, i18n: { locale: "fr-FR", decimalMark: "," }, ui: { chartTheme: () => ({ series: [] }), chartOptions: () => ({ scales: { x: {}, y: {} } }) } };
 global.Chart = class { constructor(canvas, config) { this.config = config; } };
 require(process.argv[1]);
 const result = JSON.parse(require("fs").readFileSync(0, "utf8"));

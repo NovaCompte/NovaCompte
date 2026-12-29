@@ -1,7 +1,7 @@
 // "A valider" view: category suggestions proposed by Claude or the local
 // classifier, reviewed by the user.
 
-const SUGGESTION_SOURCE_LABELS = { claude: "Claude", classifier: "Classifieur" };
+const SUGGESTION_SOURCE_LABELS = { claude: "Claude", classifier: window.t("Classifieur") };
 
 let pendingSuggestions = [];
 // Value picked in a line's list and not yet accepted, by suggestion id: every decision redraws
@@ -12,7 +12,7 @@ function updatePendingCounter(count) {
     const button = document.getElementById("transactions-pending-btn");
     const badge = document.getElementById("pending-badge");
     if (button) {
-        button.textContent = `À valider (${count})`;
+        button.textContent = window.t("À valider ({count})", { count });
         button.classList.toggle("has-pending", count > 0);
     }
     if (badge) {
@@ -31,7 +31,7 @@ function updatePendingCounter(count) {
 function suggestionCategoryOptions(suggestion) {
     const categories = window.transactionsUi
         .categoryOptionsHtml(suggestion.category_id)
-        .replace('<option value="">(sans catégorie)</option>', "");
+        .replace(`<option value="">${window.t("(sans catégorie)")}</option>`, "");
     return categories + window.transactionsUi.transferOptionsHtml(suggestion.account_id, null);
 }
 
@@ -64,7 +64,7 @@ function renderSuggestionsTable() {
 
         const categoryCell = document.createElement("td");
         const select = document.createElement("select");
-        select.setAttribute("aria-label", "Catégorie proposée");
+        select.setAttribute("aria-label", window.t("Catégorie proposée"));
         select.dataset.suggestionCategory = suggestion.id;
         select.dataset.combo = "";
         select.innerHTML = suggestionCategoryOptions(suggestion);
@@ -77,12 +77,12 @@ function renderSuggestionsTable() {
         const acceptButton = document.createElement("button");
         acceptButton.type = "button";
         acceptButton.className = "small primary";
-        acceptButton.textContent = "Accepter";
+        acceptButton.textContent = window.t("Accepter");
         acceptButton.addEventListener("click", () => acceptOne(suggestion, select.value));
         const rejectButton = document.createElement("button");
         rejectButton.type = "button";
         rejectButton.className = "small";
-        rejectButton.textContent = "Refuser";
+        rejectButton.textContent = window.t("Refuser");
         rejectButton.addEventListener("click", () => rejectOne(suggestion.id));
         actions.append(acceptButton, " ", rejectButton);
 
@@ -148,16 +148,16 @@ async function acceptOne(suggestion, categoryValue) {
                 Number(categoryValue.slice(prefix.length))
             );
             const messages = {
-                linked: "Virement relié à l'opération en face",
-                pending: "Virement en attente : il sera relié à l'import de l'autre compte",
+                linked: window.t("Virement relié à l'opération en face"),
+                pending: window.t("Virement en attente : il sera relié à l'import de l'autre compte"),
             };
-            window.showToast(messages[result.state] ?? "Virement enregistré");
+            window.showToast(messages[result.state] ?? window.t("Virement enregistré"));
             document.dispatchEvent(new CustomEvent("transactions:changed"));
             await afterDecision(true);
             return;
         }
         await window.api.acceptSuggestion(suggestion.id, categoryValue ? Number(categoryValue) : null);
-        window.showToast("Catégorie appliquée");
+        window.showToast(window.t("Catégorie appliquée"));
         await afterDecision(true);
     } catch (error) {
         window.showToast(error.message, true);
@@ -168,7 +168,7 @@ async function acceptOne(suggestion, categoryValue) {
 async function rejectOne(suggestionId) {
     try {
         await window.api.rejectSuggestion(suggestionId);
-        window.showToast("Proposition refusée");
+        window.showToast(window.t("Proposition refusée"));
         await afterDecision(false);
     } catch (error) {
         window.showToast(error.message, true);
@@ -181,9 +181,9 @@ async function acceptAll() {
         return;
     }
     const confirmed = await window.ui.confirm({
-        title: `Accepter les ${pendingSuggestions.length} propositions ?`,
-        message: "Les catégories sont appliquées telles que proposées.",
-        confirmLabel: "Tout accepter",
+        title: window.t("Accepter les {count} propositions ?", { count: pendingSuggestions.length }),
+        message: window.t("Les catégories sont appliquées telles que proposées."),
+        confirmLabel: window.t("Tout accepter"),
     });
     if (!confirmed) {
         return;
@@ -192,11 +192,11 @@ async function acceptAll() {
         const result = await window.api.acceptAllSuggestions();
         if (result.failed.length > 0) {
             window.showToast(
-                `${result.accepted} acceptées, ${result.failed.length} en échec : ${result.failed[0].message}`,
+                window.t("{accepted} acceptées, {count} en échec : {message}", { accepted: result.accepted, count: result.failed.length, message: result.failed[0].message }),
                 true
             );
         } else {
-            window.showToast(`${result.accepted} propositions acceptées`);
+            window.showToast(window.t("{accepted} propositions acceptées", { accepted: result.accepted }));
         }
     } catch (error) {
         window.showToast(error.message, true);

@@ -29,7 +29,7 @@ Log: <data folder>\logs\newmoney.log, or the logs folder next to the settings fi
 (%APPDATA%\New Money\logs) while no data folder is reachable; rotated. It holds no secret:
 passwords only travel in request bodies, which nothing logs, and the access log is off. Only
 NovaCompte's own loggers and uvicorn.error write INFO; the others (MCP sessions, tool errors)
-only WARNING and above. Startup errors are also shown in a French Windows message box; a
+only WARNING and above. Startup errors are also shown in a Windows message box, in the language of NovaCompte (launcher.texts); a
 module that cannot be imported (incomplete install) gives its own message.
 """
 
@@ -78,6 +78,7 @@ def _report_broken_install() -> None:
 try:
     from backend import app_settings, platforms, runtime  # neither reads the data folder
     from launcher import edge, instance
+    from launcher.texts import language, tr
 except Exception:
     _report_broken_install()
     raise SystemExit(1)
@@ -256,7 +257,8 @@ def redirect_missing_streams(log_available: bool = True) -> None:
 
 
 def show_error(message: str) -> None:
-    """Log message and show it in a Windows message box (blocks until the user closes it)."""
+    """Log message and show it, translated, in a Windows message box (blocks until the user closes it)."""
+    message = tr(message)
     logger.error("Message shown to the user: %s", message)
     try:
         ctypes.windll.user32.MessageBoxW(None, message, "NovaCompte", MB_ICONERROR | MB_TOPMOST)
@@ -265,8 +267,8 @@ def show_error(message: str) -> None:
 
 
 def _with_log(message: str) -> str:
-    """Fill the {log} field of message with the log file (or a generic name when there is none)."""
-    return message.format(log=_log_file or LOG_FILE_NAME)
+    """Translate message and fill its {log} field with the log file (or a generic name when there is none)."""
+    return tr(message).format(log=_log_file or LOG_FILE_NAME)
 
 
 # --- Server ------------------------------------------------------------------------------------
@@ -346,8 +348,8 @@ SPLASH_PATH = Path(__file__).resolve().parent / "assets" / "splash.html"
 
 
 def splash_url(port: int) -> str:
-    """Address of the waiting page for the server on port (a file: address with ?port=)."""
-    return f"{SPLASH_PATH.as_uri()}?port={port}"
+    """Address of the waiting page for the server on port (a file: address with ?port= and &lang=)."""
+    return f"{SPLASH_PATH.as_uri()}?port={port}&lang={language()}"
 
 
 def show_splash(port: int) -> bool:
@@ -454,7 +456,7 @@ def ask_on_close(url: str, ask: Callable[[str], int] = _question_box) -> None:
     """
     from backend import app_lifecycle
 
-    answer = ask(CLOSE_QUESTION)
+    answer = ask(tr(CLOSE_QUESTION))
     if answer == IDYES or answer == 0:
         logger.info("Last window closed: the user quits NovaCompte")
         app_lifecycle.close_prompt_answered(keep_running=False)

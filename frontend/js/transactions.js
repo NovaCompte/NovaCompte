@@ -251,7 +251,7 @@ function applyTransactionsMode() {
     const newButton = document.getElementById("transaction-new");
     if (newButton) {
         newButton.disabled = all;
-        newButton.title = all ? "Choisir un compte pour ajouter une transaction" : "";
+        newButton.title = all ? window.t("Choisir un compte pour ajouter une transaction") : "";
     }
     const formCard = document.getElementById("transaction-form-card");
     if (formCard) {
@@ -304,7 +304,7 @@ function categoryLabel(category) {
 
 /** Value prefix of the category select options that stand for a transfer to an account. */
 const TRANSFER_VALUE_PREFIX = "transfer:";
-const NO_CATEGORY_OPTION = '<option value="">(sans catégorie)</option>';
+const NO_CATEGORY_OPTION = `<option value="">${window.t("(sans catégorie)")}</option>`;
 
 /**
  * Option group "Virements": one "Virement : <compte>" entry per open account other than the
@@ -371,7 +371,7 @@ function syncFormCategoryOptions(force = false) {
  * @returns {string}
  */
 function categoryOptionsHtml(selectedId) {
-    const options = ['<option value="">(sans catégorie)</option>'];
+    const options = [NO_CATEGORY_OPTION];
     // Each parent then its sub-categories, by name (categoriesById iterates in id order).
     for (const { category, depth } of window.ui.orderCategories(Object.values(categoriesById))) {
         const isSelected = String(category.id) === String(selectedId);
@@ -468,12 +468,12 @@ function syncTransactionsFilterReset() {
 
 /** Marker letter and tooltip for each category_source value. */
 const CATEGORY_SOURCES = {
-    rule: ["R", "Règle"],
-    memory: ["M", "Mémoire"],
-    classifier: ["C", "Classifieur"],
-    manual: ["U", "Manuel"],
-    import: ["I", "Import"],
-    suggestion: ["V", "Validée"],
+    rule: ["R", window.t("Règle")],
+    memory: ["M", window.t("Mémoire")],
+    classifier: ["C", window.t("Classifieur")],
+    manual: ["U", window.t("Manuel")],
+    import: ["I", window.t("Import")],
+    suggestion: ["V", window.t("Validée")],
 };
 
 /**
@@ -508,8 +508,8 @@ function refreshCategorySourceMarker(row, source) {
 
 /** Pill letter and label per normalized cleared_status (null means not cleared). */
 const CLEARED_STATES = {
-    cleared: ["c", "Pointe"],
-    reconciled: ["R", "Rapproché"],
+    cleared: ["c", window.t("Pointé")],
+    reconciled: ["R", window.t("Rapproché")],
 };
 
 /**
@@ -520,7 +520,7 @@ const CLEARED_STATES = {
 function applyClearedPill(pill, status) {
     const entry = CLEARED_STATES[status];
     pill.textContent = entry ? entry[0] : "";
-    pill.title = entry ? entry[1] : "Non pointe";
+    pill.title = entry ? entry[1] : window.t("Non pointé");
     pill.setAttribute("aria-label", pill.title);
     pill.dataset.status = status || "";
 }
@@ -546,9 +546,9 @@ function createClearedPill(transaction) {
         const isReconciled = status === "reconciled";
         if (isReconciled) {
             const confirmed = await window.ui.confirm({
-                title: "Dépointer cette opération ?",
-                message: "Cette opération est rapprochée.",
-                confirmLabel: "Dépointer",
+                title: window.t("Dépointer cette opération ?"),
+                message: window.t("Cette opération est rapprochée."),
+                confirmLabel: window.t("Dépointer"),
             });
             if (!confirmed || busy) {
                 return;
@@ -620,8 +620,8 @@ async function toggleSplitEditor(row, transaction) {
     cell.innerHTML = `
         <div class="split-editor">
             <div class="split-rows"></div>
-            <button type="button" class="small" data-add-split>Ajouter une ligne</button>
-            <button type="button" class="small primary" data-save-splits>Enregistrer la ventilation</button>
+            <button type="button" class="small" data-add-split>${window.t("Ajouter une ligne")}</button>
+            <button type="button" class="small primary" data-save-splits>${window.t("Enregistrer la ventilation")}</button>
             <span class="split-total" role="status"></span>
         </div>
     `;
@@ -635,10 +635,10 @@ async function toggleSplitEditor(row, transaction) {
         const splitRow = document.createElement("div");
         splitRow.className = "split-row";
         splitRow.innerHTML = `
-            <select data-split-category data-combo aria-label="Catégorie">${categoryOptionsHtml(categoryId)}</select>
-            <input type="number" step="0.01" data-split-amount aria-label="Montant" value="${escapeHtml(amount)}">
-            <input type="text" data-split-memo placeholder="Mémo" aria-label="Mémo" value="${escapeHtml(memo)}">
-            <button type="button" class="icon-btn ghost danger" data-remove-split title="Retirer cette ligne" aria-label="Retirer cette ligne"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></button>
+            <select data-split-category data-combo aria-label="${window.t("Catégorie")}">${categoryOptionsHtml(categoryId)}</select>
+            <input type="number" step="0.01" data-split-amount aria-label="${window.t("Montant")}" value="${escapeHtml(amount)}">
+            <input type="text" data-split-memo placeholder="${window.t("Mémo")}" aria-label="${window.t("Mémo")}" value="${escapeHtml(memo)}">
+            <button type="button" class="icon-btn ghost danger" data-remove-split title="${window.t("Retirer cette ligne")}" aria-label="${window.t("Retirer cette ligne")}"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></button>
         `;
         splitRow.querySelector("[data-remove-split]").addEventListener("click", () => {
             splitRow.remove();
@@ -651,7 +651,7 @@ async function toggleSplitEditor(row, transaction) {
     const updateTotal = () => {
         const total = [...splitRows.querySelectorAll("[data-split-amount]")]
             .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
-        totalLabel.textContent = `Total: ${formatAmount(total)} / ${formatAmount(transaction.amount)}`;
+        totalLabel.textContent = window.t("Total: {total} / {amount}", { total: formatAmount(total), amount: formatAmount(transaction.amount) });
     };
 
     if (splits.length > 0) {
@@ -672,7 +672,7 @@ async function toggleSplitEditor(row, transaction) {
         const rows = [...splitRows.querySelectorAll(".split-row")];
         const hasUncategorizedRow = rows.some((r) => !r.querySelector("[data-split-category]").value);
         if (hasUncategorizedRow) {
-            totalLabel.textContent = "Chaque ligne de ventilation doit avoir une catégorie";
+            totalLabel.textContent = window.t("Chaque ligne de ventilation doit avoir une catégorie");
             return;
         }
         const payload = rows.map((r) => ({
@@ -683,12 +683,12 @@ async function toggleSplitEditor(row, transaction) {
         const total = payload.reduce((sum, s) => sum + s.amount, 0);
         // No line left removes the split: nothing to add up.
         if (payload.length && Math.round((total - transaction.amount) * 100) !== 0) {
-            totalLabel.textContent = `La somme (${formatAmount(total)}) doit égaler le montant (${formatAmount(transaction.amount)})`;
+            totalLabel.textContent = window.t("La somme ({total}) doit égaler le montant ({amount})", { total: formatAmount(total), amount: formatAmount(transaction.amount) });
             return;
         }
         try {
             await window.api.setTransactionSplits(transaction.id, payload);
-            window.showToast("Ventilation enregistrée");
+            window.showToast(window.t("Ventilation enregistrée"));
             await renderTransactionsTable();
         } catch (error) {
             window.showToast(error.message, true);
@@ -716,7 +716,7 @@ function renderTransactionsPager(total) {
 
     const sizeLabel = document.createElement("label");
     sizeLabel.className = "transactions-page-size";
-    sizeLabel.append("Par page");
+    sizeLabel.append(window.t("Par page"));
     const sizeSelect = document.createElement("select");
     sizeSelect.id = "transactions-page-size";
     for (const size of TRANSACTIONS_PAGE_SIZES) {
@@ -739,7 +739,7 @@ function renderTransactionsPager(total) {
     sizeLabel.appendChild(sizeSelect);
 
     const range = document.createElement("span");
-    range.textContent = `${from}-${to} sur ${total.toLocaleString("fr-FR")}`;
+    range.textContent = window.t("{from}-{to} sur {locale}", { from, to, locale: total.toLocaleString(window.i18n.locale) });
     const goTo = (iconName, label, id, target, disabled) => {
         const button = window.ui.iconButton(iconName, label);
         button.id = id;
@@ -755,10 +755,10 @@ function renderTransactionsPager(total) {
     pager.append(
         sizeLabel,
         range,
-        goTo("chevrons-left", "Première page", "transactions-page-first", 0, atStart),
-        goTo("chevron-left", "Page précédente", "transactions-page-prev", currentPage - 1, atStart),
-        goTo("chevron-right", "Page suivante", "transactions-page-next", currentPage + 1, atEnd),
-        goTo("chevrons-right", "Dernière page", "transactions-page-last", pageCount - 1, atEnd)
+        goTo("chevrons-left", window.t("Première page"), "transactions-page-first", 0, atStart),
+        goTo("chevron-left", window.t("Page précédente"), "transactions-page-prev", currentPage - 1, atStart),
+        goTo("chevron-right", window.t("Page suivante"), "transactions-page-next", currentPage + 1, atEnd),
+        goTo("chevrons-right", window.t("Dernière page"), "transactions-page-last", pageCount - 1, atEnd)
     );
 }
 
@@ -816,14 +816,14 @@ function txAmountSideInput(value, side) {
     input.autocomplete = "off";
     input.value = value === null ? "" : formatAmount(value);
     input.dataset.amountSide = side;
-    input.setAttribute("aria-label", side === "debit" ? "Dépense" : "Revenu");
+    input.setAttribute("aria-label", side === "debit" ? window.t("Dépense") : window.t("Revenu"));
     input.dataset.saved = input.value;
     lockAmountInput(input);
     return input;
 }
 
 /** Hint shown on the amount fields and when someone types into a locked one. */
-const AMOUNT_UNLOCK_HINT = "Double-cliquez ou appuyez sur Entree pour modifier le montant";
+const AMOUNT_UNLOCK_HINT = window.t("Double-cliquez ou appuyez sur Entrée pour modifier le montant");
 
 /**
  * Keep a Depense/Revenu field read-only until the user asks to edit it: a double-click, a
@@ -902,7 +902,7 @@ function lockAmountInput(input) {
  * @returns {Promise<boolean>} true to go on
  */
 async function confirmAmountChange(transaction, value) {
-    const kind = (amount) => (amount < 0 ? "une dépense" : "un revenu");
+    const kind = (amount) => (amount < 0 ? window.t("une dépense") : window.t("un revenu"));
     const directionChanged = transaction.amount !== 0 && value !== 0 && Math.sign(value) !== Math.sign(transaction.amount);
     const linked = transaction.transfer_state === "linked" && transaction.transfer_account_id;
     // Emptying the only filled column would silently set the amount to 0: ask too.
@@ -913,20 +913,24 @@ async function confirmAmountChange(transaction, value) {
     const lines = [];
     if (directionChanged) {
         lines.push(
-            `Cette opération est ${kind(transaction.amount)} de ${formatAmount(Math.abs(transaction.amount))}. ` +
-            `Elle deviendrait ${kind(value)} de ${formatAmount(Math.abs(value))}.`
+            window.t("Cette opération est {kind} de {amount}. Elle deviendrait {newKind} de {newAmount}.", {
+                kind: kind(transaction.amount), amount: formatAmount(Math.abs(transaction.amount)),
+                newKind: kind(value), newAmount: formatAmount(Math.abs(value)),
+            })
         );
     } else {
-        lines.push(`Montant : ${formatAmount(transaction.amount)} devient ${formatAmount(value)}.`);
+        lines.push(window.t("Montant : {amount} devient {newAmount}.", { amount: formatAmount(transaction.amount), newAmount: formatAmount(value) }));
     }
     if (linked) {
         const partner = accountsList.find((account) => account.id === transaction.transfer_account_id);
-        lines.push(`C'est un virement : l'opération en face${partner ? ` (${partner.name})` : ""} passera à ${formatAmount(-value)}.`);
+        lines.push(partner
+            ? window.t("C'est un virement : l'opération en face ({name}) passera à {amount}.", { name: partner.name, amount: formatAmount(-value) })
+            : window.t("C'est un virement : l'opération en face passera à {amount}.", { amount: formatAmount(-value) }));
     }
     return window.ui.confirm({
-        title: directionChanged ? "Changer le sens de l'opération ?" : "Modifier le montant du virement ?",
+        title: directionChanged ? window.t("Changer le sens de l'opération ?") : window.t("Modifier le montant du virement ?"),
         message: lines.join(" "),
-        confirmLabel: "Modifier",
+        confirmLabel: window.t("Modifier"),
         danger: true,
     });
 }
@@ -955,9 +959,9 @@ async function saveTransactionAmount(transaction, value, offerUndo) {
     // A field save still queued on this row must send the new amount, not put the old one back.
     transaction.amount = value;
     const undo = offerUndo
-        ? { label: "Annuler", onClick: () => saveTransactionAmount({ ...transaction, amount: value }, previous, false) }
+        ? { label: window.t("Annuler"), onClick: () => saveTransactionAmount({ ...transaction, amount: value }, previous, false) }
         : null;
-    window.showToast(offerUndo ? "Transaction mise à jour" : "Montant rétabli", false, undo);
+    window.showToast(offerUndo ? window.t("Transaction mise à jour") : window.t("Montant rétabli"), false, undo);
     document.dispatchEvent(new CustomEvent("transactions:changed"));
     await renderTransactionsTable();
 }
@@ -972,7 +976,7 @@ function balanceColumnShown() {
 }
 
 /** Accessible names of the inline-edit fields (the column headers are not linked to them). */
-const TX_FIELD_LABELS = { date: "Date", payee: "Libellé", memo: "Mémo", category_id: "Catégorie" };
+const TX_FIELD_LABELS = { date: window.t("Date"), payee: window.t("Libellé"), memo: window.t("Mémo"), category_id: window.t("Catégorie") };
 
 /**
  * Build one editable transaction row with DOM APIs (no innerHTML for user data, XSS hardening).
@@ -999,8 +1003,10 @@ function buildFlagButton(row, transaction) {
         row.classList.toggle("tx-flagged", flagged);
         button.classList.toggle("is-flagged", flagged);
         const label = flagged
-            ? `Opération marquée${transaction.flag_note ? ` : ${transaction.flag_note}` : ""} (cliquer pour retirer)`
-            : "Marquer cette opération pour y revenir";
+            ? transaction.flag_note
+                ? window.t("Opération marquée : {note} (cliquer pour retirer)", { note: transaction.flag_note })
+                : window.t("Opération marquée (cliquer pour retirer)")
+            : window.t("Marquer cette opération pour y revenir");
         button.title = label;
         button.setAttribute("aria-label", label);
         button.setAttribute("aria-pressed", String(flagged));
@@ -1010,20 +1016,20 @@ function buildFlagButton(row, transaction) {
         try {
             if (transaction.flagged) {
                 const confirmed = await window.ui.confirm({
-                    title: "Retirer le marqueur ?",
-                    message: transaction.flag_note ? `Note : ${transaction.flag_note}` : "Cette opération n'a pas de note.",
-                    confirmLabel: "Retirer",
+                    title: window.t("Retirer le marqueur ?"),
+                    message: transaction.flag_note ? window.t("Note : {flag_note}", { flag_note: transaction.flag_note }) : window.t("Cette opération n'a pas de note."),
+                    confirmLabel: window.t("Retirer"),
                 });
                 if (!confirmed) return;
                 const saved = await window.api.setFlag(transaction.id, false);
                 Object.assign(transaction, { flagged: saved.flagged, flag_note: saved.flag_note });
             } else {
                 const note = await window.ui.promptText({
-                    title: "Marquer cette opération",
-                    message: "Une note courte pour s'en souvenir (facultative).",
-                    placeholder: "Ex. achat inconnu, demander à ...",
+                    title: window.t("Marquer cette opération"),
+                    message: window.t("Une note courte pour s'en souvenir (facultative)."),
+                    placeholder: window.t("Ex. achat inconnu, demander à ..."),
                     maxLength: 200,
-                    confirmLabel: "Marquer",
+                    confirmLabel: window.t("Marquer"),
                 });
                 if (note === null) return;
                 const saved = await window.api.setFlag(transaction.id, true, note);
@@ -1076,8 +1082,8 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
     if (transaction.transfer_state === "pending") {
         const pending = document.createElement("span");
         pending.className = "pill warn transfer-pending";
-        pending.textContent = "en attente";
-        pending.title = "En attente de l'opération en face : elle sera reliée à l'import de l'autre compte";
+        pending.textContent = window.t("en attente");
+        pending.title = window.t("En attente de l'opération en face : elle sera reliée à l'import de l'autre compte");
         categoryWrap.appendChild(pending);
     }
     txAppendCell(row, categoryWrap, "category-cell");
@@ -1104,7 +1110,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
     refreshCategorySourceMarker(row, transaction.category_source);
     if (!transaction.is_split && !transaction.is_transfer) {
         const ruleButton = window.ui.iconButton(
-            "wand-sparkles", "Créer une règle depuis cette opération", "create-rule-btn"
+            "wand-sparkles", window.t("Créer une règle depuis cette opération"), "create-rule-btn"
         );
         ruleButton.addEventListener("click", () => createRuleFromTransaction(transaction.id));
         actions.appendChild(ruleButton);
@@ -1112,7 +1118,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
     if (!showAccount) {
         const splitButton = window.ui.iconButton(
             "split",
-            transaction.is_split ? "Opération ventilée : modifier la ventilation" : "Ventiler cette opération",
+            transaction.is_split ? window.t("Opération ventilée : modifier la ventilation") : window.t("Ventiler cette opération"),
             transaction.is_split ? "is-active" : ""
         );
         splitButton.dataset.ventilerTransaction = transaction.id;
@@ -1123,19 +1129,19 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
     }
     if (transaction.transfer_state === "pending" && transaction.transfer_account_id) {
         const mirrorButton = window.ui.iconButton(
-            "arrow-left-right", "Créer l'opération en face dans l'autre compte", "create-mirror-btn"
+            "arrow-left-right", window.t("Créer l'opération en face dans l'autre compte"), "create-mirror-btn"
         );
         mirrorButton.addEventListener("click", () => createTransferMirror(transaction));
         actions.appendChild(mirrorButton);
     }
-    const deleteButton = window.ui.iconButton("trash-2", "Supprimer cette opération", "danger");
+    const deleteButton = window.ui.iconButton("trash-2", window.t("Supprimer cette opération"), "danger");
     deleteButton.dataset.deleteTransaction = transaction.id;
     deleteButton.addEventListener("click", async () => {
         const label = `${window.ui.date(transaction.date)} ${transaction.payee ?? ""}`.trim();
         const confirmed = await window.ui.confirm({
-            title: "Supprimer cette opération ?",
-            message: `${label}, ${formatAmount(transaction.amount)}. Cette action est définitive.`,
-            confirmLabel: "Supprimer",
+            title: window.t("Supprimer cette opération ?"),
+            message: window.t("{label}, {amount}. Cette action est définitive.", { label, amount: formatAmount(transaction.amount) }),
+            confirmLabel: window.t("Supprimer"),
             danger: true,
         });
         if (!confirmed) {
@@ -1143,7 +1149,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
         }
         try {
             await window.api.deleteTransaction(transaction.id);
-            window.showToast("Transaction supprimée");
+            window.showToast(window.t("Transaction supprimée"));
             await renderTransactionsTable();
         } catch (error) {
             window.showToast(error.message, true);
@@ -1176,7 +1182,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
         } else {
             const typed = window.ui.parseAmount(input.value);
             if (typed === null) {
-                window.showToast("Montant invalide (exemple : 21,20)", true);
+                window.showToast(window.t("Montant invalide (exemple : 21,20)"), true);
                 input.value = input.dataset.saved;
                 return;
             }
@@ -1217,7 +1223,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
             // The server takes an empty label, not a missing one.
             value = input.value;
         } else if (field === "date" && !input.value) {
-            window.showToast("La date est obligatoire", true);
+            window.showToast(window.t("La date est obligatoire"), true);
             input.value = input.dataset.saved;
             return;
         } else {
@@ -1233,7 +1239,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
             });
             if (field === "category_id" && transaction.is_transfer) {
                 // A real category turned the transfer back into an ordinary operation.
-                window.showToast("Virement délié");
+                window.showToast(window.t("Virement délié"));
                 document.dispatchEvent(new CustomEvent("transactions:changed"));
                 await renderTransactionsTable();
                 return;
@@ -1242,7 +1248,7 @@ function buildTransactionRow(transaction, baseOptionsHtml, showAccount) {
             transaction.category_source = updated.category_source ?? null;
             refreshCategorySourceMarker(row, transaction.category_source);
             input.dataset.saved = input.value;
-            window.showToast("Transaction mise à jour");
+            window.showToast(window.t("Transaction mise à jour"));
             document.dispatchEvent(new CustomEvent("transactions:changed"));
         } catch (error) {
             window.showToast(error.message, true);
@@ -1289,24 +1295,23 @@ async function receivesStatements(accountId) {
  */
 async function offerTransferMirror(transaction, targetAccountId) {
     const target = accountsList.find((account) => account.id === targetAccountId);
-    const where = target ? target.name : "l'autre compte";
-    const missing = `Aucune opération de ${formatAmount(-transaction.amount)} n'existe en face dans ${where}.`;
+    const where = target ? target.name : window.t("l'autre compte");
+    const missing = window.t("Aucune opération de {amount} n'existe en face dans {where}.", { amount: formatAmount(-transaction.amount), where });
     if (await receivesStatements(targetAccountId)) {
         return window.ui.confirm({
-            title: "Créer l'opération en face ?",
-            message: `${missing} Ce compte reçoit des relevés : elle arrivera avec le prochain import et sera reliée toute seule. `
-                + "Si vous la créez maintenant, la ligne du relevé prendra sa place à l'import.",
-            confirmLabel: "Créer quand même",
-            cancelLabel: "Laisser en attente",
+            title: window.t("Créer l'opération en face ?"),
+            message: `${missing} ${window.t("Ce compte reçoit des relevés : elle arrivera avec le prochain import et sera reliée toute seule. Si vous la créez maintenant, la ligne du relevé prendra sa place à l'import.")}`,
+            confirmLabel: window.t("Créer quand même"),
+            cancelLabel: window.t("Laisser en attente"),
             // Not a deletion, but the same need: the risky button never has the default focus.
             danger: true,
         });
     }
     return window.ui.confirm({
-        title: "Créer l'opération en face ?",
-        message: `${missing} La créer maintenant relie le virement tout de suite ; sinon il attend l'import de ce compte.`,
-        confirmLabel: "Créer",
-        cancelLabel: "Laisser en attente",
+        title: window.t("Créer l'opération en face ?"),
+        message: window.t("{missing} La créer maintenant relie le virement tout de suite ; sinon il attend l'import de ce compte.", { missing }),
+        confirmLabel: window.t("Créer"),
+        cancelLabel: window.t("Laisser en attente"),
     });
 }
 
@@ -1327,11 +1332,11 @@ async function assignTransferFromRow(transaction, targetAccountId, createMirror 
             result = await window.api.assignTransfer(transaction.id, targetAccountId, true);
         }
         const messages = {
-            linked: "Virement relié à l'opération en face",
-            pending: "Virement en attente : il sera relié à l'import de l'autre compte",
-            mirror_created: "Opération en face créée",
+            linked: window.t("Virement relié à l'opération en face"),
+            pending: window.t("Virement en attente : il sera relié à l'import de l'autre compte"),
+            mirror_created: window.t("Opération en face créée"),
         };
-        window.showToast(messages[result.state] ?? "Virement enregistré");
+        window.showToast(messages[result.state] ?? window.t("Virement enregistré"));
         document.dispatchEvent(new CustomEvent("transactions:changed"));
     } catch (error) {
         window.showToast(error.message, true);
@@ -1346,7 +1351,7 @@ async function assignTransferFromRow(transaction, targetAccountId, createMirror 
 async function releaseTransferFromRow(transaction) {
     try {
         await window.api.unlinkTransfer(transaction.id);
-        window.showToast("Virement délié");
+        window.showToast(window.t("Virement délié"));
         document.dispatchEvent(new CustomEvent("transactions:changed"));
     } catch (error) {
         window.showToast(error.message, true);
@@ -1483,7 +1488,7 @@ async function renderTransactionsTab(categoryFilterValue = "") {
     try {
         [accounts, categories] = await Promise.all([window.api.listAccounts(), window.api.listCategories()]);
     } catch (error) {
-        window.showToast(`Les comptes et catégories n'ont pas pu être charges : ${error.message}`, true);
+        window.showToast(window.t("Les comptes et catégories n'ont pas pu être chargés : {message}", { message: error.message }), true);
         return;
     }
     applyReferenceLists(accounts, categories, categoryFilterValue);
@@ -1529,14 +1534,14 @@ function applyReferenceLists(accounts, categories, categoryFilterValue) {
 
     const allOption = document.createElement("option");
     allOption.value = ALL_ACCOUNTS;
-    allOption.textContent = "Tous les comptes";
+    allOption.textContent = window.t("Tous les comptes");
     accountSelect.replaceChildren(allOption);
     // Closed accounts stay reachable to consult their history, grouped at the end.
     // Starred accounts first, then by name, in both groups (window.ui.accountsMenuOrder).
     const openAccounts = window.ui.accountsMenuOrder(accounts.filter((a) => !a.is_closed));
     const closedAccounts = window.ui.accountsMenuOrder(accounts.filter((a) => a.is_closed));
     const closedGroup = document.createElement("optgroup");
-    closedGroup.label = "Comptes clôturés";
+    closedGroup.label = window.t("Comptes clôturés");
     for (const account of [...openAccounts, ...closedAccounts]) {
         const option = document.createElement("option");
         option.value = String(account.id);
@@ -1555,10 +1560,10 @@ function applyReferenceLists(accounts, categories, categoryFilterValue) {
     }
 
     categoryFilter.innerHTML =
-        '<option value="">Toutes catégories</option>' +
-        `<option value="${UNCATEGORIZED_FILTER}">(non catégorisées)</option>` +
-        `<option value="${PENDING_FILTER}">(virements en attente)</option>` +
-        categoryOptionsHtml(null).replace('<option value="">(sans catégorie)</option>', "");
+        `<option value="">${window.t("Toutes catégories")}</option>` +
+        `<option value="${UNCATEGORIZED_FILTER}">${window.t("(non catégorisées)")}</option>` +
+        `<option value="${PENDING_FILTER}">${window.t("(virements en attente)")}</option>` +
+        categoryOptionsHtml(null).replace(NO_CATEGORY_OPTION, "");
     ensureCategoryFilterOption(categoryFilter, categoryFilterValue);
     categoryFilter.value = categoryFilterValue;
     syncFormCategoryOptions(true);
@@ -1642,7 +1647,7 @@ function initTransactionsTab() {
             if (el) {
                 el.addEventListener("change", () => {
                     if (id === "transactions-amount" && !parseAmountFilter(el.value)) {
-                        window.showToast("Montant invalide (exemples : 21,20 ou -21,20)", true);
+                        window.showToast(window.t("Montant invalide (exemples : 21,20 ou -21,20)"), true);
                     }
                     currentPage = startPage();
                     renderTransactionsTable();
@@ -1684,7 +1689,7 @@ function initTransactionsTab() {
                         await assignTransferFromRow(created, transferTarget);
                         return;
                     }
-                    window.showToast("Transaction ajoutée");
+                    window.showToast(window.t("Transaction ajoutée"));
                     await renderTransactionsTable();
                 } catch (error) {
                     window.showToast(error.message, true);

@@ -434,6 +434,33 @@ input[type="file"]:focus-visible {
     display: none;
 }
 
+/* A new version, announced above the installed one (update-notice.js). */
+.update-notice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 10px;
+    height: var(--nav-item-h);
+    margin-top: 6px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.update-notice[hidden] {
+    display: none;
+}
+
+.update-notice:hover {
+    text-decoration: underline;
+}
+
 .app-version-number {
     color: var(--muted);
     font-weight: 400;
@@ -533,6 +560,25 @@ input[type="file"]:focus-visible {
     font-size: 0;
 }
 
+/* The dot says that the icon alone is a piece of news (the drawer of a phone shows the text). */
+@media (min-width: 861px) {
+    :root[data-sidebar="collapsed"] .update-notice {
+        justify-content: center;
+        padding: 0;
+    }
+
+    :root[data-sidebar="collapsed"] .update-notice::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 6px;
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--accent-solid);
+    }
+}
+
 .main {
     position: relative;
     min-width: 0;
@@ -605,6 +651,7 @@ input[type="file"]:focus-visible {
 .subview,
 #pivot-view,
 #networth-view,
+#review-view,
 #comptes-list,
 #categories-list {
     display: flex;
@@ -1253,6 +1300,19 @@ details.card[open] > summary {
     margin-bottom: 14px;
 }
 
+.csv-actions {
+    margin-top: 14px;
+}
+
+.csv-actions .hint {
+    flex-basis: 100%;
+}
+
+.csv-unread {
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
 /* Entry forms: closed they take no room, a page action opens them. */
 details.form-panel:not([open]) {
     display: none;
@@ -1354,7 +1414,7 @@ td.muted {
 
 /* Tables of a padded card bleed to the card edges. */
 .card:not(.flush) > .table-scroll {
-    margin: 0 -16px -16px;
+    margin: 0 calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad));
     border-top: 1px solid var(--border);
 }
 
@@ -4432,6 +4492,20 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     font-weight: 600;
 }
 
+.lock-languages {
+    display: flex;
+    gap: 12px;
+    margin-left: auto;
+    font-weight: 400;
+}
+
+.lock-languages [aria-pressed="true"] {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: default;
+}
+
 .lock-steps {
     margin: 0;
     color: var(--muted);
@@ -4538,6 +4612,35 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 #backup-warning {
     margin-bottom: 12px;
+}
+
+/* The question about new versions: beside its buttons when there is room, above them otherwise. */
+.update-question {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-bottom: 12px;
+}
+
+.update-question[hidden] {
+    display: none;
+}
+
+.update-question p {
+    flex: 1 1 320px;
+    margin: 0;
+}
+
+.update-question-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.update-switch {
+    display: flex;
+    width: fit-content;
+    margin: 14px 0 4px;
 }
 
 .lock-notice.warn {
@@ -5481,6 +5584,910 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 .privacy-toggle[aria-pressed="true"] .icon {
     color: var(--accent);
+}
+
+/* ---- Pages: Bilan (printable review, Etats tab) ---- */
+
+.review-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.review-choices legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.review-options .toolbar {
+    margin-top: 14px;
+}
+
+:root:not([data-privacy="on"]) .review-privacy {
+    display: none;
+}
+
+/* The sheet looks like the paper it goes on: white in both themes, its colors do not follow them. */
+.review-sheet {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 44px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: #17191e;
+    font-size: 13px;
+}
+
+.review-title {
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #17191e;
+}
+
+.review-title h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+}
+
+.review-title p {
+    margin: 4px 0 0;
+}
+
+.review-note {
+    font-style: italic;
+    white-space: pre-line;
+}
+
+.review-zone {
+    margin-top: 26px;
+}
+
+.review-zone h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+}
+
+.review-zone h3 {
+    margin: 18px 0 6px;
+    font-size: 13.5px;
+}
+
+.review-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.review-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid #dcdee4;
+    border-radius: 6px;
+}
+
+.review-tile strong {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.review-label,
+.review-before,
+.review-hint,
+.review-empty {
+    color: #5c616d;
+    font-size: 11.5px;
+}
+
+.review-hint,
+.review-empty {
+    margin: 6px 0 0;
+}
+
+.review-sheet table {
+    width: auto;
+    margin-top: 10px;
+    border-collapse: collapse;
+    background: none;
+    font-size: 12.5px;
+}
+
+.review-sheet :is(th, td) {
+    height: auto;
+    padding: 4px 10px;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    vertical-align: baseline;
+}
+
+.review-sheet :is(th, td).amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.review-sheet td:first-child {
+    min-width: 100px;
+}
+
+.review-largest td:first-child {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.review-sheet thead th,
+.review-sheet thead th.amount {
+    position: static;
+    vertical-align: bottom;
+    white-space: normal;
+    border-bottom: 1.5px solid #17191e;
+    font-weight: 600;
+}
+
+.review-sheet tbody tr:nth-child(even) td {
+    background: #f4f5f7;
+}
+
+.review-sheet tbody tr.group td {
+    font-weight: 600;
+}
+
+.review-sheet tbody tr.child td:first-child {
+    padding-left: 24px;
+}
+
+.review-sheet tfoot td {
+    border-top: 1px solid #17191e;
+    background: #e9ebef;
+    font-weight: 600;
+}
+
+.review-sheet svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.review-sheet svg text {
+    fill: #5c616d;
+    font-size: 10.5px;
+}
+
+.review-sheet svg .grid {
+    stroke: #e5e7ec;
+}
+
+.review-sheet svg .axis {
+    stroke: #9096a3;
+}
+
+.review-sheet svg .line {
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+}
+
+.review-sheet svg.share {
+    display: inline-block;
+    width: 90px;
+    height: 8px;
+    vertical-align: middle;
+}
+
+.review-sheet svg.swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+}
+
+.review-legend {
+    display: flex;
+    gap: 16px;
+    margin: 0 0 4px;
+    font-size: 12px;
+}
+
+.review-sum {
+    margin: 8px 0 0;
+    font-weight: 600;
+}
+
+:root[data-privacy="on"] .review-sheet :is(.review-tile strong, .review-tile .review-before, .review-sum, svg:not(.swatch)) {
+    filter: blur(0.45em);
+}
+
+@media (max-width: 700px) {
+    .review-sheet {
+        padding: 18px 14px;
+        overflow-x: auto;
+    }
+
+    .review-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@page review {
+    size: A4;
+    margin: 14mm 13mm 16mm;
+
+    @bottom-right {
+        content: counter(page) " / " counter(pages);
+        color: #5c616d;
+        font-size: 8pt;
+    }
+}
+
+/* With the review on screen, printing gives the sheet alone. */
+@media print {
+    html:has(.tab-panel.active #review-view:not([hidden])),
+    html:has(.tab-panel.active #review-view:not([hidden])) :is(body, .app, .main, .page-body, #review-view) {
+        display: block;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background: #fff;
+    }
+
+    /* On the body, not on the sheet: a change of page name inside the page would leave a blank sheet before it. */
+    html:has(.tab-panel.active #review-view:not([hidden])) body {
+        page: review;
+    }
+
+    html:has(.tab-panel.active #review-view:not([hidden])) :is(body > :not(.app), .app > :not(.main), .main > :not(.tab-panel.active), .page-head, .review-options) {
+        display: none !important;
+    }
+
+    /* A footer group is printed again on each page: the total belongs to the end of the table only. */
+    .review-sheet tfoot {
+        display: table-row-group;
+    }
+
+    .review-sheet {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        font-size: 9.5pt;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .review-sheet table {
+        font-size: 9pt;
+    }
+
+    .review-sheet :is(tr, svg, .review-tiles) {
+        break-inside: avoid;
+    }
+
+    .review-sheet :is(h2, h3, .review-legend) {
+        break-after: avoid;
+    }
+}
+
+/* ---- Pages: Abonnements (regular payments) ---- */
+
+.subscriptions-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    container: subscriptions / inline-size;
+}
+
+/* What the followed payments cost: one sentence, the monthly figure first. */
+.subscription-cost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    margin: 0;
+    color: var(--muted);
+}
+
+.subscription-cost strong {
+    color: var(--fg);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.subscription-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.subscription-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+.subscription-tabs button {
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.subscription-tabs button:hover {
+    color: var(--fg);
+}
+
+.subscription-tabs button.active {
+    border-color: var(--accent);
+    color: var(--fg);
+    font-weight: 600;
+}
+
+.subscription-tab-count {
+    margin-left: 2px;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* Payments wait for a decision in this list. */
+.subscription-tabs button[data-list="proposals"] .subscription-tab-count {
+    padding: 1px 6px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.subscription-toolbar button.active[aria-pressed="true"]:not([data-list]) {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* The list, and the panel of the payment that was clicked. */
+.subscription-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+    gap: var(--gap);
+    scroll-margin-top: 60px;
+}
+
+.subscription-kinds {
+    margin: 0;
+    padding: 10px var(--card-pad) 6px;
+}
+
+.subscription-kinds .view-switch {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.subscription-row {
+    cursor: pointer;
+}
+
+.subscription-soft {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.subscription-increase {
+    margin-right: 8px;
+}
+
+/* The panel stays in view beside a long list; the header of the page is above it. */
+.subscription-panel {
+    position: sticky;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+}
+
+.subscription-panel > p {
+    margin: 0;
+}
+
+.subscription-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.subscription-heading h2 {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.subscription-panel > .subscription-price {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.subscription-panel > .subscription-price + p {
+    margin-top: -8px;
+}
+
+.subscription-facts {
+    margin: 0;
+}
+
+.subscription-facts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 26px;
+}
+
+.subscription-facts dt {
+    flex: none;
+    color: var(--muted);
+}
+
+.subscription-facts dd {
+    margin: 0;
+    text-align: right;
+}
+
+.subscription-facts select {
+    width: auto;
+    max-width: 100%;
+    height: var(--cell-control-h);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.subscription-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.subscriptions-body .subscription-panel .subscription-payments .subscription-text {
+    width: 70%;
+    min-width: 0;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.subscription-panel td {
+    white-space: nowrap;
+}
+
+.subscription-return {
+    display: none;
+    align-self: flex-start;
+}
+
+/* Room for the curves of a comparison. */
+@container subscriptions (min-width: 1240px) {
+    .subscription-split.comparing {
+        grid-template-columns: minmax(0, 1fr) minmax(400px, 45%);
+    }
+}
+
+/* No room for two columns: the payment takes the place of the list, the curves go above it. */
+@container subscriptions (max-width: 900px) {
+    .subscription-split,
+    .subscription-split.comparing {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .subscription-panel {
+        position: static;
+        max-height: none;
+    }
+
+    .subscription-split.comparing .subscription-panel {
+        order: -1;
+    }
+
+    .subscription-split.picked .subscription-list {
+        display: none;
+    }
+
+    .subscription-return {
+        display: inline-flex;
+    }
+
+    .subscription-heading .icon-btn {
+        display: none;
+    }
+}
+
+/* A phone shows the name, the number of payments and the price without scrolling. */
+@container subscriptions (max-width: 480px) {
+    .subscriptions-body.dense .subscriptions-table .subscription-name {
+        max-width: 15ch;
+    }
+
+    .subscriptions-table :is(.subscription-note, .subscription-increase) {
+        display: none;
+    }
+
+    /* The rhythm under the price: rows are also easier to touch. */
+    .subscriptions-table .subscription-soft {
+        display: block;
+    }
+}
+
+/* A button that reads as the title of its row. */
+.subscription-name {
+    color: var(--fg);
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+}
+
+.subscription-name:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.subscription-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* The user's own words about a payment, after its name; whole in the tooltip and in the detail. */
+.subscription-note {
+    max-width: 24ch;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.subscription-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+}
+
+.subscription-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+}
+
+.subscription-hidden {
+    margin: 0;
+}
+
+.subscription-tools {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.subscription-columns > summary {
+    white-space: nowrap;
+}
+
+.subscription-columns .pivot-checks {
+    right: 0;
+    left: auto;
+    min-width: 200px;
+    max-height: 420px;
+}
+
+.subscription-columns hr {
+    width: 100%;
+    margin: 4px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+/* Tight rows: one line each, long texts cut (whole in their tooltip). */
+.subscriptions-body.dense .subscriptions-table :is(th, td) {
+    padding-top: 1px;
+    padding-bottom: 1px;
+    white-space: nowrap;
+}
+
+.subscriptions-body.dense .subscriptions-table th {
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.subscriptions-body.dense .subscription-name,
+.subscriptions-body.dense .subscription-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subscriptions-body.dense .subscription-name {
+    max-width: 28ch;
+}
+
+/* Category, account, label and note share the room left by the others, down to a readable width. */
+.subscription-text {
+    min-width: 18ch;
+}
+
+.subscriptions-body.dense .subscription-text {
+    width: 14%;
+    min-width: 13ch;
+    max-width: 0;
+}
+
+.subscriptions-body.dense .subscriptions-table :is(th, td) {
+    padding-right: 6px;
+    padding-left: 6px;
+}
+
+.subscriptions-body.dense .subscriptions-table :is(th, td):first-child {
+    padding-left: var(--report-cell-px);
+}
+
+.subscriptions-body.dense .subscription-title {
+    gap: 6px;
+}
+
+.subscriptions-body.dense .subscription-title .subscription-note {
+    max-width: 14ch;
+}
+
+.subscriptions-body.dense .subscription-kind select {
+    min-width: 13ch;
+    max-width: 16ch;
+    height: 22px;
+    padding-right: 18px;
+}
+
+.subscriptions-table td {
+    white-space: nowrap;
+}
+
+.subscriptions-table tbody tr.on > td {
+    background-color: var(--accent-soft-solid);
+}
+
+.subscriptions-table .subscription-text {
+    white-space: normal;
+}
+
+.subscriptions-body.dense .subscriptions-table .subscription-text {
+    white-space: nowrap;
+}
+
+/* The name stays in view when the other columns scroll: they pass under it, and the header over both. A phone has no
+   room for a fixed column. */
+@media (min-width: 721px) {
+    .subscriptions-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--panel);
+    }
+
+    .subscriptions-table tbody tr:nth-child(even) > td:first-child {
+        background-color: var(--panel2);
+    }
+
+    .subscriptions-table tbody tr:hover > td:first-child {
+        background-color: var(--panel3);
+    }
+
+    .subscriptions-table tbody tr.on > td:first-child {
+        background-color: var(--accent-soft-solid);
+    }
+
+    .subscriptions-table th {
+        z-index: 2;
+    }
+
+    .subscriptions-table th:first-child {
+        z-index: 3;
+    }
+}
+
+@media (max-width: 720px) {
+    .subscription-tools {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .subscription-tools .view-switch {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+.subscriptions-body.dense .subscription-state {
+    flex-wrap: nowrap;
+}
+
+.subscriptions-body.dense .subscriptions-table button.small:not(.link-button) {
+    height: 22px;
+}
+
+.subscription-change {
+    white-space: nowrap;
+}
+
+/* Curves of the panel: choices, then the chart. */
+.curves {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.curves-tools > select {
+    width: auto;
+}
+
+.curves-tools .view-switch button {
+    height: 24px;
+    padding: 0 9px;
+}
+
+.curves-tools[hidden] {
+    display: none;
+}
+
+.curves-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.curves-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.curves-field :is(select, input) {
+    width: auto;
+}
+
+.curves-plot {
+    position: relative;
+    height: 200px;
+}
+
+.subscription-split.comparing .curves-plot {
+    height: 320px;
+}
+
+.subscription-split.comparing .curves-plot.tall {
+    height: 400px;
+}
+
+.curves-caption {
+    margin: 0;
+}
+
+.subscription-title .curves-box {
+    flex: none;
+    margin: 0 6px 0 0;
+}
+
+/* A new kind adds a field under the list: the others stay at the top. */
+.subscription-dialog .form-grid {
+    align-items: start;
+}
+
+/* The kind reads as text until the row is pointed at or the list has the focus. */
+.subscription-kind select {
+    width: 100%;
+    margin-left: -9px; /* its text lines up with the head of the column */
+    min-width: 17ch;
+    max-width: 24ch;
+    height: var(--cell-control-h);
+    padding: 0 24px 0 8px;
+    border-color: transparent;
+    border-radius: var(--radius-xs);
+    background-color: transparent;
+    background-position: right 4px center;
+    box-shadow: none;
+}
+
+tr:not(:hover) .subscription-kind select:not(:focus) {
+    background-image: none;
+}
+
+tr:hover .subscription-kind select {
+    border-color: var(--border-strong);
+}
+
+.subscription-kind select:focus-visible {
+    border-color: var(--accent);
+    background-color: var(--panel);
+    box-shadow: var(--ring);
+}
+
+.subscription-up {
+    color: var(--warn);
+}
+
+.subscription-choice {
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.subscription-payments {
+    max-height: 260px;
+    overflow: auto;
+}
+
+.subscription-section {
+    margin-top: 14px;
+}
+
+.subscription-section .chip > span {
+    padding: 0 10px;
+}
+
+/* Matching shows five columns of operations. */
+.subscription-dialog:has(.subscription-section) {
+    width: min(860px, calc(100vw - 32px));
+    max-width: none;
+}
+
+.subscription-section h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+.subscription-section .table-scroll {
+    margin-top: 8px;
+}
+
+.subscription-near {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.subscription-results {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    margin: 10px 0;
+    overflow: auto;
+}
+
+:root[data-privacy="on"] :is([id="tab-abonnements"] span.amount, .subscription-dialog span.amount, .curves-plot canvas) {
+    filter: blur(0.45em);
+    user-select: none;
 }
 
 /* ---- Pages: Placements (securities held in the accounts) ---- */

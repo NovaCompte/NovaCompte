@@ -298,7 +298,7 @@ def test_undo_unknown_batch_404_no_backup(client: TestClient, session: Session, 
     response = client.delete("/imports/9999")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Import batch not found"}
+    assert response.json() == {"detail": "Import batch not found", "detail_fr": "Lot d'import introuvable"}
     assert not live_db.exists()
     with pytest.raises(NotFoundError):
         imports_service.undo_import(session, 9999)

@@ -33,6 +33,8 @@ NEWER = db_module.SCHEMA_VERSION + 1
 
 SCHEMA_FINGERPRINTS = {
     1: "8d7b0191d0f5dba8",
+    2: "71298433e86b6095",
+    3: "61498210c814710a",
 }
 """Fingerprint of the tables and migrations for each schema number (see test_a_schema_change_needs_a_new_number)."""
 

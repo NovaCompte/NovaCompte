@@ -13,14 +13,14 @@ function formatBackupSize(bytes) {
     if (bytes < 1024) {
         return `${bytes} o`;
     }
-    const units = ["Ko", "Mo", "Go"];
+    const units = [window.t("Ko"), window.t("Mo"), window.t("Go")];
     let value = bytes / 1024;
     let unit = 0;
     while (value >= 1024 && unit < units.length - 1) {
         value /= 1024;
         unit += 1;
     }
-    return `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ${units[unit]}`;
+    return `${value.toLocaleString(window.i18n.locale, { maximumFractionDigits: 1 })} ${units[unit]}`;
 }
 
 /**
@@ -74,12 +74,10 @@ async function waitForRestoreRestart() {
  */
 async function confirmAndRestore(source, restore) {
     const confirmed = await window.ui.confirm({
-        title: "Remplacer toutes les données ?",
+        title: window.t("Remplacer toutes les données ?"),
         message:
-            `Cette action va remplacer toutes les données actuelles par ${source}. ` +
-            "Une sauvegarde de l'état actuel sera créée automatiquement avant. " +
-            "NovaCompte redémarrera ensuite tout seul pour charger les données restaurées.",
-        confirmLabel: "Restaurer",
+            window.t("Cette action va remplacer toutes les données actuelles par {source}. Une sauvegarde de l'état actuel sera créée automatiquement avant. NovaCompte redémarrera ensuite tout seul pour charger les données restaurées.", { source }),
+        confirmLabel: window.t("Restaurer"),
         danger: true,
     });
     if (!confirmed) {
@@ -87,28 +85,27 @@ async function confirmAndRestore(source, restore) {
     }
     let result;
     try {
-        result = await window.activity.track(restore, "Restauration en cours...");
+        result = await window.activity.track(restore, window.t("Restauration en cours..."));
     } catch (error) {
         window.showToast(error.message, true);
         return;
     }
     if (result && result.message) {
         await window.ui.alert({
-            title: "Restauration effectuée",
-            message: `${result.message}, puis rechargez cette page.`,
+            title: window.t("Restauration effectuée"),
+            message: window.t("{message}, puis rechargez cette page.", { message: result.message }),
         });
         return;
     }
     // The restart has already begun: the page reloads by itself, whether or not the box is closed.
-    const restarted = window.activity.track(waitForRestoreRestart, "Redémarrage de NovaCompte...");
+    const restarted = window.activity.track(waitForRestoreRestart, window.t("Redémarrage de NovaCompte..."));
     window.ui.alert({
-        title: "Restauration réussie",
+        title: window.t("Restauration réussie"),
         message:
-            "Attention : NovaCompte redémarre pour charger les données restaurées. " +
-            "La page se recharge toute seule dans quelques secondes, puis demande votre mot de passe.",
+            window.t("Attention : NovaCompte redémarre pour charger les données restaurées. La page se recharge toute seule dans quelques secondes, puis demande votre mot de passe."),
     });
     if (!(await restarted)) {
-        window.showToast("NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page.", true);
+        window.showToast(window.t("NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page."), true);
     }
 }
 
@@ -150,8 +147,8 @@ async function renderBackupLocation() {
         return row;
     };
     container.replaceChildren(
-        line("Base de données", location.database_path),
-        line("Dossier des sauvegardes", location.backups_dir)
+        line(window.t("Base de données"), location.database_path),
+        line(window.t("Dossier des sauvegardes"), location.backups_dir)
     );
 }
 
@@ -168,8 +165,8 @@ function editBackupName(nameElement, backup) {
     input.className = "backup-name-input";
     input.maxLength = 60;
     input.value = backup.label || "";
-    input.placeholder = "Nom de la sauvegarde";
-    input.setAttribute("aria-label", `Nom de ${backup.filename}`);
+    input.placeholder = window.t("Nom de la sauvegarde");
+    input.setAttribute("aria-label", window.t("Nom de {filename}", { filename: backup.filename }));
     let finished = false;
     const finish = async (save) => {
         if (finished) {
@@ -222,7 +219,7 @@ async function renderBackupList() {
         name.className = "backup-name";
         name.textContent = backup.label || backup.filename;
         name.title = backup.filename;
-        const renameButton = window.ui.iconButton("pencil", `Nommer ${backup.filename}`, "small");
+        const renameButton = window.ui.iconButton("pencil", window.t("Nommer {filename}", { filename: backup.filename }), "small");
         renameButton.addEventListener("click", () => editBackupName(name, backup));
         const date = document.createElement("span");
         date.className = "backup-meta";
@@ -230,14 +227,14 @@ async function renderBackupList() {
         const size = document.createElement("span");
         size.className = "backup-meta";
         size.textContent = formatBackupSize(backup.size_bytes);
-        const downloadButton = window.ui.iconButton("download", `Télécharger ${backup.filename}`, "small");
+        const downloadButton = window.ui.iconButton("download", window.t("Télécharger {filename}", { filename: backup.filename }), "small");
         downloadButton.addEventListener("click", () => downloadBackup(backup.filename));
         const restoreButton = document.createElement("button");
         restoreButton.type = "button";
         restoreButton.className = "small";
-        restoreButton.textContent = "Restaurer";
+        restoreButton.textContent = window.t("Restaurer");
         restoreButton.addEventListener("click", () =>
-            confirmAndRestore("cette sauvegarde", () => window.api.restoreBackup(backup.filename))
+            confirmAndRestore(window.t("cette sauvegarde"), () => window.api.restoreBackup(backup.filename))
         );
         item.append(name, renameButton, date, size, downloadButton, restoreButton);
         list.appendChild(item);
@@ -260,8 +257,8 @@ function renderPruneSummary(backups) {
     const automatic = backups.filter((backup) => !backup.label);
     const bytes = automatic.reduce((sum, backup) => sum + backup.size_bytes, 0);
     summary.textContent = automatic.length === 0
-        ? "Aucune sauvegarde automatique."
-        : `${automatic.length} sauvegarde${automatic.length > 1 ? "s" : ""} automatique${automatic.length > 1 ? "s" : ""} (${formatBackupSize(bytes)}).`;
+        ? window.t("Aucune sauvegarde automatique.")
+        : window.tn(automatic.length, "{count} sauvegarde automatique ({size}).", "{count} sauvegardes automatiques ({size}).", { size: formatBackupSize(bytes) });
 }
 
 /**
@@ -273,7 +270,7 @@ async function pruneBackups(button) {
     const input = document.getElementById("backup-prune-keep");
     const keep = Number(input.value);
     if (!Number.isInteger(keep) || keep < 1) {
-        window.showToast("Indiquer combien de sauvegardes garder (au moins 1)", true);
+        window.showToast(window.t("Indiquer combien de sauvegardes garder (au moins 1)"), true);
         return;
     }
     try {
@@ -285,28 +282,29 @@ async function pruneBackups(button) {
         try {
             const preview = await window.api.pruneBackups(keep, true);
             if (preview.deleted.length === 0) {
-                const plural = preview.kept > 1 ? "s" : "";
                 document.getElementById("backup-status").textContent =
-                    `Rien à nettoyer : ${preview.kept} sauvegarde${plural} automatique${plural} gardée${plural}. ` +
-                    "Les sauvegardes nommées ne sont ni comptées ni supprimées.";
+                    `${window.tn(preview.kept, "Rien à nettoyer : {count} sauvegarde automatique gardée.", "Rien à nettoyer : {count} sauvegardes automatiques gardées.")} ` +
+                    window.t("Les sauvegardes nommées ne sont ni comptées ni supprimées.");
                 return;
             }
             const count = preview.deleted.length;
             const confirmed = await window.ui.confirm({
-                title: "Nettoyer les sauvegardes",
+                title: window.t("Nettoyer les sauvegardes"),
                 message:
-                    `${count} sauvegarde${count > 1 ? "s" : ""} automatique${count > 1 ? "s" : ""} (${formatBackupSize(preview.deleted_bytes)}) ` +
-                    `${count > 1 ? "seront supprimées" : "sera supprimée"} définitivement. ` +
-                    `Les ${preview.kept} plus récentes et toutes les sauvegardes nommées sont gardées.`,
-                confirmLabel: "Supprimer",
+                    `${window.tn(count,
+                        "{count} sauvegarde automatique ({size}) sera supprimée définitivement.",
+                        "{count} sauvegardes automatiques ({size}) seront supprimées définitivement.",
+                        { size: formatBackupSize(preview.deleted_bytes) })} ` +
+                    window.t("Les {kept} plus récentes et toutes les sauvegardes nommées sont gardées.", { kept: preview.kept }),
+                confirmLabel: window.t("Supprimer"),
                 danger: true,
             });
             if (!confirmed) {
                 return;
             }
-            const result = await window.activity.track(window.api.pruneBackups(keep), "Suppression des anciennes sauvegardes...");
+            const result = await window.activity.track(window.api.pruneBackups(keep), window.t("Suppression des anciennes sauvegardes..."));
             document.getElementById("backup-status").textContent =
-                `${result.deleted.length} sauvegarde(s) supprimée(s), ${formatBackupSize(result.deleted_bytes)} libérés.`;
+                window.t("{count} sauvegarde(s) supprimée(s), {deleted_bytes} libérés.", { count: result.deleted.length, deleted_bytes: formatBackupSize(result.deleted_bytes) });
             await renderBackupList();
         } catch (error) {
             window.showToast(error.message, true);
@@ -326,9 +324,9 @@ function initSystemTab() {
         window.ui.busy(backupButton, async () => {
             try {
                 const labelInput = document.getElementById("backup-label-input");
-                const backup = await window.activity.track(window.api.createBackup(labelInput.value), "Sauvegarde en cours...");
+                const backup = await window.activity.track(window.api.createBackup(labelInput.value), window.t("Sauvegarde en cours..."));
                 labelInput.value = "";
-                document.getElementById("backup-status").textContent = `Sauvegarde créée : ${backup.filename}`;
+                document.getElementById("backup-status").textContent = window.t("Sauvegarde créée : {filename}", { filename: backup.filename });
                 await renderBackupList();
             } catch (error) {
                 window.showToast(error.message, true);
@@ -342,9 +340,9 @@ function initSystemTab() {
             try {
                 // A fresh backup first: the file saved is the data as it is right now.
                 const labelInput = document.getElementById("backup-label-input");
-                const backup = await window.activity.track(window.api.createBackup(labelInput.value), "Sauvegarde en cours...");
+                const backup = await window.activity.track(window.api.createBackup(labelInput.value), window.t("Sauvegarde en cours..."));
                 labelInput.value = "";
-                document.getElementById("backup-status").textContent = `Base exportée : ${backup.filename}`;
+                document.getElementById("backup-status").textContent = window.t("Base exportée : {filename}", { filename: backup.filename });
                 downloadBackup(backup.filename);
                 await renderBackupList();
             } catch (error) {
@@ -368,10 +366,10 @@ function initSystemTab() {
         const fileInput = document.getElementById("backup-restore-file");
         const file = fileInput.files[0];
         if (!file) {
-            window.showToast("Choisir un fichier de sauvegarde (.db)", true);
+            window.showToast(window.t("Choisir un fichier de sauvegarde (.db)"), true);
             return;
         }
-        confirmAndRestore("le fichier envoyé", () => window.api.restoreBackupUpload(file));
+        confirmAndRestore(window.t("le fichier envoyé"), () => window.api.restoreBackupUpload(file));
     });
 
     initFullExport();
@@ -395,7 +393,7 @@ async function renderExportImportsCount() {
     try {
         const { count } = await window.api.getExportImportsCount();
         input.max = String(count);
-        total.textContent = `sur ${count}`;
+        total.textContent = window.t("sur {count}", { count });
     } catch (error) {
         total.textContent = "";
     }
@@ -425,16 +423,16 @@ function initFullExport() {
         const file = document.getElementById("full-export-restore-file").files[0];
         const passwordInput = document.getElementById("full-export-restore-password");
         if (!file) {
-            window.showToast("Choisir un fichier d'export complet (.zip)", true);
+            window.showToast(window.t("Choisir un fichier d'export complet (.zip)"), true);
             return;
         }
         if (!passwordInput.value) {
-            window.showToast("Saisir le mot de passe utilisé au moment de l'export", true);
+            window.showToast(window.t("Saisir le mot de passe utilisé au moment de l'export"), true);
             return;
         }
         const password = passwordInput.value;
         passwordInput.value = "";
-        confirmAndRestore("l'export complet choisi", () => window.api.restoreFullExport(file, password));
+        confirmAndRestore(window.t("l'export complet choisi"), () => window.api.restoreFullExport(file, password));
     });
 }
 
@@ -447,7 +445,7 @@ async function showBackupWarning() {
     const notice = document.getElementById("backup-warning");
     try {
         const response = await fetch("/security/status", { background: true });
-        const status = response.ok ? await response.json() : null;
+        const status = response.ok ? window.i18n.fromServer(await response.json()) : null;
         notice.textContent = status?.backup_warning ?? "";
         notice.hidden = !status?.backup_warning;
     } catch {

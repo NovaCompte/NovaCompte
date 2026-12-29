@@ -17,7 +17,9 @@ from backend.schemas import (
 )
 from backend.security.state import security_state
 from backend.services import import_archive, import_dispatch, mny_extract
+from backend.services.csv_statement import CsvMapping
 from backend.services.import_dispatch import (
+    analyze_csv_columns,
     analyze_import,
     commit_import,
     discard_analysis,
@@ -141,7 +143,7 @@ def analyze_import_endpoint(
     file: UploadFile = File(...),
     session: Session = Depends(get_db_session),
 ) -> dict:
-    """Parse an uploaded QIF or OFX file for an account and return the preview and its token.
+    """Parse an uploaded QIF, OFX or CSV file for an account and return the preview and its token.
 
     404 for an unknown account, 413 above import_dispatch.MAX_IMPORT_BYTES. A plain def: parsing
     a large file then runs in the thread pool and leaves the event loop free.
@@ -153,6 +155,18 @@ def analyze_import_endpoint(
     if len(raw_bytes) > import_dispatch.MAX_IMPORT_BYTES:
         raise HTTPException(status_code=413, detail=import_dispatch.TOO_LARGE_MESSAGE)
     return analyze_import(session, account_id, file.filename, raw_bytes)
+
+
+@router.post("/analysis/{token}/columns")
+def csv_columns_endpoint(token: str, payload: CsvMapping, session: Session = Depends(get_db_session)) -> dict:
+    """Read an analyzed CSV again with other columns; same answer as /analyze, with the same token.
+
+    404 when the token is unknown, already committed, or not the one of a CSV.
+    """
+    try:
+        return analyze_csv_columns(session, token, payload)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Analyse introuvable : relancez « Analyser ».") from exc
 
 
 @router.post("/commit")

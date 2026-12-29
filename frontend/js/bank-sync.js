@@ -20,17 +20,17 @@
 (function () {
     /** Readable names of the ISO 20022 cash account types the banks return. */
     const ACCOUNT_TYPES = {
-        CACC: "Compte courant",
-        CARD: "Carte",
-        SVGS: "Épargne",
-        LOAN: "Crédit",
-        TRAN: "Compte de transaction",
-        OTHR: "Autre",
+        CACC: window.t("Compte courant"),
+        CARD: window.t("Carte"),
+        SVGS: window.t("Épargne"),
+        LOAN: window.t("Crédit"),
+        TRAN: window.t("Compte de transaction"),
+        OTHR: window.t("Autre"),
     };
     const CARD_WARNING =
-        "Une carte à débit immédiat répète les opérations de son compte courant : ne la rattachez pas, sauf carte à débit différé.";
+        window.t("Une carte à débit immédiat répète les opérations de son compte courant : ne la rattachez pas, sauf carte à débit différé.");
     const DATE_FROM_HINT =
-        "« Depuis le » est facultatif : sans date, la lecture reprend 10 jours avant la dernière opération importée du compte (ce qui est déjà là ressort en doublon), ou remonte aussi loin que la banque le permet la première fois. Rien n'est enregistré avant « Importer » dans l'aperçu.";
+        window.t("« Depuis le » est facultatif : sans date, la lecture reprend 10 jours avant la dernière opération importée du compte (ce qui est déjà là ressort en doublon), ou remonte aussi loin que la banque le permet la première fois. Rien n'est enregistré avant « Importer » dans l'aperçu.");
 
     /** Tab holding the bank connection: application, bank tiles, connect panel, bank detail. */
     const BANKS_TAB = "tab-banques";
@@ -120,7 +120,7 @@
     function formatDate(iso) {
         if (!iso) return "";
         const date = new Date(iso);
-        return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("fr-FR");
+        return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(window.i18n.locale);
     }
 
     /**
@@ -129,9 +129,9 @@
      * @returns {string}
      */
     function formatDateTime(iso) {
-        if (!iso) return "Jamais";
+        if (!iso) return window.t("Jamais");
         const date = new Date(iso);
-        return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+        return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(window.i18n.locale, { dateStyle: "short", timeStyle: "short" });
     }
 
     /**
@@ -186,8 +186,8 @@
      */
     function statePill(connection) {
         return connection.state === "authorized"
-            ? make("span", "pill ok", `Autorisée jusqu'au ${formatDate(connection.valid_until)}`)
-            : make("span", "pill warn", "À reconnecter");
+            ? make("span", "pill ok", window.t("Autorisée jusqu'au {valid_until}", { valid_until: formatDate(connection.valid_until) }))
+            : make("span", "pill warn", window.t("À reconnecter"));
     }
 
     // ---- Unlinked accounts hidden or shown, bank by bank ----
@@ -258,7 +258,7 @@
         if (seq !== state.reloadSeq) return;
         state.status = status;
         if (failure) {
-            window.ui.loadError(el("bank-sync-load"), "Connexion bancaire illisible", failure, () => reloadStatus());
+            window.ui.loadError(el("bank-sync-load"), window.t("Connexion bancaire illisible"), failure, () => reloadStatus());
         } else {
             el("bank-sync-load").replaceChildren();
             dropGoneBanks();
@@ -268,7 +268,7 @@
         renderImport();
         if (failure) {
             importCard.hidden = false;
-            window.ui.loadError(el("bank-sync-import-load"), "Connexion bancaire illisible", failure, () => reloadStatus({ accounts }));
+            window.ui.loadError(el("bank-sync-import-load"), window.t("Connexion bancaire illisible"), failure, () => reloadStatus({ accounts }));
         } else {
             el("bank-sync-import-load").replaceChildren();
         }
@@ -285,7 +285,7 @@
             state.accounts = window.ui.accountsMenuOrder(accounts.filter((account) => !account.is_closed));
             state.closedIds = new Set(accounts.filter((account) => account.is_closed).map((account) => account.id));
         } catch (error) {
-            window.showToast(`Comptes NovaCompte illisibles : ${errorText(error)}`, true);
+            window.showToast(window.t("Comptes NovaCompte illisibles : {error}", { error: errorText(error) }), true);
         }
     }
 
@@ -329,14 +329,14 @@
             setMessage("bank-sync-check", "");
             return;
         }
-        const parts = [`Application « ${check.name || "sans nom"} » vérifiée (${check.environment || "environnement inconnu"}).`];
+        const parts = [window.t("Application « {name} » vérifiée ({environment}).", { name: check.name || window.t("sans nom"), environment: check.environment || window.t("environnement inconnu") })];
         if (check.redirect_urls.length) {
-            parts.push(`Adresses de retour : ${check.redirect_urls.join(", ")}.`);
+            parts.push(window.t("Adresses de retour : {list}.", { list: check.redirect_urls.join(", ") }));
         } else {
-            parts.push("Elle n'a aucune adresse de retour : ajoutez-en une dans le panneau de contrôle d'Enable Banking.");
+            parts.push(window.t("Elle n'a aucune adresse de retour : ajoutez-en une dans le panneau de contrôle d'Enable Banking."));
         }
         if (!check.active) {
-            parts.push("Elle n'est pas encore active : dans le panneau de contrôle d'Enable Banking, liez vos comptes (« Activate by linking accounts »).");
+            parts.push(window.t("Elle n'est pas encore active : dans le panneau de contrôle d'Enable Banking, liez vos comptes (« Activate by linking accounts »)."));
         }
         setMessage("bank-sync-check", parts.join(" "), !check.active || !check.redirect_urls.length);
     }
@@ -353,7 +353,7 @@
         const keyText = el("bank-sync-key-text");
         const applicationId = appId.value.trim();
         if (!applicationId) {
-            setMessage("bank-sync-setup-message", "Indiquez l'identifiant de l'application, copié depuis le panneau de contrôle d'Enable Banking.", true);
+            setMessage("bank-sync-setup-message", window.t("Indiquez l'identifiant de l'application, copié depuis le panneau de contrôle d'Enable Banking."), true);
             appId.focus();
             return;
         }
@@ -361,23 +361,23 @@
         let pem;
         try {
             if (file && keyText.value.trim()) {
-                setMessage("bank-sync-setup-message", "Un fichier est choisi et une clé est collée : gardez l'un des deux.", true);
+                setMessage("bank-sync-setup-message", window.t("Un fichier est choisi et une clé est collée : gardez l'un des deux."), true);
                 return;
             }
             pem = file ? await file.text() : keyText.value.trim();
         } catch {
-            setMessage("bank-sync-setup-message", "Le fichier de la clé n'a pas pu être lu.", true);
+            setMessage("bank-sync-setup-message", window.t("Le fichier de la clé n'a pas pu être lu."), true);
             return;
         }
         if (!pem) {
-            setMessage("bank-sync-setup-message", "Choisissez le fichier .pem de la clé privée, ou collez son contenu.", true);
+            setMessage("bank-sync-setup-message", window.t("Choisissez le fichier .pem de la clé privée, ou collez son contenu."), true);
             return;
         }
         setMessage("bank-sync-setup-message", "");
         try {
             state.check = await window.activity.track(
                 window.api.saveBankSyncConfig(applicationId, pem),
-                "Vérification de l'application...",
+                window.t("Vérification de l'application..."),
             );
         } catch (error) {
             setMessage("bank-sync-setup-message", errorText(error), true);
@@ -385,14 +385,14 @@
         }
         keyText.value = "";
         keyFile.value = "";
-        window.showToast("Application Enable Banking enregistrée.");
+        window.showToast(window.t("Application Enable Banking enregistrée."));
         await reloadStatus();
     }
 
     /** Show the application form again to replace the key or the application, from the Banques tab. */
     function showChangeForm() {
         el("bank-sync-app-id").value = state.status?.application_id ?? "";
-        setMessage("bank-sync-setup-message", "Avec un autre identifiant, les banques connectées sont oubliées ; avec le même, seule la clé change.");
+        setMessage("bank-sync-setup-message", window.t("Avec un autre identifiant, les banques connectées sont oubliées ; avec le même, seule la clé change."));
         el("bank-sync-setup").hidden = false;
         el("bank-sync-setup-cancel").hidden = false;
         el("bank-sync-ready").hidden = true;
@@ -437,10 +437,10 @@
      * @returns {string}
      */
     function linkedCountText(connection) {
-        if (!connection.accounts.length) return "⚠ Aucun compte donné";
+        if (!connection.accounts.length) return window.t("⚠ Aucun compte donné");
         const count = connection.accounts.filter((account) => account.account_id !== null).length;
-        if (count === 0) return "Aucun compte rattaché";
-        return count === 1 ? "1 compte rattaché" : `${count} comptes rattachés`;
+        if (count === 0) return window.t("Aucun compte rattaché");
+        return count === 1 ? window.t("1 compte rattaché") : window.t("{count} comptes rattachés", { count });
     }
 
     /**
@@ -451,14 +451,12 @@
     function noAccountHelp() {
         const help = make("p", "mcp-hint bank-sync-link-reminder");
         help.append(
-            "⚠ La banque n'a donné aucun compte. Avec une application Enable Banking en accès restreint (le cas d'un "
-            + "particulier), liez d'abord vos comptes de cette banque sur le site d'Enable Banking, bouton « Link accounts » "
-            + "de la fiche de votre application (");
-        const link = help.appendChild(make("a", "", "ouvrir le panneau d'Enable Banking"));
+            window.t("⚠ La banque n'a donné aucun compte. Avec une application Enable Banking en accès restreint (le cas d'un particulier), liez d'abord vos comptes de cette banque sur le site d'Enable Banking, bouton « Link accounts » de la fiche de votre application ("));
+        const link = help.appendChild(make("a", "", window.t("ouvrir le panneau d'Enable Banking")));
         link.href = CONTROL_PANEL_URL;
         link.target = "_blank";
         link.rel = "noopener";
-        help.append("), puis cliquez sur « Renouveler ».");
+        help.append(window.t("), puis cliquez sur « Renouveler »."));
         return help;
     }
 
@@ -515,7 +513,7 @@
         tile.id = "bank-sync-connect";
         tile.setAttribute("aria-controls", "bank-sync-connect-panel");
         tile.appendChild(window.ui.icon("plus"));
-        tile.appendChild(make("span", "bank-tile-add-text", "Connecter une banque"));
+        tile.appendChild(make("span", "bank-tile-add-text", window.t("Connecter une banque")));
         tile.setAttribute("aria-expanded", el("bank-sync-connect-panel").hidden ? "false" : "true");
         tile.addEventListener("click", () => {
             // Already open (perhaps waiting for the pasted address): show it, do not start over.
@@ -565,11 +563,11 @@
         head.appendChild(make("span", "toolbar-spacer"));
         const toggle = head.appendChild(make("button", "small bank-sync-toggle-unlinked"));
         toggle.type = "button";
-        const renew = make("button", "small", connection.state === "authorized" ? "Renouveler" : "Reconnecter");
+        const renew = make("button", "small", connection.state === "authorized" ? window.t("Renouveler") : window.t("Reconnecter"));
         renew.type = "button";
         renew.addEventListener("click", () => openConnectPanel(connection.country, connection.bank_name));
         head.appendChild(renew);
-        const remove = make("button", "small danger", "Déconnecter");
+        const remove = make("button", "small danger", window.t("Déconnecter"));
         remove.type = "button";
         remove.addEventListener("click", () => disconnect(connection, remove));
         head.appendChild(remove);
@@ -582,7 +580,7 @@
         const scroll = make("div", "table-scroll");
         const table = make("table", "full-width bank-sync-accounts");
         const headRow = document.createElement("tr");
-        for (const columnTitle of ["Compte de la banque", "Type", "Compte NovaCompte", "Dernière récupération", "Depuis le", ""]) {
+        for (const columnTitle of [window.t("Compte de la banque"), window.t("Type"), window.t("Compte NovaCompte"), window.t("Dernière récupération"), window.t("Depuis le"), ""]) {
             headRow.appendChild(make("th", "", columnTitle));
         }
         table.appendChild(make("thead")).appendChild(headRow);
@@ -597,8 +595,8 @@
             const hiding = !toggle.hidden && state.hideUnlinked.has(connection.id);
             body.replaceChildren(...(hiding ? linkedRows : rows));
             toggle.textContent = hiding
-                ? `Afficher les comptes non rattachés (${rows.length - linkedRows.length})`
-                : "Masquer les comptes non rattachés";
+                ? window.t("Afficher les comptes non rattachés ({count})", { count: rows.length - linkedRows.length })
+                : window.t("Masquer les comptes non rattachés");
         };
         toggle.addEventListener("click", () => {
             if (!state.hideUnlinked.delete(connection.id)) state.hideUnlinked.add(connection.id);
@@ -631,8 +629,8 @@
 
         const linkCell = make("td");
         const select = make("select", "bank-sync-link");
-        select.setAttribute("aria-label", `Compte NovaCompte alimenté par ${account.name}`);
-        select.appendChild(new Option("Ne pas importer", ""));
+        select.setAttribute("aria-label", window.t("Compte NovaCompte alimenté par {name}", { name: account.name }));
+        select.appendChild(new Option(window.t("Ne pas importer"), ""));
         const takenElsewhere = new Set(
             allBankAccounts()
                 .map((item) => item.account)
@@ -643,14 +641,14 @@
             const option = new Option(target.name, String(target.id));
             if (takenElsewhere.has(target.id)) {
                 option.disabled = true;
-                option.textContent = `${target.name} (déjà alimenté)`;
+                option.textContent = window.t("{name} (déjà alimenté)", { name: target.name });
             }
             select.appendChild(option);
         }
         // A linked account that is not offered (closed, or the list could not be read) is still
         // shown: without its option the list would read "Ne pas importer".
         if (account.account_id !== null && !state.accounts.some((target) => target.id === account.account_id)) {
-            const name = account.account_name || `Compte ${account.account_id}`;
+            const name = account.account_name || window.t("Compte {account_id}", { account_id: account.account_id });
             const closed = state.closedIds.has(account.account_id) ? " (clos)" : "";
             select.appendChild(new Option(`${name}${closed}`, String(account.account_id)));
         }
@@ -670,7 +668,7 @@
         if (linked && connection.state === "authorized") {
             const dateInput = fetchDateInput(account);
             dateCell.appendChild(dateInput);
-            const button = make("button", "small", "Récupérer");
+            const button = make("button", "small", window.t("Récupérer"));
             button.type = "button";
             button.addEventListener("click", () => fetchLink(account, dateInput, button, el("bank-sync-detail")));
             actionCell.appendChild(button);
@@ -710,17 +708,17 @@
      */
     async function disconnect(connection, button) {
         const confirmed = await window.ui.confirm({
-            title: `Déconnecter ${connection.bank_name} ?`,
-            message: "NovaCompte oublie cette banque et les rattachements de ses comptes, et ferme l'accès chez Enable Banking. Les opérations déjà importées restent.",
-            confirmLabel: "Déconnecter",
+            title: window.t("Déconnecter {bank_name} ?", { bank_name: connection.bank_name }),
+            message: window.t("NovaCompte oublie cette banque et les rattachements de ses comptes, et ferme l'accès chez Enable Banking. Les opérations déjà importées restent."),
+            confirmLabel: window.t("Déconnecter"),
             danger: true,
         });
         if (!confirmed) return;
         try {
             await window.ui.busy(button, () =>
-                window.activity.track(window.api.deleteBankConnection(connection.id), "Déconnexion de la banque..."),
+                window.activity.track(window.api.deleteBankConnection(connection.id), window.t("Déconnexion de la banque...")),
             );
-            window.showToast(`${connection.bank_name} déconnectée.`);
+            window.showToast(window.t("{bank_name} déconnectée.", { bank_name: connection.bank_name }));
         } catch (error) {
             window.showToast(errorText(error), true);
         }
@@ -733,19 +731,19 @@
      */
     async function forgetAll() {
         const confirmed = await window.ui.confirm({
-            title: "Tout effacer ?",
-            message: "NovaCompte oublie l'application Enable Banking, sa clé, toutes les banques connectées, leurs logos et les rattachements de comptes. Les opérations déjà importées restent.",
-            confirmLabel: "Tout effacer",
+            title: window.t("Tout effacer ?"),
+            message: window.t("NovaCompte oublie l'application Enable Banking, sa clé, toutes les banques connectées, leurs logos et les rattachements de comptes. Les opérations déjà importées restent."),
+            confirmLabel: window.t("Tout effacer"),
             danger: true,
         });
         if (!confirmed) return;
         try {
             await window.ui.busy(el("bank-sync-forget"), () =>
-                window.activity.track(window.api.deleteBankSyncConfig(), "Effacement de la connexion bancaire..."),
+                window.activity.track(window.api.deleteBankSyncConfig(), window.t("Effacement de la connexion bancaire...")),
             );
             state.check = null;
             closeConnectPanel();
-            window.showToast("Connexion bancaire effacée.");
+            window.showToast(window.t("Connexion bancaire effacée."));
         } catch (error) {
             window.showToast(errorText(error), true);
         }
@@ -797,7 +795,7 @@
         setMessage("bank-sync-bank-info", "");
         panel.setAttribute("aria-busy", "true");
         try {
-            const answer = await window.activity.track(window.api.listBanks(country), "Lecture de la liste des banques...");
+            const answer = await window.activity.track(window.api.listBanks(country), window.t("Lecture de la liste des banques..."));
             if (seq !== state.banksSeq) return;
             state.banks = answer.banks;
             renderRedirects(answer.redirect_urls);
@@ -849,8 +847,8 @@
             return;
         }
         const parts = [];
-        parts.push(bank.max_days ? `Accès accordé pour ${bank.max_days} jours au plus.` : "Durée de l'accès non précisée par la banque.");
-        if (bank.beta) parts.push("Banque en beta chez Enable Banking : la connexion peut échouer.");
+        parts.push(bank.max_days ? window.t("Accès accordé pour {max_days} jours au plus.", { max_days: bank.max_days }) : window.t("Durée de l'accès non précisée par la banque."));
+        if (bank.beta) parts.push(window.t("Banque en beta chez Enable Banking : la connexion peut échouer."));
         setMessage("bank-sync-bank-info", parts.join(" "));
         el("bank-sync-link-reminder").hidden = isConnected(bank.name);
     }
@@ -874,7 +872,7 @@
     async function startConnection() {
         const bank = el("bank-sync-bank").value;
         if (!bank) {
-            setMessage("bank-sync-bank-info", "Choisissez une banque dans la liste.", true);
+            setMessage("bank-sync-bank-info", window.t("Choisissez une banque dans la liste."), true);
             return;
         }
         const country = el("bank-sync-country").value;
@@ -883,7 +881,7 @@
         let started;
         try {
             started = await window.ui.busy(el("bank-sync-start"), () =>
-                window.activity.track(window.api.startBankConnection(bank, country, redirectUrl), "Ouverture de la connexion..."),
+                window.activity.track(window.api.startBankConnection(bank, country, redirectUrl), window.t("Ouverture de la connexion...")),
             );
         } catch (error) {
             setMessage("bank-sync-bank-info", errorText(error), true);
@@ -908,13 +906,13 @@
         const field = el("bank-sync-returned-url");
         const returnedUrl = field.value.trim();
         if (!returnedUrl) {
-            window.showToast("Collez l'adresse de la page où la banque vous a renvoyé.", true);
+            window.showToast(window.t("Collez l'adresse de la page où la banque vous a renvoyé."), true);
             field.focus();
             return;
         }
         try {
             const status = await window.ui.busy(el("bank-sync-complete"), () =>
-                window.activity.track(window.api.completeBankConnection(returnedUrl), "Enregistrement de la connexion..."),
+                window.activity.track(window.api.completeBankConnection(returnedUrl), window.t("Enregistrement de la connexion...")),
             );
             if (!status) return;
         } catch (error) {
@@ -922,7 +920,7 @@
             return;
         }
         closeConnectPanel();
-        window.showToast("Banque connectée : choisissez le compte NovaCompte de chaque compte.");
+        window.showToast(window.t("Banque connectée : choisissez le compte NovaCompte de chaque compte."));
         state.selectNewest = true;
         await reloadStatus();
     }
@@ -955,7 +953,7 @@
         }
         if (!returnedUrl) return;
         try {
-            await window.activity.track(window.api.completeBankConnection(returnedUrl), "Fin de la connexion à la banque...");
+            await window.activity.track(window.api.completeBankConnection(returnedUrl), window.t("Fin de la connexion à la banque..."));
         } catch (error) {
             if (error.status === 401 || error.status === 423) return;
             window.sessionStorage.removeItem(RETURN_KEY);
@@ -964,13 +962,13 @@
             el("bank-sync-return").hidden = false;
             el("bank-sync-returned-url").value = returnedUrl;
             window.activateTab(BANKS_TAB);
-            window.showToast(`${errorText(error)} L'adresse de retour est dans le champ : corrigez-la ou recommencez la connexion.`, true);
+            window.showToast(window.t("{error} L'adresse de retour est dans le champ : corrigez-la ou recommencez la connexion.", { error: errorText(error) }), true);
             return;
         }
         window.sessionStorage.removeItem(RETURN_KEY);
         state.selectNewest = true;
         window.activateTab(BANKS_TAB);
-        window.showToast("Banque connectée : choisissez le compte NovaCompte de chaque compte.");
+        window.showToast(window.t("Banque connectée : choisissez le compte NovaCompte de chaque compte."));
     }
 
     /**
@@ -990,7 +988,7 @@
         if (el("bank-sync-return").hidden || connectionsSignature(status) === state.connectionsAtStart) return;
         state.connectionsAtStart = null;
         closeConnectPanel();
-        window.showToast("Banque connectée dans l'autre onglet : choisissez le compte NovaCompte de chaque compte.");
+        window.showToast(window.t("Banque connectée dans l'autre onglet : choisissez le compte NovaCompte de chaque compte."));
         state.selectNewest = true;
         await reloadStatus();
     }
@@ -1017,7 +1015,7 @@
         const dateInput = make("input");
         dateInput.type = "date";
         dateInput.max = todayIso();
-        dateInput.setAttribute("aria-label", `Depuis le, pour ${account.name} (facultatif)`);
+        dateInput.setAttribute("aria-label", window.t("Depuis le, pour {name} (facultatif)", { name: account.name }));
         return dateInput;
     }
 
@@ -1038,13 +1036,13 @@
         if (connection.state === "authorized") {
             const dateInput = fetchDateInput(account);
             dateCell.appendChild(dateInput);
-            const button = make("button", "small", "Récupérer");
+            const button = make("button", "small", window.t("Récupérer"));
             button.type = "button";
             button.addEventListener("click", () => fetchLink(account, dateInput, button, el("bank-sync-import-card")));
             actions.appendChild(button);
         } else {
-            actions.appendChild(make("span", "pill warn", "À reconnecter"));
-            const open = make("button", "small", "Ouvrir l'onglet Banques");
+            actions.appendChild(make("span", "pill warn", window.t("À reconnecter")));
+            const open = make("button", "small", window.t("Ouvrir l'onglet Banques"));
             open.type = "button";
             open.addEventListener("click", () => {
                 state.selectedId = connection.id;
@@ -1073,7 +1071,7 @@
         await window.ui.busy(button, async () => {
             const release = holdBusy(zone);
             try {
-                const apercu = await window.activity.track(window.api.fetchBankLink(account.link_id, dateFrom || null), "Lecture de la banque...");
+                const apercu = await window.activity.track(window.api.fetchBankLink(account.link_id, dateFrom || null), window.t("Lecture de la banque..."));
                 await window.importsUi.showAnalysis(apercu, apercu.account_id);
                 if (!el("tab-import").classList.contains("active")) {
                     window.activateTab("tab-import");

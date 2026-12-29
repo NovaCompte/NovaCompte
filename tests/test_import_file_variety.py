@@ -145,7 +145,7 @@ def test_ofx_operation_without_a_date_is_refused_with_a_message(session):
 
 @pytest.mark.parametrize("raw", [b"a;b;c\n1;2;3\n", b"<html><body>Erreur</body></html>"], ids=["csv", "html"])
 def test_a_file_that_is_neither_ofx_nor_qif_is_refused_instead_of_previewed_empty(session, raw):
-    with pytest.raises(ValidationError, match="OFX ou QIF"):
+    with pytest.raises(ValidationError, match="OFX, QIF ou CSV"):
         _analyze(session, raw)
 
 

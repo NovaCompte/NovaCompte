@@ -35,6 +35,7 @@ from Foundation import (
 from PyObjCTools import AppHelper
 
 from launcher import mac_menus, mac_navigation
+from launcher.texts import tr
 
 logger = logging.getLogger("newmoney.window")
 
@@ -380,7 +381,7 @@ class MacWindow:
     def _agrees_to_lose(self) -> bool:
         """Ask the user, in front of the page that holds the unsaved input."""
         self.show()
-        return self.question(UNSAVED_QUESTION, "Continuer", "Annuler")
+        return self.question(tr(UNSAVED_QUESTION), tr("Continuer"), tr("Annuler"))
 
     def decide_address(self, action, decide: Callable[[int], None]) -> None:
         """The page wants to go somewhere: show, save, hand over or refuse.
@@ -468,7 +469,7 @@ class MacWindow:
             shutil.copyfile(temporary, target)
         except OSError as error:
             logger.exception("A file could not be saved")
-            self.alert(SAVE_FAILED_MESSAGE.format(reason=error.strerror or ""))
+            self.alert(tr(SAVE_FAILED_MESSAGE).format(reason=error.strerror or ""))
         finally:
             shutil.rmtree(temporary.parent, ignore_errors=True)
 
@@ -479,7 +480,7 @@ class MacWindow:
             return
         shutil.rmtree(entry[1].parent, ignore_errors=True)
         logger.error("A download failed: %s", reason)
-        self.alert(SAVE_FAILED_MESSAGE.format(reason=reason))
+        self.alert(tr(SAVE_FAILED_MESSAGE).format(reason=reason))
 
     def pick_folder(self, initial: str | None) -> str | None:
         """Show the folder dialog, starting at initial; return the full path, or None when cancelled."""
@@ -488,8 +489,8 @@ class MacWindow:
         panel.setCanChooseFiles_(False)
         panel.setCanChooseDirectories_(True)
         panel.setCanCreateDirectories_(True)
-        panel.setMessage_(PICK_TITLE)
-        panel.setPrompt_("Choisir")
+        panel.setMessage_(tr(PICK_TITLE))
+        panel.setPrompt_(tr("Choisir"))
         if initial:
             panel.setDirectoryURL_(NSURL.fileURLWithPath_(initial))
         if panel.runModal() != NSModalResponseOK or panel.URL() is None:

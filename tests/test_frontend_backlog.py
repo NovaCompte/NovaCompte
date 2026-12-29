@@ -179,7 +179,7 @@ def test_bars_offer_expenses_and_income_together():
     assert "function bothBarsConfig(result, columns, temporal, theme)" in charts
     assert '(display === "bars" || display === "line") && options.section === "both"' in charts
     assert 'const BOTH_DISPLAYS = ["bars", "line"];' in charts
-    assert '["both", "Dépenses et revenus"]' in _js("dashboard.js")
+    assert '["both", window.t("Dépenses et revenus")]' in _js("dashboard.js")
     assert "window.charts.BOTH_DISPLAYS.includes(display)" in _js("dashboard.js")
     assert "bothOption.hidden = !bothAllowed" in _js("reports.js")
     assert '<option value="both">Dépenses et revenus</option>' in _page()
@@ -190,8 +190,8 @@ def test_line_offers_expenses_income_and_balance_curves():
     charts = _js("charts.js")
     start = charts.index("function bothLineConfig(")
     body = charts[start:charts.index("\n    function ", start + 1)]
-    assert 'curve("Revenus", income, theme.income)' in body
-    assert 'curve("Dépenses", expense, theme.expense)' in body
+    assert 'curve(window.t("Revenus"), income, theme.income)' in body
+    assert 'curve(window.t("Dépenses"), expense, theme.expense)' in body
     assert 'fill = { target: "origin", above: `${theme.income}33`, below: `${theme.expense}33` }' in body
     assert "beginAtZero = true" in body
 

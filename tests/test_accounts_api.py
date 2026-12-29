@@ -318,14 +318,15 @@ def test_account_invalid_availability_returns_422(client: TestClient):
 def test_account_unknown_person_returns_422(client: TestClient):
     create_response = client.post("/accounts", json=_account_payload(person_id=999))
     assert create_response.status_code == 422
-    assert create_response.json() == {"detail": "Person not found"}
+    # Both sentences: the page of a French reader shows the French one.
+    assert create_response.json() == {"detail": "Person not found", "detail_fr": "Personne introuvable"}
 
     account_id = client.post("/accounts", json=_account_payload()).json()["id"]
     update_response = client.put(
         f"/accounts/{account_id}", json=_account_payload(person_id=999)
     )
     assert update_response.status_code == 422
-    assert update_response.json() == {"detail": "Person not found"}
+    assert update_response.json() == {"detail": "Person not found", "detail_fr": "Personne introuvable"}
     assert [a["person_id"] for a in client.get("/accounts").json()] == [None]
 
 

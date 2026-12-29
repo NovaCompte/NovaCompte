@@ -145,7 +145,7 @@
         const truncated = state.items.length >= LIST_LIMIT;
         hint.hidden = !truncated;
         hint.textContent = truncated
-            ? `Liste limitée aux ${LIST_LIMIT} premiers libellés, affinez la recherche.`
+            ? window.t("Liste limitée aux {LIST_LIMIT} premiers libellés, affinez la recherche.", { LIST_LIMIT })
             : "";
         for (const item of state.items) {
             const row = el("tr");
@@ -154,7 +154,7 @@
             const checkbox = el("input");
             checkbox.type = "checkbox";
             checkbox.checked = state.selected.has(item.payee);
-            checkbox.setAttribute("aria-label", "Sélectionner ce libellé");
+            checkbox.setAttribute("aria-label", window.t("Sélectionner ce libellé"));
             checkbox.addEventListener("change", () => onSelectionChange(item.payee, checkbox.checked));
             checkCell.appendChild(checkbox);
 
@@ -162,7 +162,7 @@
             total.classList.toggle("negative", item.total < 0);
 
             const actions = el("td", "actions");
-            const ruleButton = el("button", "small", "Créer une règle");
+            const ruleButton = el("button", "small", window.t("Créer une règle"));
             ruleButton.type = "button";
             ruleButton.addEventListener("click", () => guarded(() => createRuleForPayee(item.payee)));
             actions.appendChild(ruleButton);
@@ -214,19 +214,19 @@
         const target = byId("payees-merge-name").value.trim();
         if (names.length === 0) return;
         if (!target) {
-            notify("Saisir le nouveau libellé", true);
+            notify(window.t("Saisir le nouveau libellé"), true);
             return;
         }
         await guarded(async () => {
             const preview = await window.api.previewPayeeRename(names);
             const confirmed = await window.ui.confirm({
-                title: `Renommer en "${target}" ?`,
-                message: `${names.length} libellé(s), ${preview.transactions} opération(s) concernée(s).`,
-                confirmLabel: "Renommer",
+                title: window.t("Renommer en \"{target}\" ?", { target }),
+                message: window.t("{count} libellé(s), {transactions} opération(s) concernée(s).", { count: names.length, transactions: preview.transactions }),
+                confirmLabel: window.t("Renommer"),
             });
             if (!confirmed) return;
-            const result = await window.activity.track(window.api.renamePayees(names, target), "Renommage des libellés...");
-            notify(`${result.updated} opération(s) renommée(s)`);
+            const result = await window.activity.track(window.api.renamePayees(names, target), window.t("Renommage des libellés..."));
+            notify(window.t("{updated} opération(s) renommée(s)", { updated: result.updated }));
             state.selected = new Set();
             state.autoName = true;
             syncMergeName();

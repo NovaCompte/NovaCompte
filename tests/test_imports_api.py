@@ -564,3 +564,16 @@ def test_analyze_runs_outside_the_event_loop():
     from backend.routers import imports
 
     assert not inspect.iscoroutinefunction(imports.analyze_import_endpoint)
+
+
+def test_csv_columns_route_reads_the_same_file_again(client, account_id):
+    raw = b"Date;Libelle;Detail;Montant\n14/06/2026;CB;CAFE DES ARTS;3,00\n"
+    first = client.post("/imports/analyze", data={"account_id": str(account_id)}, files={"file": ("carte.csv", raw)}).json()
+    route = f"/imports/analysis/{first['token']}/columns"
+    second = client.post(route, json={"date": 0, "label": 2, "amount": 3, "invert": True})
+    assert second.status_code == 200 and second.json()["lines"][0]["payee"] == "CAFE DES ARTS"
+    assert second.json()["lines"][0]["amount"] == -3 and second.json()["token"] == first["token"]
+    assert client.post(route, json={"date": 0, "label": 2}).status_code == 422
+    assert client.post(f"/imports/analysis/{'0' * 32}/columns", json={"date": 0, "label": 2, "amount": 3}).status_code == 404
+    assert client.post("/imports/commit", json={"token": first["token"]}).json()["summary"]["new"] == 1
+    assert client.get("/imports").json()[0]["format"] == "CSV"

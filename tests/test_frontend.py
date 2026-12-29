@@ -115,7 +115,7 @@ def test_import_tab_has_ledger_balance_container_and_accepts_ofx():
     client = TestClient(app)
     body = client.get("/").text
     assert 'id="import-ledger-balance"' in body
-    assert 'accept=".qif,.ofx"' in body
+    assert 'accept=".ofx,.qif,.csv,.tsv"' in body
 
 
 def test_chart_js_asset_is_served():
@@ -1359,7 +1359,7 @@ def test_lock_js_reports_a_missing_data_folder():
     source = _lf(TestClient(app).get("/static/js/lock.js").text)
     missing = source[source.index("function renderDataDirMissing("):]
     missing = missing[:missing.index("\n    }\n")]
-    assert "Le dossier de données est introuvable : ${info.data_dir}. Branchez le disque ou choisissez un autre dossier." in missing
+    assert "Le dossier de données est introuvable : {data_dir}. Branchez le disque ou choisissez un autre dossier." in missing
     assert "Choisir un autre dossier" in missing and "/security/data-dir/reset" in missing
     assert "Réessayer" in missing
 
@@ -1469,7 +1469,7 @@ def test_pivot_detail_shows_events_and_opens_the_journal():
     assert "window.openPlacementsInstrument(gain.instrument_id, () => {" in cells and "runPivotReport();" in cells
     assert "gain.price_source === \"trade\"" in cells
     # A buy valued by a price entered the same day reads "Achat + cours" (I-191).
-    assert 'gain.entered_price ? " + cours" : ""' in cells
+    assert 'gain.entered_price ? ` ${window.t("+ cours")}` : ""' in cells
     assert "window.openPlacementsGains(" in source and "detail.gains_journal" in body
     assert "innerHTML" not in body
 
@@ -1500,7 +1500,7 @@ def test_other_assistant_config_formats(tmp_path):
     function = function[:function.index("\n}\n") + 3]
     program = tmp_path / "formats.js"
     program.write_text(
-        'const MCP_SERVER_NAME = "newmoney";\n' + function
+        'const MCP_SERVER_NAME = "newmoney"; const window = { t: (text, values) => text.replace(/\\{(\\w+)\\}/g, (_, key) => values[key]) };\n' + function
         + 'console.log(JSON.stringify(["generic", "vscode", "manual"].map((f) => otherAssistantConfig(f, "http://127.0.0.1:8000/mcp", "T"))));',
         encoding="utf-8",
     )

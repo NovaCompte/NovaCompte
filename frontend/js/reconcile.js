@@ -131,7 +131,7 @@
             const checkbox = document.createElement("input");
             checkbox.type = "checkbox";
             checkbox.checked = state.checked.has(item.id);
-            checkbox.setAttribute("aria-label", "Pointer l'opération");
+            checkbox.setAttribute("aria-label", window.t("Pointer l'opération"));
             checkbox.addEventListener("change", () => {
                 if (checkbox.checked) {
                     state.checked.add(item.id);
@@ -170,11 +170,11 @@
      * @returns {string}
      */
     function describeLast(data) {
-        const balanceText = `Solde rapproché : ${format(data.reconciled_balance)}`;
+        const balanceText = window.t("Solde rapproché : {reconciled_balance}", { reconciled_balance: format(data.reconciled_balance) });
         const last = data.last_reconciliation;
         const lastText = last
-            ? `Dernier rapprochement : ${window.ui.date(last.statement_date)} (solde ${format(last.statement_balance)})`
-            : "Aucun rapprochement précédent";
+            ? window.t("Dernier rapprochement : {statement_date} (solde {statement_balance})", { statement_date: window.ui.date(last.statement_date), statement_balance: format(last.statement_balance) })
+            : window.t("Aucun rapprochement précédent");
         return `${balanceText}. ${lastText}.`;
     }
 
@@ -262,8 +262,7 @@
                 statement_balance: statementBalance,
                 transaction_ids: [...state.checked],
             });
-            const noun = result.reconciled === 1 ? "opération" : "opérations";
-            window.showToast(`Rapprochement terminé : ${result.reconciled} ${noun}`);
+            window.showToast(window.tn(result.reconciled, "Rapprochement terminé : {count} opération", "Rapprochement terminé : {count} opérations"));
             closePanel();
         } catch (error) {
             window.showToast(error.message, true);

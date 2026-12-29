@@ -10,12 +10,24 @@ Numérotation `MAJEUR.MINEUR.CORRECTIF` :
 
 Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`). Chaque version publiée a son repère git `vX.Y.Z`.
 
-## [3.4.0] - en cours
+## [3.5.0] - en cours
 
 ### Nouveautés
 
-- **Installation Docker plus simple** : NovaCompte se télécharge prêt à l'emploi depuis `ghcr.io/novacompte/novacompte`, pour les processeurs Intel, AMD et ARM 64 bits. Un seul fichier, `compose.yaml`, suffit à l'installer ; `docker compose pull` puis `docker compose up -d` le met à jour, ou le bouton de Portainer ou d'un NAS. Le paquet `NovaCompte-Web` reste disponible, et ses utilisateurs changent de façon sans perdre leurs données.
 - **Carte à débit différé** : le prélèvement du mois, viré vers un compte de type Carte, crée seul le règlement en face. Avec une règle, la carte se solde à chaque import, sans aucun clic. Si le relevé de la carte contient le règlement, sa ligne prend la place de l'opération créée, jusqu'à 15 jours d'écart. Marche à suivre dans le guide, « Carte à débit différé ».
+
+## [3.4.0] - 2026-12-29
+
+Import des fichiers CSV, onglet Abonnements, bilan à imprimer, et NovaCompte en français ou en anglais. La base est mise à niveau au premier lancement, après une copie automatique ; elle ne s'ouvre plus ensuite avec une version plus ancienne.
+
+### Nouveautés
+
+- **Import des fichiers CSV** de toutes les banques (onglet Import). NovaCompte trouve seul la date, le libellé et le montant, puis vérifie sa lecture en recalculant les soldes écrits dans le fichier. Une carte montre les colonnes et permet de les corriger ; le choix est retenu pour les fichiers suivants. Les lignes illisibles sont citées, jamais écartées en silence. Claude peut aussi analyser un CSV (I-302).
+- **Onglet Abonnements** : NovaCompte trouve les paiements réguliers (abonnements, factures, assurances) dans vos opérations. Vous choisissez ceux à suivre et leur donnez le nom et le type qui vous parlent (abonnement, facture, assurance, prêt, ou un type à vous) ; l'onglet donne leur compte, leur coût par mois et par an, leurs changements de prix et la date du prochain paiement. Si la banque change le libellé d'un paiement, NovaCompte le reconnaît ou propose de le rattacher, et retient le nouveau nom. La liste est à gauche ; un clic sur une ligne montre à droite son prix, sa courbe, ses opérations et ce qu'on peut en faire. "Comparer" superpose les courbes de plusieurs paiements, sur la période de votre choix. Les listes se trient par colonne, se resserrent, et vous choisissez les colonnes, les comptes et les personnes à voir. Une alerte, reprise au tableau de bord, prévient d'une augmentation, d'un paiement qui manque ou d'un paiement passé après une résiliation. Claude peut lire et tenir la liste.
+- **Bilan à imprimer** (États > Bilan) : votre année, ou la période de votre choix, sur quelques feuilles : chiffres clés, patrimoine, revenus et dépenses, catégories, grosses dépenses, abonnements, placements, crédits. Cochez les zones à montrer, ajoutez un titre et une note, imprimez ou enregistrez en PDF. Le bilan explique aussi pourquoi le patrimoine a changé. Claude peut le lire.
+- **NovaCompte en français ou en anglais** : le choix se fait dans l'installateur, en haut de l'écran de démarrage et de verrouillage, ou dans Options > Affichage. Le français reste la langue de départ. Tout suit : écrans, messages, dates et montants, aide, bilan à imprimer, icône près de l'horloge. Vos données ne sont jamais traduites (I-239).
+- **Installation Docker plus simple** : NovaCompte se télécharge prêt à l'emploi depuis `ghcr.io/novacompte/novacompte`, pour les processeurs Intel, AMD et ARM 64 bits. Un seul fichier, `compose.yaml`, suffit à l'installer ; `docker compose pull` puis `docker compose up -d` le met à jour, ou le bouton de Portainer ou d'un NAS. Le paquet `NovaCompte-Web` reste disponible, et ses utilisateurs changent de façon sans perdre leurs données.
+- **Une nouvelle version s'annonce dans le menu** : NovaCompte vous demande une fois si vous voulez être prévenu. Si vous acceptez, il demande à GitHub le numéro de la dernière version, une fois par jour au plus, et « Version X.Y.Z disponible » apparaît en bas du menu. Rien de vos comptes n'est envoyé. Sans votre accord, rien ne change ; une case d'Options > À propos permet de changer d'avis.
 
 ## [3.3.0] - 2026-12-27
 

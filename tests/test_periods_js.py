@@ -34,6 +34,8 @@ DAYS = [
 ]
 
 RUNNER_JS = """
+globalThis.window = globalThis;
+window.t = (sentence) => sentence;
 const periods = require(process.argv[1]);
 const cases = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const out = cases.map(([period, y, m, d]) => periods.range(period, new Date(y, m - 1, d)));

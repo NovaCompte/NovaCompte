@@ -819,7 +819,7 @@ def test_the_window_opens_on_the_waiting_page_before_the_server_is_ready(sandbox
     sandbox.on_ready = lambda: (windows_when_ready.append(list(sandbox.windows)), runtime.request_stop())
     assert launcher.run(args()) == 0
     assert windows_when_ready == [[launcher.splash_url(8000)]]
-    assert launcher.splash_url(8000).startswith("file:///") and launcher.splash_url(8000).endswith("splash.html?port=8000")
+    assert launcher.splash_url(8000).startswith("file:///") and launcher.splash_url(8000).endswith("splash.html?port=8000&lang=fr")
     assert sandbox.windows == [launcher.splash_url(8000)]
 
 

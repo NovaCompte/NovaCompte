@@ -38,7 +38,7 @@ function summaryMonthLabel(monthKey, style = "short") {
         return monthKey;
     }
     const date = new Date(Number(match[1]), Number(match[2]) - 1, 1);
-    return new Intl.DateTimeFormat("fr-FR", {
+    return new Intl.DateTimeFormat(window.i18n.locale, {
         month: "short",
         year: style === "long" ? "numeric" : "2-digit",
     }).format(date);
@@ -143,9 +143,9 @@ const SUMMARY_ACCOUNTS_SORT_SETTING = "ui.summary_accounts_sort";
  * starts from A to Z, the balance from the largest (what one looks for first).
  */
 const SUMMARY_ACCOUNT_COLUMNS = [
-    { label: "Compte", asc: "name", desc: "name-desc", first: "name" },
-    { label: "Type", asc: "type", desc: "type-desc", first: "type" },
-    { label: "Solde", asc: "amount-asc", desc: "amount-desc", first: "amount-desc", amount: true },
+    { label: window.t("Compte"), asc: "name", desc: "name-desc", first: "name" },
+    { label: window.t("Type"), asc: "type", desc: "type-desc", first: "type" },
+    { label: window.t("Solde"), asc: "amount-asc", desc: "amount-desc", first: "amount-desc", amount: true },
 ];
 const SUMMARY_ACCOUNT_SORT_MODES = SUMMARY_ACCOUNT_COLUMNS.flatMap((column) => [column.asc, column.desc]);
 
@@ -213,7 +213,9 @@ function summaryAccountsHead(redraw) {
         const button = summaryEl("button", "sort-btn", column.label);
         button.type = "button";
         button.dataset.order = order;
-        button.title = `Trier par ${column.label.toLowerCase()}` + (order ? " (cliquer pour inverser)" : "");
+        button.title = order
+            ? window.t("Trier par {column} (cliquer pour inverser)", { column: column.label.toLowerCase() })
+            : window.t("Trier par {column}", { column: column.label.toLowerCase() });
         button.setAttribute("aria-label", button.title);
         button.addEventListener("click", () => {
             summaryAccountsSort = order === "" ? column.first : order === "asc" ? column.desc : column.asc;
@@ -273,7 +275,7 @@ window.summaryBuiltins = {
         body.classList.add("card-pad");
         const grid = summaryEl("div", "kpi-grid");
         grid.appendChild(
-            summaryTile("Patrimoine total", window.ui.money(summary.total_net_worth, summary.currency), {
+            summaryTile(window.t("Patrimoine total"), window.ui.money(summary.total_net_worth, summary.currency), {
                 main: true,
                 negative: summary.total_net_worth < 0,
             })
@@ -281,7 +283,7 @@ window.summaryBuiltins = {
         // Accounts in another currency are not converted: each currency has its own figure.
         for (const other of summary.other_currency_totals ?? []) {
             grid.appendChild(
-                summaryTile(`Comptes en ${other.currency}`, window.ui.money(other.total, other.currency), {
+                summaryTile(window.t("Comptes en {currency}", { currency: other.currency }), window.ui.money(other.total, other.currency), {
                     negative: other.total < 0,
                 })
             );
@@ -290,11 +292,11 @@ window.summaryBuiltins = {
         if (history.length >= 2) {
             const last = history[history.length - 1].balance;
             const monthChange = last - history[history.length - 2].balance;
-            grid.appendChild(summaryTile("Ce mois-ci", summarySignedMoney(monthChange, summary.currency), { negative: monthChange < 0 }));
+            grid.appendChild(summaryTile(window.t("Ce mois-ci"), summarySignedMoney(monthChange, summary.currency), { negative: monthChange < 0 }));
             const first = history[0];
             const periodChange = last - first.balance;
             grid.appendChild(
-                summaryTile(`Depuis fin ${summaryMonthLabel(first.month, "long")}`, summarySignedMoney(periodChange, summary.currency), {
+                summaryTile(window.t("Depuis fin {month}", { month: summaryMonthLabel(first.month, "long") }), summarySignedMoney(periodChange, summary.currency), {
                     negative: periodChange < 0,
                 })
             );
@@ -302,14 +304,14 @@ window.summaryBuiltins = {
         body.replaceChildren(grid);
     },
 
-    /** To-do alerts: uncategorized transactions, transfers to confirm, pending transfers. */
+    /** To-do alerts: uncategorized transactions, transfers to confirm, pending transfers, subscriptions. */
     alerts(body, summary) {
         body.classList.add("card-pad");
         const stack = summaryEl("div", "notice-stack");
         if (summary.uncategorized_count > 0) {
             stack.appendChild(
-                summaryNotice(`${summary.uncategorized_count} transactions non catégorisées`, {
-                    label: "Voir ces transactions",
+                summaryNotice(window.t("{uncategorized_count} transactions non catégorisées", { uncategorized_count: summary.uncategorized_count }), {
+                    label: window.t("Voir ces transactions"),
                     // All accounts, filtered like the count (excluded accounts left out).
                     onClick: () => window.selectTransactionsAccount("all", { uncategorizedOnly: true }),
                 })
@@ -319,9 +321,9 @@ window.summaryBuiltins = {
             stack.appendChild(
                 summaryNotice(
                     summary.transfer_suggestions_count === 1
-                        ? "1 virement probable à confirmer"
-                        : `${summary.transfer_suggestions_count} virements probables à confirmer`,
-                    { label: "Voir ces virements", onClick: () => window.openProbableTransfers() }
+                        ? window.t("1 virement probable à confirmer")
+                        : window.t("{transfer_suggestions_count} virements probables à confirmer", { transfer_suggestions_count: summary.transfer_suggestions_count }),
+                    { label: window.t("Voir ces virements"), onClick: () => window.openProbableTransfers() }
                 )
             );
         }
@@ -329,17 +331,30 @@ window.summaryBuiltins = {
             stack.appendChild(
                 summaryNotice(
                     summary.pending_transfers_count === 1
-                        ? "1 virement en attente de sa contrepartie"
-                        : `${summary.pending_transfers_count} virements en attente de leur contrepartie`,
+                        ? window.t("1 virement en attente de sa contrepartie")
+                        : window.t("{pending_transfers_count} virements en attente de leur contrepartie", { pending_transfers_count: summary.pending_transfers_count }),
                     {
-                        label: "Voir ces virements",
+                        label: window.t("Voir ces virements"),
                         onClick: () => window.selectTransactionsAccount("all", { pendingOnly: true }),
                     }
                 )
             );
         }
+        const subscriptions = summary.subscriptions ?? { alerts: [], proposals: 0 };
+        const showSubscriptions = { label: window.t("Voir les abonnements"), onClick: () => window.activateTab("tab-abonnements") };
+        for (const alert of subscriptions.alerts) {
+            stack.appendChild(summaryNotice(window.subscriptionsUi.alertText(alert), showSubscriptions));
+        }
+        if (subscriptions.proposals > 0) {
+            stack.appendChild(
+                summaryNotice(
+                    window.tn(subscriptions.proposals, "{count} nouveau paiement régulier à examiner", "{count} nouveaux paiements réguliers à examiner"),
+                    showSubscriptions
+                )
+            );
+        }
         if (stack.children.length === 0) {
-            body.replaceChildren(summaryEl("p", "hint", "Rien à signaler."));
+            body.replaceChildren(summaryEl("p", "hint", window.t("Rien à signaler.")));
             return { empty: true };
         }
         body.replaceChildren(stack);
@@ -363,7 +378,7 @@ window.summaryBuiltins = {
                 labels: summary.balance_history.map((point) => summaryMonthLabel(point.month)),
                 datasets: [
                     {
-                        label: "Solde",
+                        label: window.t("Solde"),
                         data: summary.balance_history.map((point) => point.balance),
                         borderColor: theme.accent,
                         backgroundColor: `${theme.accent}1a`,
@@ -395,9 +410,11 @@ window.summaryBuiltins = {
             label.append(meter);
             return summaryAmountRow(label, row.total, summary.currency);
         });
-        summaryTableInto(body, rows, "Aucune dépense catégorisée ce mois-ci.");
+        summaryTableInto(body, rows, window.t("Aucune dépense catégorisée ce mois-ci."));
         if ((summary.other_currency_totals ?? []).length > 0) {
-            body.appendChild(summaryEl("p", "hint", `Comptes en ${(summary.currency ?? "EUR") === "EUR" ? "euros" : summary.currency} seulement.`));
+            body.appendChild(summaryEl("p", "hint", (summary.currency ?? "EUR") === "EUR"
+                ? window.t("Comptes en euros seulement.")
+                : window.t("Comptes en {currency} seulement.", { currency: summary.currency })));
         }
     },
 
@@ -415,19 +432,19 @@ window.summaryBuiltins = {
         const rows = summarySortAccounts(summary.by_account, summaryAccountsSort).map((account) => {
             const link = summaryEl("button", "row-link", account.account_name);
             link.type = "button";
-            link.title = "Voir les transactions de ce compte";
+            link.title = window.t("Voir les transactions de ce compte");
             link.addEventListener("click", () => window.selectTransactionsAccount(account.account_id));
             const row = summaryAmountRow(link, account.balance, account.currency);
             row.insertBefore(summaryEl("td", "muted summary-type", summaryAccountTypeLabel(account)), row.lastChild);
             return row;
         });
-        summaryTableInto(body, rows, "Aucun compte. Ajoutez-en un dans Comptes.", summaryAccountsHead(redraw));
+        summaryTableInto(body, rows, window.t("Aucun compte. Ajoutez-en un dans Comptes."), summaryAccountsHead(redraw));
         summaryRestoreAccountsSort(redraw);
     },
 
     /** Balances by person. */
     by_person(body, summary) {
-        const rows = summary.by_person.map((row) => summaryAmountRow(row.person_name, row.total_balance, row.currency));
-        summaryTableInto(body, rows, "Aucune personne.");
+        const rows = summary.by_person.map((row) => summaryAmountRow(row.person_name === "(sans personne)" ? window.t("(sans personne)") : row.person_name, row.total_balance, row.currency));
+        summaryTableInto(body, rows, window.t("Aucune personne."));
     },
 };

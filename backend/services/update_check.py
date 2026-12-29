@@ -1,8 +1,8 @@
-"""Check for a newer release of NovaCompte, on the user's click only.
+"""Check for a newer release of NovaCompte, on the user's click or with the user's agreement.
 
-This module asks the GitHub API for the latest release of the public repository. It is
-never called at startup or when a tab opens: only GET /updates/check reaches it, and that
-route runs when the user presses the button of Options > A propos. The request carries
+This module asks the GitHub API for the latest release of the public repository. It has two
+callers: GET /updates/check, run when the user presses the button of Options > A propos, and
+update_notice, once a day at most and only after the user agreed to be told. The request carries
 nothing about the installation: the User-Agent is the bare name "NovaCompte", without a
 version number, and no identifier, setting or data is sent.
 
@@ -73,6 +73,15 @@ def source_url() -> str | None:
     return None if PUBLIC_REPO is None else f"https://github.com/{PUBLIC_REPO}"
 
 
+def safe_release_url(link: object) -> str:
+    """Return the link when it is a release page of the public repository, else the list of its releases.
+
+    Neither GitHub's answer nor a link kept in the base is passed on blindly. Needs a public repository.
+    """
+    releases_url = f"https://github.com/{PUBLIC_REPO}/releases"
+    return link if isinstance(link, str) and link.startswith(releases_url + "/") else releases_url
+
+
 def _get_from_github(client: httpx.Client, url: str) -> httpx.Response:
     """GET url and follow the redirections GitHub answers for a renamed repository, on its own API only.
 
@@ -100,14 +109,13 @@ def check(current: str) -> dict:
     """
     if PUBLIC_REPO is None:
         raise UpdateCheckUnavailable("La vérification des mises à jour n'est pas disponible dans cette version.")
-    releases_url = f"https://github.com/{PUBLIC_REPO}/releases"
     try:
         with httpx.Client(timeout=TIMEOUT_SECONDS, headers=HEADERS, transport=_TRANSPORT) as client:
             response = _get_from_github(client, f"{API_ROOT}/repos/{PUBLIC_REPO}/releases/latest")
     except httpx.HTTPError as error:
         raise UpdateCheckUnavailable("Impossible de joindre GitHub. Vérifiez votre connexion et réessayez.") from error
     if response.status_code == 404:
-        return {"current": current, "latest": None, "newer": False, "url": releases_url}
+        return {"current": current, "latest": None, "newer": False, "url": safe_release_url(None)}
     if response.status_code != 200:
         raise UpdateCheckUnavailable(f"GitHub a refusé la demande ({response.status_code}). Réessayez dans une heure.")
     try:
@@ -118,6 +126,5 @@ def check(current: str) -> dict:
     if not isinstance(tag, str):
         raise UpdateCheckUnavailable("Numéro de version illisible.")
     newer = is_newer(tag, current)
-    link = body.get("html_url")
-    url = link if isinstance(link, str) and link.startswith(releases_url + "/") else releases_url
-    return {"current": current, "latest": tag.strip().removeprefix("v"), "newer": newer, "url": url}
+    return {"current": current, "latest": tag.strip().removeprefix("v"), "newer": newer,
+            "url": safe_release_url(body.get("html_url"))}

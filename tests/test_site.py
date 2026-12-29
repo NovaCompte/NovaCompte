@@ -1,4 +1,4 @@
-"""The showcase page (site/index.html): self-contained, every local file present, nothing loaded from elsewhere.
+"""The showcase page, in French (site/index.html) and in English (site/en/index.html): self-contained, every local file present, nothing loaded from elsewhere.
 
 GitHub Pages serves the site/ folder as is. The page promises "aucune mesure d'audience": it must
 not load a script, a font or an image from another site, since such a request tells a third party
@@ -10,8 +10,10 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
+import pytest
+
 SITE = Path(__file__).resolve().parents[1] / "site"
-PAGE = SITE / "index.html"
+PAGES = [SITE / "index.html", SITE / "en" / "index.html"]
 ADDRESS = "https://novacompte.github.io/NovaCompte/"
 MAX_IMAGE_BYTES = 400 * 1024
 
@@ -26,6 +28,7 @@ class _Page(HTMLParser):
         self.images: list[dict] = []
         self.scripts = 0
         self.canonical: list[str] = []  # read by search engines, never loaded
+        self.languages: dict[str, str] = {}  # hreflang -> address, never loaded either
         self.metas: dict[str, str] = {}  # name or property -> content
         self.videos: list[dict] = []
 
@@ -36,7 +39,10 @@ class _Page(HTMLParser):
         if tag == "a" and values.get("href"):
             self.links.append(values["href"])
         if tag == "link" and values.get("href"):
-            (self.canonical if values.get("rel") == "canonical" else self.resources).append(values["href"])
+            if values.get("rel") == "alternate":
+                self.languages[values["hreflang"]] = values["href"]
+            else:
+                (self.canonical if values.get("rel") == "canonical" else self.resources).append(values["href"])
         if tag == "meta" and (values.get("name") or values.get("property")):
             self.metas[values.get("name") or values["property"]] = values.get("content") or ""
         if values.get("src"):
@@ -49,15 +55,24 @@ class _Page(HTMLParser):
             self.images.append(values)
 
 
-def _parse() -> _Page:
+def _parse(path: Path) -> _Page:
     """The parsed page."""
     page = _Page()
-    page.feed(PAGE.read_text(encoding="utf-8"))
+    page.feed(path.read_text(encoding="utf-8"))
     return page
 
 
-def test_page_loads_nothing_from_another_site():
-    page = _parse()
+def _address(path: Path) -> str:
+    """Published address of a page."""
+    return ADDRESS + path.relative_to(SITE).as_posix().removesuffix("index.html")
+
+
+both_pages = pytest.mark.parametrize("path", PAGES, ids=["fr", "en"])
+
+
+@both_pages
+def test_page_loads_nothing_from_another_site(path):
+    page = _parse(path)
     assert page.scripts == 0
     css = (SITE / "style.css").read_text(encoding="utf-8")
     css_urls = re.findall(r"url\(\"?([^\")]+)\"?\)", css)
@@ -65,26 +80,31 @@ def test_page_loads_nothing_from_another_site():
         assert not re.match(r"^(https?:)?//", url), f"loaded from another site: {url}"
 
 
-def test_every_local_file_exists():
-    page = _parse()
+@both_pages
+def test_every_local_file_exists(path):
+    page = _parse(path)
     css = (SITE / "style.css").read_text(encoding="utf-8")
-    local = [url for url in page.resources + page.links + re.findall(r"url\(\"?([^\")]+)\"?\)", css)
-             if not re.match(r"^(https?:|mailto:|#)", url)]
+    cited = [(path.parent, url) for url in page.resources + page.links]
+    cited += [(SITE, url) for url in re.findall(r"url\(\"?([^\")]+)\"?\)", css)]
+    local = [(folder, url) for folder, url in cited if not re.match(r"^(https?:|mailto:|#)", url)]
     assert local, "the page cites no local file"
-    for url in local:
-        assert (SITE / url).is_file(), f"missing: site/{url}"
+    for folder, url in local:
+        target = folder / url
+        assert (target / "index.html" if url.endswith("/") else target).is_file(), f"missing: {url}"
 
 
-def test_anchors_lead_somewhere():
-    text = PAGE.read_text(encoding="utf-8")
+@both_pages
+def test_anchors_lead_somewhere(path):
+    text = path.read_text(encoding="utf-8")
     ids = set(re.findall(r'id="([^"]+)"', text))
-    for href in _parse().links:
+    for href in _parse(path).links:
         if href.startswith("#") and href != "#":
             assert href[1:] in ids, f"no section {href}"
 
 
-def test_images_have_a_french_description_size_and_weight():
-    images = _parse().images
+@both_pages
+def test_images_have_a_description_size_and_weight(path):
+    images = _parse(path).images
     assert len(images) >= 7
     for image in images:
         src = image["src"]
@@ -92,37 +112,56 @@ def test_images_have_a_french_description_size_and_weight():
             continue  # the logo next to the name, decorative (alt="")
         assert len(image.get("alt") or "") > 20, f"{src}: alternative text too short"
         assert image.get("width") and image.get("height"), f"{src}: width and height avoid a jump while loading"
-        assert (SITE / src).stat().st_size <= MAX_IMAGE_BYTES, f"{src} is heavier than 400 KB"
+        assert (path.parent / src).stat().st_size <= MAX_IMAGE_BYTES, f"{src} is heavier than 400 KB"
 
 
-def test_video_waits_for_a_click_and_has_captions():
+@both_pages
+def test_video_waits_for_a_click_and_has_captions(path):
     """The video is heavy: nothing of it loads before the visitor presses play, and it has captions."""
-    page = _parse()
+    page = _parse(path)
     assert len(page.videos) == 1
     video = page.videos[0]
     assert "controls" in video and video.get("preload") == "none" and "autoplay" not in video
     assert any(url.endswith(".vtt") for url in page.resources), "the video needs a captions track"
 
 
-def test_captions_are_complete():
+@both_pages
+def test_captions_are_complete(path):
     """The captions run to the end of the text: a truncated file still loads, but shows nothing."""
-    tracks = [url for url in _parse().resources if url.endswith(".vtt")]
+    tracks = [url for url in _parse(path).resources if url.endswith(".vtt")]
     for url in tracks:
-        text = (SITE / url).read_text(encoding="utf-8")
+        text = (path.parent / url).read_text(encoding="utf-8")
         assert text.startswith("WEBVTT")
         assert text.count("-->") >= 10, f"captions cut short: site/{url}"
         assert "\0" not in text
         assert text.rstrip().endswith("."), f"last caption cut: site/{url}"
 
 
-def test_search_engines_find_one_address():
+@both_pages
+def test_search_engines_find_one_address(path):
     """The page, its shared card and the sitemap all give the published address, and nothing hides the page."""
-    page = _parse()
-    assert page.canonical == [ADDRESS]
-    assert page.metas["og:url"] == ADDRESS
+    page = _parse(path)
+    assert page.canonical == [_address(path)]
+    assert page.metas["og:url"] == _address(path)
     assert "noindex" not in page.metas.get("robots", "")
     urls = ET.parse(SITE / "sitemap.xml").getroot().findall("{*}url/{*}loc")
-    assert [url.text for url in urls] == [ADDRESS]
+    assert [url.text for url in urls] == [_address(page) for page in PAGES]
+
+
+@both_pages
+def test_each_page_names_the_other_language(path):
+    """Search engines and visitors go from one language to the other; French is the page by default."""
+    page = _parse(path)
+    assert page.languages == {"fr": ADDRESS, "en": ADDRESS + "en/", "x-default": ADDRESS}
+    assert ("en/" if path == PAGES[0] else "../") in page.links
+
+
+def test_both_pages_have_the_same_blocks():
+    """A block added or removed in French is so in English: same tags, same pictures."""
+    french, english = (re.findall(r"<(\w+)", re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.S)) for path in PAGES)
+    assert english == french
+    names = [[image["src"].rsplit("/", 1)[-1] for image in _parse(path).images] for path in PAGES]
+    assert names[0] == names[1]
 
 
 def test_google_ownership_file_stays():
@@ -131,8 +170,9 @@ def test_google_ownership_file_stays():
     assert (SITE / name).read_text(encoding="utf-8").strip() == f"google-site-verification: {name}"
 
 
-def test_shared_card_shows_an_existing_image():
-    metas = _parse().metas
+@both_pages
+def test_shared_card_shows_an_existing_image(path):
+    metas = _parse(path).metas
     assert metas["og:title"] and metas["og:description"]
     image = metas["og:image"]
     assert image.startswith(ADDRESS), "the card needs a full address"

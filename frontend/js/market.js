@@ -8,6 +8,8 @@
  */
 (function () {
     const PERIODS = ["1J", "1S", "1M", "6M", "1A", "5A", "Max"];
+    // Name shown on a button; the code itself goes to the server.
+    const PERIOD_NAMES = { "1J": window.t("1J"), "1S": window.t("1S"), "1M": "1M", "6M": "6M", "1A": window.t("1A"), "5A": window.t("5A"), Max: "Max" };
     const DEFAULT_PERIOD = "1A";
     const PERIOD_KEY = "newmoney.market.period";
     // The small curves of the list have their own period, the day by default as before.
@@ -16,7 +18,7 @@
     const SEARCH_DELAY_MS = 300;
     const SEARCH_MIN_CHARS = 2;
     const SEARCH_MAX_RESULTS = 8;
-    const OFFLINE_MESSAGE = "Cours indisponibles : pas de connexion ou service Yahoo injoignable.";
+    const OFFLINE_MESSAGE = window.t("Cours indisponibles : pas de connexion ou service Yahoo injoignable.");
 
     const state = {
         items: [],
@@ -48,7 +50,7 @@
         }
         const digits = Math.abs(value) < 10 ? 4 : 2;
         if (!numberFormats.has(digits)) {
-            numberFormats.set(digits, new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: digits }));
+            numberFormats.set(digits, new Intl.NumberFormat(window.i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: digits }));
         }
         return numberFormats.get(digits).format(value);
     }
@@ -62,7 +64,7 @@
         if (typeof value !== "number" || !Number.isFinite(value)) {
             return "-";
         }
-        const text = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
+        const text = new Intl.NumberFormat(window.i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
         return `${value < 0 ? "-" : "+"}${text} %`;
     }
 
@@ -97,13 +99,13 @@
      */
     function errorMessage(error) {
         if (error?.status === 503) {
-            return error.message?.startsWith("Cours indisponibles") ? error.message : OFFLINE_MESSAGE;
+            return /^(Cours indisponibles|Prices unavailable)/.test(error.message ?? "") ? error.message : OFFLINE_MESSAGE;
         }
         if (error?.status === 409) {
-            return "Cette valeur est déjà dans la liste.";
+            return window.t("Cette valeur est déjà dans la liste.");
         }
         if (error?.status === 404 || error?.status === 422) {
-            return "Symbole inconnu de Yahoo.";
+            return window.t("Symbole inconnu de Yahoo.");
         }
         return error instanceof Error ? error.message : String(error);
     }
@@ -139,8 +141,8 @@
             el("market-updated").textContent = "";
             return;
         }
-        const time = new Date(Math.min(...stamps) * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-        el("market-updated").textContent = `Mis à jour à ${time} · cours différés`;
+        const time = new Date(Math.min(...stamps) * 1000).toLocaleTimeString(window.i18n.locale, { hour: "2-digit", minute: "2-digit" });
+        el("market-updated").textContent = window.t("Mis à jour à {time} · cours différés", { time });
     }
 
     /**
@@ -149,7 +151,7 @@
      * @returns {string}
      */
     function changeSuffix(period) {
-        return period === "1J" ? "aujourd'hui" : `sur ${period}`;
+        return period === "1J" ? window.t("aujourd'hui") : window.t("sur {period}", { period: PERIOD_NAMES[period] });
     }
 
     /**
@@ -158,7 +160,7 @@
      */
     function rowLabel(item) {
         if (!item.quote) {
-            return `${item.name}, ${item.error || "cours indisponible"}`;
+            return `${item.name}, ${item.error || window.t("cours indisponible")}`;
         }
         return `${item.name}, ${formatPrice(item.quote.price)}, ${formatPct(item.quote.change_pct)} ${changeSuffix(state.itemsPeriod)}`;
     }
@@ -241,7 +243,7 @@
             price.textContent = formatPrice(item.quote.price);
             pill.className = `market-pill ${up ? "up" : "down"}`;
             pill.textContent = formatPct(item.quote.change_pct);
-            pill.title = state.itemsPeriod === "1J" ? "Variation du jour" : `Variation sur ${state.itemsPeriod}`;
+            pill.title = state.itemsPeriod === "1J" ? window.t("Variation du jour") : window.t("Variation sur {itemsPeriod}", { itemsPeriod: PERIOD_NAMES[state.itemsPeriod] });
         } else {
             price.textContent = "-";
             pill.className = "market-pill none";
@@ -254,19 +256,19 @@
 
         const tools = document.createElement("div");
         tools.className = "market-row-tools";
-        const before = window.ui.iconButton("chevron-left", "Déplacer avant");
+        const before = window.ui.iconButton("chevron-left", window.t("Déplacer avant"));
         before.disabled = index === 0;
         before.addEventListener("click", (event) => {
             event.stopPropagation();
             move(item, -1);
         });
-        const after = window.ui.iconButton("chevron-right", "Déplacer après");
+        const after = window.ui.iconButton("chevron-right", window.t("Déplacer après"));
         after.disabled = index === state.items.length - 1;
         after.addEventListener("click", (event) => {
             event.stopPropagation();
             move(item, 1);
         });
-        const remove = window.ui.iconButton("trash-2", `Retirer ${item.name}`, "danger");
+        const remove = window.ui.iconButton("trash-2", window.t("Retirer {name}", { name: item.name }), "danger");
         remove.addEventListener("click", (event) => {
             event.stopPropagation();
             removeItem(item);
@@ -301,16 +303,16 @@
         const refresh = el("market-refresh");
         list.setAttribute("aria-busy", "true");
         refresh.disabled = true;
-        el("market-updated").textContent = "Chargement des cours...";
+        el("market-updated").textContent = window.t("Chargement des cours...");
         const period = state.listPeriod;
         try {
-            state.items = await window.activity.track(window.api.listWatchlist({ period }), "Lecture des cours en ligne...");
+            state.items = await window.activity.track(window.api.listWatchlist({ period }), window.t("Lecture des cours en ligne..."));
             state.itemsPeriod = period;
             const offline = state.items.length && state.items.every((item) => !item.quote && item.error_kind !== "unknown");
             setNotice(offline ? OFFLINE_MESSAGE : null);
             markUpdated();
         } catch (error) {
-            setNotice(`Liste indisponible : ${errorMessage(error)}`);
+            setNotice(window.t("Liste indisponible : {error}", { error: errorMessage(error) }));
             state.items = [];
             el("market-updated").textContent = "";
         } finally {
@@ -359,9 +361,9 @@
 
     async function removeItem(item) {
         const ok = await window.ui.confirm({
-            title: "Retirer la valeur",
-            message: `Retirer ${item.name} de la liste ?`,
-            confirmLabel: "Retirer",
+            title: window.t("Retirer la valeur"),
+            message: window.t("Retirer {name} de la liste ?", { name: item.name }),
+            confirmLabel: window.t("Retirer"),
             danger: true,
         });
         if (!ok) {
@@ -369,7 +371,7 @@
         }
         try {
             await window.api.removeWatchlistItem(item.id);
-            window.showToast(`${item.name} retiré de la liste`);
+            window.showToast(window.t("{name} retiré de la liste", { name: item.name }));
             await loadWatchlist();
         } catch (error) {
             window.showToast(errorMessage(error), true);
@@ -389,7 +391,7 @@
         if (!results.length) {
             const none = document.createElement("li");
             none.className = "market-sub";
-            none.textContent = "Aucune valeur trouvée.";
+            none.textContent = window.t("Aucune valeur trouvée.");
             box.replaceChildren(none);
             box.hidden = false;
             return;
@@ -464,7 +466,7 @@
             });
             el("market-search").value = "";
             state.selectedId = item.id;
-            window.showToast(`${item.name} ajouté à la liste`);
+            window.showToast(window.t("{name} ajouté à la liste", { name: item.name }));
             await loadWatchlist();
         } catch (error) {
             window.showToast(errorMessage(error), true);
@@ -483,7 +485,7 @@
         box.replaceChildren(...PERIODS.map((period) => {
             const button = document.createElement("button");
             button.type = "button";
-            button.textContent = period;
+            button.textContent = PERIOD_NAMES[period];
             button.classList.toggle("active", period === current);
             button.setAttribute("aria-pressed", String(period === current));
             button.addEventListener("click", () => {
@@ -517,9 +519,9 @@
     function pointLabel(seconds) {
         const date = new Date(seconds * 1000);
         if (state.lastChart?.period === "1J" || state.lastChart?.period === "1S") {
-            return date.toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+            return date.toLocaleString(window.i18n.locale, { weekday: "short", hour: "2-digit", minute: "2-digit" });
         }
-        return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+        return date.toLocaleDateString(window.i18n.locale, { day: "2-digit", month: "short", year: "numeric" });
     }
 
     /**
@@ -535,12 +537,12 @@
 
     function renderStats(data) {
         const stats = [
-            ["Ouverture", formatPrice(data.open)],
-            ["Plus haut", formatPrice(data.day_high)],
-            ["Plus bas", formatPrice(data.day_low)],
-            ["Plus haut 1 an", formatPrice(data.year_high)],
-            ["Plus bas 1 an", formatPrice(data.year_low)],
-            ["Devise", data.currency || "-"],
+            [window.t("Ouverture"), formatPrice(data.open)],
+            [window.t("Plus haut"), formatPrice(data.day_high)],
+            [window.t("Plus bas"), formatPrice(data.day_low)],
+            [window.t("Plus haut 1 an"), formatPrice(data.year_high)],
+            [window.t("Plus bas 1 an"), formatPrice(data.year_low)],
+            [window.t("Devise"), data.currency || "-"],
         ];
         el("market-stats").replaceChildren(...stats.map(([label, value]) => {
             const pair = document.createElement("div");
@@ -623,7 +625,7 @@
         // Drop the previous curve while the new period loads: it would read as the new one.
         state.lastChart = null;
         drawChart();
-        el("market-chart-empty").textContent = "Chargement...";
+        el("market-chart-empty").textContent = window.t("Chargement...");
         try {
             const data = await window.api.getMarketChart(item.symbol, period);
             if (seq !== state.chartSeq) {
@@ -631,7 +633,7 @@
             }
             state.lastChart = { period, data };
             renderDetail(item, data);
-            el("market-chart-empty").textContent = "Pas de données sur cette période.";
+            el("market-chart-empty").textContent = window.t("Pas de données sur cette période.");
         } catch (error) {
             if (seq !== state.chartSeq) {
                 return;

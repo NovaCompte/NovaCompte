@@ -65,7 +65,7 @@ def _operation_records(text: str) -> list[list[str]]:
     if len(accounts) > 1:
         raise BankFileError("ce fichier contient plusieurs comptes : exportez un fichier par compte.")
     if not records and not text.lstrip().startswith("!"):
-        raise BankFileError("aucune opération reconnue : choisissez un fichier OFX ou QIF.")
+        raise BankFileError("aucune opération reconnue : choisissez un fichier OFX, QIF ou CSV.")
     return records
 
 

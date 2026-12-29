@@ -1,5 +1,7 @@
 # NovaCompte
 
+**Français** | [English](README.en.md)
+
 <p align="center">
   <img src="site/assets/favicon.svg" alt="" width="72" height="72">
 </p>
@@ -35,10 +37,11 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 | --- | --- |
 | **Comptes et opérations** | Plusieurs comptes et plusieurs personnes, virements reconnus entre vos comptes, pointage avec le relevé de la banque. |
 | **Connexion à votre banque** (beta) | NovaCompte lit vos opérations directement à votre banque, en lecture seule : plus de fichier à télécharger. |
-| **Import des relevés** | Fichiers QIF et OFX de votre banque, toujours avec un aperçu avant validation. |
+| **Import des relevés** | Fichiers OFX, QIF et CSV de votre banque, toujours avec un aperçu avant validation. |
 | **Catégories et règles** | Les catégories sont proposées d'après vos habitudes et vos règles. Vous gardez la main sur chaque proposition. |
 | **États** | Tableaux croisés, graphiques et évolution de votre patrimoine, sur la période de votre choix. |
 | **Placements** | Titres de vos PEA, assurances vie et comptes titres, avec leurs cours, leurs plus-values et leurs rendements. |
+| **Abonnements** | Vos paiements réguliers retrouvés dans les opérations, leur coût par an, et une alerte quand un prix augmente. |
 | **Crédits** (beta) | Emprunts avec leur tableau d'amortissement, contrôlé contre les prélèvements de la banque. |
 | **Assistant IA, si vous le voulez** | Un serveur MCP est intégré, désactivé au départ. Une fois activé, Claude ou un autre assistant répond à vos questions, analyse vos dépenses et repère les problèmes (opérations sans catégorie, doublons, virements à confirmer). À votre demande, il corrige et range vos opérations et vos catégories, prépare et met à jour les règles de classement automatique, et construit vos états. |
 
@@ -64,7 +67,7 @@ NovaCompte ne se connecte à internet que pour les fonctions suivantes, et seule
 | --- | --- | --- |
 | Onglet Bourse, cours des placements | Les symboles ou codes ISIN de vos titres, le texte recherché. Jamais vos quantités ni vos montants. | Yahoo Finance |
 | Connexion bancaire | Vos demandes de lecture, avec votre propre compte Enable Banking | Enable Banking, puis votre banque |
-| Vérifier les mises à jour | Rien d'autre que la demande | GitHub |
+| Vérifier les mises à jour, à votre clic, ou une fois par jour si vous avez accepté d'être prévenu | Rien d'autre que la demande | GitHub |
 
 **Attention, si vous connectez un assistant IA en ligne, vos données sortent de chez vous** : il envoie à son éditeur ce qu'il lit dans vos comptes. Cette connexion est désactivée au départ. Un modèle installé sur votre ordinateur, lui, les garde chez vous.
 
@@ -96,7 +99,7 @@ Aucun professionnel n'a fait d'audit de sécurité. Les relectures sont bienvenu
 ## Limites connues
 
 - NovaCompte fonctionne sur Windows 64 bits, ou sur un serveur avec Docker. Une version pour Mac à puce Apple (macOS 14 ou plus récent) est en bêta. Il n'existe pas de version pour téléphone.
-- L'interface est en français pour l'instant. Une version en anglais est prévue.
+- L'interface existe en français (au départ) et en anglais. Les en-têtes des exports CSV et les réponses à Claude restent en français.
 - La connexion bancaire et l'onglet Crédits sont en beta : vérifiez leurs résultats. La connexion bancaire demande de créer votre propre accès, gratuit, chez Enable Banking.
 - L'installateur n'est pas signé : Windows affiche un avertissement à la première ouverture.
 

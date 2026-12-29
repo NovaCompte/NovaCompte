@@ -808,7 +808,8 @@ class SecurityStatusRead(BaseModel):
     mode. The route leaves the fields that do not apply out of the answer.
     On this computer only, outside server mode: folder_count (the number of listed account
     folders) in every state, and folder_id / folder_name (the listed folder in use) when it is
-    listed. backup_warning (French) is given to a browser with a session when the startup
+    listed, and language, the one chosen on this computer ("fr" or "en"), when there is one.
+    backup_warning (French) is given to a browser with a session when the startup
     backup could not be written.
     """
 
@@ -826,6 +827,7 @@ class SecurityStatusRead(BaseModel):
     data_dir: Optional[str] = None
     setup_token_required: Optional[bool] = None
     server_mode: Optional[bool] = None
+    language: Optional[str] = None
 
 
 class DataDirRequest(BaseModel):
@@ -1671,3 +1673,53 @@ class LoanInstallmentHelperRead(BaseModel):
     """The computed monthly installment (insurance excluded)."""
 
     installment: Decimal
+
+
+SubscriptionRhythm = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"]
+# subscription, bill, insurance, loan, other, or a kind named by the user (subscriptions_service checks it).
+SubscriptionKind = Annotated[str, Field(max_length=200)]
+
+
+class SubscriptionDecision(BaseModel):
+    """Follow or dismiss a regular payment: a proposal (key and amount, with the transaction_id of one of its payments
+    when another has the same ones) or an expense added by hand (transaction_id alone)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rhythm: SubscriptionRhythm
+    status: Literal["active", "dismissed"]
+    key: Optional[str] = Field(default=None, max_length=200)
+    amount: Optional[float] = Field(default=None, gt=0, le=MAX_MONEY, allow_inf_nan=False)
+    transaction_id: Optional[int] = None
+    name: Optional[str] = Field(default=None, max_length=200)
+    kind: Optional[SubscriptionKind] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+
+class SubscriptionDecisions(BaseModel):
+    """Several decisions at once, all or nothing (POST /subscriptions)."""
+
+    decisions: list[SubscriptionDecision] = Field(min_length=1, max_length=500)
+
+
+class SubscriptionLinks(BaseModel):
+    """Operations to attach to a followed payment, or to take out of it (POST /subscriptions/{id}/links)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    transaction_ids: list[int] = Field(min_length=1, max_length=500)
+    attached: bool
+
+
+class SubscriptionUpdate(BaseModel):
+    """Change of a followed payment; only the fields sent apply (PATCH /subscriptions/{id})."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[str] = Field(default=None, max_length=200)
+    kind: Optional[SubscriptionKind] = None
+    rhythm: Optional[SubscriptionRhythm] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+    status: Optional[Literal["active", "ended", "dismissed"]] = None
+    ended_on: Optional[date] = None
+    seen: bool = False

@@ -19,8 +19,8 @@ function lockIfRefused(response) {
     }
 }
 
-const UNREACHABLE_MESSAGE = "NovaCompte ne répond pas : vérifiez que l'application est lancée";
-const REFUSED_INPUT_MESSAGE = "Saisie refusée : vérifiez les champs et réessayez";
+const UNREACHABLE_MESSAGE = window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée");
+const REFUSED_INPUT_MESSAGE = window.t("Saisie refusée : vérifiez les champs et réessayez");
 
 /**
  * fetch with a French error when the server cannot be reached at all (the browser only says
@@ -47,9 +47,9 @@ async function send(path, options) {
  */
 async function responseError(response) {
     lockIfRefused(response);
-    const body = await response.json().catch(() => null);
+    const body = window.i18n.fromServer(await response.json().catch(() => null));
     const detail = body && typeof body.detail === "string" ? body.detail : null;
-    const fallback = response.status === 422 ? REFUSED_INPUT_MESSAGE : `Erreur inattendue (code ${response.status})`;
+    const fallback = response.status === 422 ? REFUSED_INPUT_MESSAGE : window.t("Erreur inattendue (code {status})", { status: response.status });
     const error = new Error(detail || fallback);
     error.status = response.status;
     return error;
@@ -64,7 +64,7 @@ async function responseError(response) {
  */
 async function request(path, options = {}) {
     const response = await send(path, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept-Language": window.i18n.lang },
         ...options,
     });
     if (!response.ok) {
@@ -73,7 +73,7 @@ async function request(path, options = {}) {
     if (response.status === 204) {
         return null;
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 async function getHealth() {
@@ -246,7 +246,7 @@ async function analyzeCategoriesImport(file) {
     if (!response.ok) {
         throw await responseError(response);
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 /**
@@ -372,6 +372,91 @@ async function unlinkTransfer(transactionId) {
     });
 }
 
+// ---- Abonnements tab ----
+
+/**
+ * Query string of the /subscriptions routes.
+ * @param {{account_ids?: number[], person_ids?: number[], tracked?: string}} choice the accounts looked at, as for netWorth
+ */
+function subscriptionQuery(choice) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(choice)) [value].flat().forEach((item) => query.append(key, item));
+    return query.size ? `?${query}` : "";
+}
+
+/**
+ * Regular payments: followed, proposed, cancelled, dismissed, with their cost and alerts (GET /subscriptions).
+ * Every write below returns this same overview.
+ * @param {object} [choice] see subscriptionQuery
+ * @returns {Promise<{items: object[], proposals: object[], ended: object[], dismissed: object[], totals: object[], alerts: object[], hidden: number}>}
+ */
+async function listSubscriptions(choice = {}) {
+    return request(`/subscriptions${subscriptionQuery(choice)}`);
+}
+
+/**
+ * Follow or dismiss payments, all or nothing (POST /subscriptions).
+ * @param {object[]} decisions {rhythm, status, name?, kind?, note?} with key and amount (a proposal) or transaction_id
+ * @param {object} [choice] see subscriptionQuery
+ */
+async function decideSubscriptions(decisions, choice = {}) {
+    return request(`/subscriptions${subscriptionQuery(choice)}`, { method: "POST", body: JSON.stringify({ decisions }) });
+}
+
+/**
+ * Change a followed payment (PATCH /subscriptions/{id}): name, kind, rhythm, note, status, ended_on, seen.
+ * @param {number} id
+ * @param {object} changes
+ * @param {object} [choice] see subscriptionQuery
+ */
+async function updateSubscription(id, changes, choice = {}) {
+    return request(`/subscriptions/${id}${subscriptionQuery(choice)}`, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+/**
+ * Names, operations and candidates of a followed payment (GET /subscriptions/{id}/links).
+ * @param {number} id
+ * @param {string} [text] look for the candidates by their label instead
+ * @returns {Promise<{names: object[], operations: object[], detached: object[], candidates: object[]}>}
+ */
+async function getSubscriptionLinks(id, text = "") {
+    const query = new URLSearchParams({ text });
+    return request(`/subscriptions/${id}/links?${query}`);
+}
+
+/**
+ * Attach operations to a followed payment, or take them out (POST /subscriptions/{id}/links).
+ * @param {number} id
+ * @param {number[]} transactionIds
+ * @param {boolean} attached
+ * @param {object} [choice] see subscriptionQuery
+ * @returns {Promise<object>} the whole overview
+ */
+async function linkSubscription(id, transactionIds, attached, choice = {}) {
+    const body = JSON.stringify({ transaction_ids: transactionIds, attached });
+    return request(`/subscriptions/${id}/links${subscriptionQuery(choice)}`, { method: "POST", body });
+}
+
+/**
+ * Drop a name learned by attaching an operation (DELETE /subscriptions/{id}/names/{nameId}).
+ * @param {number} id
+ * @param {number} nameId
+ * @param {object} [choice] see subscriptionQuery
+ * @returns {Promise<object>} the whole overview
+ */
+async function forgetSubscriptionName(id, nameId, choice = {}) {
+    return request(`/subscriptions/${id}/names/${nameId}${subscriptionQuery(choice)}`, { method: "DELETE" });
+}
+
+/**
+ * Drop a decision (DELETE /subscriptions/{id}): the payment is proposed again.
+ * @param {number} id
+ * @param {object} [choice] see subscriptionQuery
+ */
+async function forgetSubscription(id, choice = {}) {
+    return request(`/subscriptions/${id}${subscriptionQuery(choice)}`, { method: "DELETE" });
+}
+
 /**
  * Cross-account search (GET /transactions/search).
  * @param {object} filters text, amount, tolerance, direction (any, expense, income), accountId, dateFrom, dateTo, categoryId,
@@ -473,7 +558,20 @@ async function analyzeImport(accountId, file) {
     if (!response.ok) {
         throw await responseError(response);
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
+}
+
+/**
+ * Read an analyzed CSV again with other columns (POST /imports/analysis/{token}/columns).
+ * @param {string} token token of the analysis, kept by the answer
+ * @param {object} mapping column numbers: date, label, amount or debit and credit, balance, memo, account...
+ * @returns {Promise<object>} same shape as analyzeImport
+ */
+async function rereadCsv(token, mapping) {
+    return request(`/imports/analysis/${encodeURIComponent(token)}/columns`, {
+        method: "POST",
+        body: JSON.stringify(mapping),
+    });
 }
 
 /**
@@ -527,7 +625,7 @@ async function importMoneyFile(file, password) {
     const formData = new FormData();
     formData.set("file", file);
     formData.set("password", password);
-    const lostMessage = "La connexion avec NovaCompte a été interrompue pendant la reprise.";
+    const lostMessage = window.t("La connexion avec NovaCompte a été interrompue pendant la reprise.");
     let response;
     try {
         response = await fetch(`${API_BASE}/imports/money`, { method: "POST", body: formData });
@@ -538,16 +636,16 @@ async function importMoneyFile(file, password) {
     }
     if (!response.ok) {
         lockIfRefused(response);
-        const body = await response.json().catch(() => null);
+        const body = window.i18n.fromServer(await response.json().catch(() => null));
         const detail = body && typeof body.detail === "string" ? body.detail : null;
         const lostAnswer = [502, 503, 504].includes(response.status);
         // A gateway answers with its own page (no JSON detail): the user reads a French text, never the status line.
-        const error = new Error(lostAnswer ? lostMessage : detail || `Erreur inattendue pendant la reprise (code ${response.status}).`);
+        const error = new Error(lostAnswer ? lostMessage : detail || window.t("Erreur inattendue pendant la reprise (code {status}).", { status: response.status }));
         error.status = response.status;
         error.lostAnswer = lostAnswer;
         throw error;
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 /**
@@ -725,7 +823,7 @@ async function exportPivot(params) {
  */
 function netWorthQuery(params) {
     if (!params.date_from || !params.date_to) {
-        throw new Error("Renseignez les deux dates");
+        throw new Error(window.t("Renseignez les deux dates"));
     }
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
@@ -745,6 +843,16 @@ function netWorthQuery(params) {
  */
 async function netWorth(params) {
     return request(`/reports/net-worth?${netWorthQuery(params)}`);
+}
+
+/**
+ * Printable review of a period (GET /reports/review): key figures, net worth, income and expenses, largest
+ * expenses, followed payments, securities, loans.
+ * @param {object} params date_from, date_to, and the choice of the accounts, as for netWorth
+ * @returns {Promise<object>}
+ */
+async function review(params) {
+    return request(`/reports/review?${netWorthQuery(params)}`);
 }
 
 /**
@@ -886,7 +994,7 @@ async function showMcpExtension() {
  * @returns {Promise<{id: string, title: string}[]>}
  */
 async function getHelpDocs() {
-    return request("/help/docs");
+    return request(`/help/docs?lang=${window.i18n.lang}`);
 }
 
 /**
@@ -895,7 +1003,7 @@ async function getHelpDocs() {
  * @returns {Promise<{id, title, content, headings: {level, text, anchor}[]}>}
  */
 async function getHelpDoc(docId) {
-    return request(`/help/docs/${encodeURIComponent(docId)}`);
+    return request(`/help/docs/${encodeURIComponent(docId)}?lang=${window.i18n.lang}`);
 }
 
 /**
@@ -905,7 +1013,7 @@ async function getHelpDoc(docId) {
  * @returns {Promise<{doc_id, doc_title, section, anchor, snippet, score}[]>}
  */
 async function searchHelp(query, limit = 20) {
-    const params = new URLSearchParams({ q: query, limit: String(limit) });
+    const params = new URLSearchParams({ q: query, limit: String(limit), lang: window.i18n.lang });
     return request(`/help/search?${params}`);
 }
 
@@ -1114,7 +1222,7 @@ async function restoreBackupUpload(file) {
     if (!response.ok) {
         throw await responseError(response);
     }
-    return response.json();
+    return window.i18n.fromServer(await response.json());
 }
 
 // ---- Bourse (watchlist and quotes read from Yahoo by the server) ----
@@ -1173,6 +1281,22 @@ async function findIsin(symbol) {
  */
 async function checkUpdates() {
     return request("/updates/check");
+}
+
+/**
+ * What the menu announces about new versions ({choice, latest, newer, url, due}), as the base
+ * knows it. "due" asks for searchNewVersion.
+ */
+async function getUpdateNotice() {
+    return request("/updates/notice", { background: true });
+}
+
+/**
+ * Let the server ask GitHub (once a day at most, and only after the user agreed), then return
+ * the same answer as getUpdateNotice. In the background: it can take several seconds.
+ */
+async function searchNewVersion() {
+    return request("/updates/notice/search", { method: "POST", background: true });
 }
 
 /**
@@ -1517,10 +1641,10 @@ async function folderRequest(path, options = {}) {
     }
     try {
         const response = await fetch(`${API_BASE}${path}`, init);
-        const body = response.status === 204 ? null : await response.json().catch(() => null);
+        const body = response.status === 204 ? null : window.i18n.fromServer(await response.json().catch(() => null));
         return { ok: response.ok, status: response.status, body };
     } catch {
-        return { ok: false, status: 0, body: { detail: "NovaCompte ne répond pas : vérifiez que l'application est lancée" } };
+        return { ok: false, status: 0, body: { detail: window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée") } };
     }
 }
 
@@ -1655,6 +1779,8 @@ window.api = {
     findIsin,
     getMarketChart,
     checkUpdates,
+    getUpdateNotice,
+    searchNewVersion,
     getHealth,
     listPersons,
     createPerson,
@@ -1690,6 +1816,13 @@ window.api = {
     listTransferSuggestions,
     linkTransfer,
     dismissTransferSuggestion,
+    listSubscriptions,
+    decideSubscriptions,
+    updateSubscription,
+    forgetSubscription,
+    getSubscriptionLinks,
+    linkSubscription,
+    forgetSubscriptionName,
     searchTransactions,
     setCleared,
     reconcileState,
@@ -1697,6 +1830,7 @@ window.api = {
     listTransactionSplits,
     setTransactionSplits,
     analyzeImport,
+    rereadCsv,
     commitImport,
     discardImportAnalysis,
     getMoneyImportAvailability,
@@ -1723,6 +1857,7 @@ window.api = {
     updatePivotFavorite,
     exportPivot,
     netWorth,
+    review,
     netWorthOperations,
     exportNetWorth,
     getSummary,

@@ -22,50 +22,50 @@
     const MIN_IDLE_MINUTES = 5;
     const MAX_IDLE_MINUTES = 120;
     /** Detail of the 401 sent for a wrong current password (any other 401 means the session ended). */
-    const WRONG_PASSWORD_MESSAGE = "Mot de passe actuel incorrect";
-    const IDLE_RANGE_MESSAGE = "Le délai doit être compris entre 5 et 120 minutes";
-    const SHORT_PASSWORD_MESSAGE = `Le mot de passe doit faire au moins ${MIN_PASSWORD_LENGTH} caractères`;
-    const MISMATCH_MESSAGE = "Les deux mots de passe ne sont pas identiques";
-    const INVALID_INPUT_MESSAGE = "Saisie invalide : vérifiez les champs et réessayez";
-    const NETWORK_MESSAGE = "NovaCompte ne répond pas : vérifiez que l'application est lancée";
+    const WRONG_PASSWORD_MESSAGE = window.t("Mot de passe actuel incorrect");
+    const IDLE_RANGE_MESSAGE = window.t("Le délai doit être compris entre 5 et 120 minutes");
+    const SHORT_PASSWORD_MESSAGE = window.t("Le mot de passe doit faire au moins {MIN_PASSWORD_LENGTH} caractères", { MIN_PASSWORD_LENGTH });
+    const MISMATCH_MESSAGE = window.t("Les deux mots de passe ne sont pas identiques");
+    const INVALID_INPUT_MESSAGE = window.t("Saisie invalide : vérifiez les champs et réessayez");
+    const NETWORK_MESSAGE = window.t("NovaCompte ne répond pas : vérifiez que l'application est lancée");
     const RESTART_POLL_MS = 1000;
     const RESTART_POLL_ATTEMPTS = 60;
     /** Tries after which a server that answers is taken as restarted even if it never went silent. */
     const RESTART_QUIET_ATTEMPTS = 15;
-    const MOVE_LABEL = "Déplacer mes données";
+    const MOVE_LABEL = window.t("Déplacer mes données");
     /** Longest account folder name the server accepts (app_settings.clean_folder_name). */
     const FOLDER_NAME_MAX = 60;
-    const NETWORK_CONFIRM_LABEL = "Utiliser ce dossier quand même";
-    const SESSION_CLOSES = "NovaCompte va redémarrer et la session en cours sera fermée.";
+    const NETWORK_CONFIRM_LABEL = window.t("Utiliser ce dossier quand même");
+    const SESSION_CLOSES = window.t("NovaCompte va redémarrer et la session en cours sera fermée.");
     /** Texts of the folder dialog for each mode: a new folder, an existing one, or a missing one found again. */
     const FOLDER_FORM_TEXTS = {
         new: {
-            title: "Nouveau dossier",
+            title: window.t("Nouveau dossier"),
             intro:
-                "Un dossier de comptes à part, avec sa propre base et son propre mot de passe. " + SESSION_CLOSES +
-                " L'assistant vous guide ensuite pour créer la base ou restaurer un export complet.",
-            nameHint: `Par exemple "Comptes perso" ou "Association", ${FOLDER_NAME_MAX} caractères au plus.`,
-            pathLabel: "Emplacement",
-            pathHint: "Un dossier vide ou qui n'existe pas encore : il est créé. Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet.",
-            submit: "Créer et ouvrir",
+                `${window.t("Un dossier de comptes à part, avec sa propre base et son propre mot de passe.")} ${SESSION_CLOSES} ` +
+                window.t("L'assistant vous guide ensuite pour créer la base ou restaurer un export complet."),
+            nameHint: window.t("Par exemple \"Comptes perso\" ou \"Association\", {FOLDER_NAME_MAX} caractères au plus.", { FOLDER_NAME_MAX }),
+            pathLabel: window.t("Emplacement"),
+            pathHint: window.t("Un dossier vide ou qui n'existe pas encore : il est créé. Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet."),
+            submit: window.t("Créer et ouvrir"),
         },
         existing: {
-            title: "Ouvrir un dossier existant",
+            title: window.t("Ouvrir un dossier existant"),
             intro:
-                "Un dossier qui contient déjà une base NovaCompte. Il est ajouté à la liste, puis NovaCompte redémarre dessus et demande son mot de passe ; la session en cours sera fermée.",
-            nameHint: "Facultatif : laissé vide, le nom du dossier sur le disque est repris.",
-            pathLabel: "Dossier",
-            pathHint: "Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet.",
-            submit: "Ouvrir ce dossier",
+                window.t("Un dossier qui contient déjà une base NovaCompte. Il est ajouté à la liste, puis NovaCompte redémarre dessus et demande son mot de passe ; la session en cours sera fermée."),
+            nameHint: window.t("Facultatif : laissé vide, le nom du dossier sur le disque est repris."),
+            pathLabel: window.t("Dossier"),
+            pathHint: window.t("Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet."),
+            submit: window.t("Ouvrir ce dossier"),
         },
         relocate: {
-            title: "Retrouver le dossier",
+            title: window.t("Retrouver le dossier"),
             intro:
-                "Indiquez où sont maintenant les données de ce dossier (disque rebranché sous une autre lettre, dossier renommé ou déplacé). Le dossier choisi doit contenir sa base NovaCompte. Rien n'est déplacé ni ouvert.",
+                window.t("Indiquez où sont maintenant les données de ce dossier (disque rebranché sous une autre lettre, dossier renommé ou déplacé). Le dossier choisi doit contenir sa base NovaCompte. Rien n'est déplacé ni ouvert."),
             nameHint: "",
-            pathLabel: "Nouvel emplacement",
-            pathHint: "Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet.",
-            submit: "Enregistrer",
+            pathLabel: window.t("Nouvel emplacement"),
+            pathHint: window.t("Cliquez sur Parcourir... pour le choisir, ou collez son chemin complet."),
+            submit: window.t("Enregistrer"),
         },
     };
 
@@ -118,7 +118,7 @@
         }
         try {
             const response = await fetch(path, init);
-            const body = response.status === 204 ? null : await response.json().catch(() => null);
+            const body = response.status === 204 ? null : window.i18n.fromServer(await response.json().catch(() => null));
             return { ok: response.ok, status: response.status, body };
         } catch {
             return { ok: false, status: 0, body: { detail: NETWORK_MESSAGE } };
@@ -161,7 +161,7 @@
         if (Array.isArray(detail) || result.status === 422) {
             return validationMessage;
         }
-        return `Erreur inattendue (code ${result.status})`;
+        return window.t("Erreur inattendue (code {status})", { status: result.status });
     }
 
     /**
@@ -195,7 +195,7 @@
                 button.disabled = false;
                 return;
             }
-            setMessage(message, `Trop d'essais : patientez ${remaining} s avant de réessayer`, "err");
+            setMessage(message, window.t("Trop d'essais : patientez {remaining} s avant de réessayer", { remaining }), "err");
             remaining -= 1;
         };
         tick();
@@ -235,7 +235,7 @@
         const submit = byId("security-password-submit");
         setMessage(message, "");
         if (current.value === "") {
-            setMessage(message, "Saisissez votre mot de passe actuel", "err");
+            setMessage(message, window.t("Saisissez votre mot de passe actuel"), "err");
             current.focus();
             return;
         }
@@ -251,8 +251,8 @@
             });
             if (result.ok) {
                 byId("security-password-form").reset();
-                setMessage(message, "Mot de passe modifié. Votre clé de secours reste valable.", "ok");
-                window.showToast("Mot de passe modifié");
+                setMessage(message, window.t("Mot de passe modifié. Votre clé de secours reste valable."), "ok");
+                window.showToast(window.t("Mot de passe modifié"));
             } else if (result.status === 429 && result.body && Number(result.body.retry_after) > 0) {
                 fresh.value = "";
                 confirmation.value = "";
@@ -292,7 +292,7 @@
         const result = await send("/security/settings", { method: "PUT", body: { idle_minutes: minutes } });
         if (result.ok) {
             savedIdleMinutes = minutes;
-            setMessage(message, `Enregistré : verrouillage après ${minutes} minutes d'inactivité.`, "ok");
+            setMessage(message, window.t("Enregistré : verrouillage après {minutes} minutes d'inactivité.", { minutes }), "ok");
         } else if (!lockIfSessionRefused(result)) {
             setMessage(message, result.status === 422 ? IDLE_RANGE_MESSAGE : errorText(result), "err");
         }
@@ -346,12 +346,12 @@
             lockIfSessionRefused(result);
             return;
         }
-        showPath(byId("security-datadir-current"), "Dossier actuel", result.body.data_dir);
+        showPath(byId("security-datadir-current"), window.t("Dossier actuel"), result.body.data_dir);
         const old = byId("security-datadir-old");
         const previous = result.body.previous_data_dir;
         old.hidden = !previous;
         if (previous) {
-            showPath(byId("security-datadir-old-path"), "Ancien dossier", previous);
+            showPath(byId("security-datadir-old-path"), window.t("Ancien dossier"), previous);
             old.dataset.path = previous;
         } else {
             delete old.dataset.path;
@@ -385,7 +385,7 @@
                 return true;
             }
         }
-        setMessage(message, "NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page.", "err");
+        setMessage(message, window.t("NovaCompte ne redémarre pas : relancez-le, puis rechargez cette page."), "err");
         return false;
     }
 
@@ -395,7 +395,7 @@
      */
     function offerReload(submit) {
         submit.type = "button";
-        submit.textContent = "Recharger la page";
+        submit.textContent = window.t("Recharger la page");
         submit.addEventListener("click", () => window.location.reload(), { once: true });
     }
 
@@ -462,14 +462,14 @@
         const table = document.createElement("table");
         table.className = "folder-table";
         const headRow = document.createElement("tr");
-        ["Nom", "Emplacement", "Dernière ouverture"].forEach((label) => {
+        [window.t("Nom"), window.t("Emplacement"), window.t("Dernière ouverture")].forEach((label) => {
             const th = document.createElement("th");
             th.textContent = label;
             headRow.appendChild(th);
         });
         const actionsHead = document.createElement("th");
         actionsHead.className = "actions";
-        actionsHead.appendChild(Object.assign(document.createElement("span"), { className: "sr-only", textContent: "Actions" }));
+        actionsHead.appendChild(Object.assign(document.createElement("span"), { className: "sr-only", textContent: window.t("Actions") }));
         headRow.appendChild(actionsHead);
         const head = document.createElement("thead");
         head.appendChild(headRow);
@@ -519,7 +519,7 @@
         if (folder.current || !folder.exists) {
             const pill = document.createElement("span");
             pill.className = folder.current ? "pill ok" : "pill warn";
-            pill.textContent = folder.current ? "Ouvert" : "Introuvable";
+            pill.textContent = folder.current ? window.t("Ouvert") : window.t("Introuvable");
             nameCell.appendChild(pill);
         }
         const pathCell = document.createElement("td");
@@ -527,22 +527,22 @@
         pathCell.textContent = folder.path;
         const dayCell = document.createElement("td");
         dayCell.className = "folder-date";
-        dayCell.textContent = window.newMoneyFolders.formatDay(folder.last_opened) || "Jamais ouvert";
+        dayCell.textContent = window.newMoneyFolders.formatDay(folder.last_opened) || window.t("Jamais ouvert");
         const actions = document.createElement("td");
         actions.className = "actions";
-        const rename = folderButton("Renommer", folder, () => renameFolder(folder));
-        const unlist = folderButton("Retirer de la liste", folder, () => unlistFolder(folder));
+        const rename = folderButton(window.t("Renommer"), folder, () => renameFolder(folder));
+        const unlist = folderButton(window.t("Retirer de la liste"), folder, () => unlistFolder(folder));
         if (folder.current) {
-            actions.append(rename, folderButton("Supprimer définitivement", folder, () => openDeleteForever(folder), "danger"));
+            actions.append(rename, folderButton(window.t("Supprimer définitivement"), folder, () => openDeleteForever(folder), "danger"));
         } else if (folder.exists) {
             actions.append(
-                folderButton("Ouvrir", folder, (button) => openListedFolder(folder, button)),
+                folderButton(window.t("Ouvrir"), folder, (button) => openListedFolder(folder, button)),
                 rename,
                 unlist,
-                folderButton("Supprimer définitivement", folder, () => openDeleteForever(folder), "danger")
+                folderButton(window.t("Supprimer définitivement"), folder, () => openDeleteForever(folder), "danger")
             );
         } else {
-            actions.append(folderButton("Retrouver", folder, () => relocateFolder(folder)), rename, unlist);
+            actions.append(folderButton(window.t("Retrouver"), folder, () => relocateFolder(folder)), rename, unlist);
         }
         row.append(nameCell, pathCell, dayCell, actions);
         return row;
@@ -557,9 +557,9 @@
      */
     async function openListedFolder(folder, button) {
         const confirmed = await window.ui.confirm({
-            title: `Ouvrir "${folder.name}" ?`,
-            message: "NovaCompte va redémarrer et la session en cours sera fermée.",
-            confirmLabel: "Ouvrir",
+            title: window.t("Ouvrir \"{name}\" ?", { name: folder.name }),
+            message: window.t("NovaCompte va redémarrer et la session en cours sera fermée."),
+            confirmLabel: window.t("Ouvrir"),
         });
         if (!confirmed) {
             return;
@@ -582,9 +582,9 @@
      */
     async function renameFolder(folder) {
         const typed = await window.ui.promptText({
-            title: `Renommer "${folder.name}"`,
-            message: `Nouveau nom, ${FOLDER_NAME_MAX} caractères au plus. Le nom ne sert qu'à l'affichage : rien ne change sur le disque.`,
-            confirmLabel: "Renommer",
+            title: window.t("Renommer \"{name}\"", { name: folder.name }),
+            message: window.t("Nouveau nom, {FOLDER_NAME_MAX} caractères au plus. Le nom ne sert qu'à l'affichage : rien ne change sur le disque.", { FOLDER_NAME_MAX }),
+            confirmLabel: window.t("Renommer"),
             value: folder.name,
             maxLength: FOLDER_NAME_MAX,
         });
@@ -596,7 +596,7 @@
         if (result.ok) {
             setMessage(message, "");
             await loadFolders();
-            window.showToast("Dossier renommé");
+            window.showToast(window.t("Dossier renommé"));
         } else if (!lockIfSessionRefused(result)) {
             setMessage(message, errorText(result), "err");
         }
@@ -617,9 +617,9 @@
      */
     async function unlistFolder(folder) {
         const confirmed = await window.ui.confirm({
-            title: `Retirer "${folder.name}" de la liste ?`,
-            message: `Rien n'est supprimé. Les fichiers restent dans ${folder.path}.`,
-            confirmLabel: "Retirer",
+            title: window.t("Retirer \"{name}\" de la liste ?", { name: folder.name }),
+            message: window.t("Rien n'est supprimé. Les fichiers restent dans {path}.", { path: folder.path }),
+            confirmLabel: window.t("Retirer"),
         });
         if (!confirmed) {
             return;
@@ -629,7 +629,7 @@
         if (result.ok) {
             setMessage(message, "");
             await loadFolders();
-            window.showToast("Dossier retiré de la liste");
+            window.showToast(window.t("Dossier retiré de la liste"));
         } else if (!lockIfSessionRefused(result)) {
             setMessage(message, errorText(result), "err");
         }
@@ -648,7 +648,7 @@
         folderForm.folder = folder;
         folderForm.edited = false;
         folderForm.confirmNetwork = false;
-        byId("security-folder-form-title").textContent = mode === "relocate" ? `Retrouver "${folder.name}"` : texts.title;
+        byId("security-folder-form-title").textContent = mode === "relocate" ? window.t("Retrouver \"{name}\"", { name: folder.name }) : texts.title;
         byId("security-folder-form-intro").textContent = texts.intro;
         byId("security-folder-form-name-field").hidden = mode === "relocate";
         byId("security-folder-form-name-hint").textContent = texts.nameHint;
@@ -705,12 +705,12 @@
         const name = nameInput.value.trim();
         const path = pathInput.value.trim();
         if (mode === "new" && name === "") {
-            setMessage(message, "Indiquez le nom du dossier", "err");
+            setMessage(message, window.t("Indiquez le nom du dossier"), "err");
             nameInput.focus();
             return;
         }
         if (path === "") {
-            setMessage(message, "Indiquez le chemin complet du dossier", "err");
+            setMessage(message, window.t("Indiquez le chemin complet du dossier"), "err");
             pathInput.focus();
             return;
         }
@@ -721,7 +721,7 @@
                 if (result.ok) {
                     dialog.close();
                     await loadFolders();
-                    window.showToast("Dossier retrouvé");
+                    window.showToast(window.t("Dossier retrouvé"));
                 } else if (!lockIfSessionRefused(result, dialog)) {
                     setMessage(message, errorText(result), "err");
                 }
@@ -762,7 +762,7 @@
         deleteState.blocked = true;
         deleteState.needsPassword = true;
         deleteState.sessionLost = false;
-        byId("security-folder-delete-name-label").textContent = `Retapez le nom du dossier : ${folder.name}`;
+        byId("security-folder-delete-name-label").textContent = window.t("Retapez le nom du dossier : {name}", { name: folder.name });
         ["security-folder-delete-name", "security-folder-delete-password"].forEach((id) => {
             byId(id).value = "";
             byId(id).disabled = false;
@@ -778,7 +778,7 @@
         const exportButton = byId("security-folder-delete-export");
         exportButton.disabled = false;
         exportButton.closest(".folder-delete-export").hidden = !folder.current;
-        byId("security-folder-delete-cancel").textContent = "Annuler";
+        byId("security-folder-delete-cancel").textContent = window.t("Annuler");
         setMessage(message, "");
         updateDeleteSubmit();
         zone.replaceChildren();
@@ -801,7 +801,7 @@
         deleteState.blocked = Array.isArray(contents.foreign) && contents.foreign.length > 0;
         applyDeleteConfirmation(contents);
         if (contents.network) {
-            zone.appendChild(textNode("p", "lock-notice info", "Ce dossier est sur un partage réseau : la corbeille du serveur de fichiers peut en garder une copie."));
+            zone.appendChild(textNode("p", "lock-notice info", window.t("Ce dossier est sur un partage réseau : la corbeille du serveur de fichiers peut en garder une copie.")));
         }
         updateDeleteSubmit();
     }
@@ -826,17 +826,17 @@
         byId("security-folder-delete-name-field").hidden = impossible;
         byId("security-folder-delete-submit").hidden = impossible;
         if (impossible) {
-            byId("security-folder-delete-cancel").textContent = "Fermer";
+            byId("security-folder-delete-cancel").textContent = window.t("Fermer");
         }
         let text = "";
         if (confirmation === "open") {
-            text = "C'est le dossier ouvert : saisissez son mot de passe. NovaCompte redémarrera ensuite sur un autre dossier.";
+            text = window.t("C'est le dossier ouvert : saisissez son mot de passe. NovaCompte redémarrera ensuite sur un autre dossier.");
         } else if (confirmation === "password") {
-            text = "Ce dossier n'est pas ouvert : saisissez le mot de passe de ce dossier, pas celui du dossier ouvert. Le dossier ouvert reste ouvert.";
+            text = window.t("Ce dossier n'est pas ouvert : saisissez le mot de passe de ce dossier, pas celui du dossier ouvert. Le dossier ouvert reste ouvert.");
         } else if (confirmation === "name") {
-            text = "Ce dossier n'a jamais été initialisé : il n'a pas de mot de passe, son nom suffit. Le dossier ouvert reste ouvert.";
+            text = window.t("Ce dossier n'a jamais été initialisé : il n'a pas de mot de passe, son nom suffit. Le dossier ouvert reste ouvert.");
         } else if (impossible) {
-            text = contents.refusal || "Le mot de passe de ce dossier ne peut pas être vérifié : rien ne peut être supprimé d'ici.";
+            text = contents.refusal || window.t("Le mot de passe de ce dossier ne peut pas être vérifié : rien ne peut être supprimé d'ici.");
         }
         const intro = byId("security-folder-delete-intro");
         intro.textContent = text;
@@ -869,20 +869,22 @@
      */
     function showDeleteContents(contents) {
         const zone = byId("security-folder-delete-contents");
-        const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
         const intro = document.createElement("p");
         const path = document.createElement("code");
         path.textContent = contents.path;
-        intro.append(`Le dossier "${contents.name}" est effacé du disque avec tout son contenu : `, path);
+        intro.append(`${window.t("Le dossier \"{name}\" est effacé du disque avec tout son contenu :", { name: contents.name })} `, path);
         const items = [];
         if (contents.database && contents.keyfile) {
-            items.push("la base et son fichier de clés");
+            items.push(window.t("la base et son fichier de clés"));
         } else if (contents.database || contents.keyfile) {
-            items.push(contents.database ? "la base" : "le fichier de clés");
+            items.push(contents.database ? window.t("la base") : window.t("le fichier de clés"));
         }
-        items.push(plural(contents.backups, "sauvegarde", "sauvegardes"), plural(contents.imports, "fichier importé", "fichiers importés"));
+        items.push(
+            window.tn(contents.backups, "{count} sauvegarde", "{count} sauvegardes"),
+            window.tn(contents.imports, "{count} fichier importé", "{count} fichiers importés"),
+        );
         if (contents.logs > 0) {
-            items.push(contents.logs === 1 ? "le journal" : `le journal (${contents.logs} fichiers)`);
+            items.push(contents.logs === 1 ? window.t("le journal") : window.t("le journal ({logs} fichiers)", { logs: contents.logs }));
         }
         const list = document.createElement("ul");
         list.className = "folder-delete-list";
@@ -895,10 +897,10 @@
                 "p",
                 "",
                 others.length
-                    ? `Les autres dossiers ne sont pas touchés : ${others.map((other) => `"${other}"`).join(", ")}.`
+                    ? window.t("Les autres dossiers ne sont pas touchés : {names}.", { names: others.map((other) => `"${other}"`).join(", ") })
                     : contents.confirmation && contents.confirmation !== "open"
-                      ? "Le dossier ouvert n'est pas touché."
-                      : "Il n'y a pas d'autre dossier dans la liste : NovaCompte reviendra à l'écran du premier lancement."
+                      ? window.t("Le dossier ouvert n'est pas touché.")
+                      : window.t("Il n'y a pas d'autre dossier dans la liste : NovaCompte reviendra à l'écran du premier lancement.")
             )
         );
         const foreign = Array.isArray(contents.foreign) ? contents.foreign : [];
@@ -907,7 +909,7 @@
                 textNode(
                     "p",
                     "lock-notice warn",
-                    "Ce dossier contient autre chose que des fichiers NovaCompte : la suppression est impossible tant qu'ils y sont. Déplacez-les ou supprimez-les vous-même :"
+                    window.t("Ce dossier contient autre chose que des fichiers NovaCompte : la suppression est impossible tant qu'ils y sont. Déplacez-les ou supprimez-les vous-même :")
                 )
             );
             const foreignList = document.createElement("ul");
@@ -959,7 +961,7 @@
             return;
         }
         if (deleteState.needsPassword && password.value === "") {
-            setMessage(message, "Saisissez le mot de passe de ce dossier", "err");
+            setMessage(message, window.t("Saisissez le mot de passe de ce dossier"), "err");
             password.focus();
             return;
         }
@@ -968,7 +970,7 @@
             const body = { name: typed, password: deleteState.needsPassword ? password.value : "" };
             const result = await window.activity.track(
                 window.api.deleteFolderForever(folder.id, body),
-                "Suppression du dossier..."
+                window.t("Suppression du dossier...")
             );
             if (result.ok) {
                 const answer = result.body ?? {};
@@ -976,7 +978,7 @@
                     dialog.close();
                     setMessage(byId("security-folders-message"), "");
                     await loadFolders();
-                    window.showToast("Dossier supprimé");
+                    window.showToast(window.t("Dossier supprimé"));
                     return;
                 }
                 dialog.close();
@@ -984,7 +986,7 @@
             } else if (result.status === 429 && result.body && Number(result.body.retry_after) > 0) {
                 startCooldown(Number(result.body.retry_after), message, submit);
             } else if (result.status === 401 && result.body && result.body.detail === WRONG_PASSWORD_MESSAGE) {
-                setMessage(message, "Mot de passe incorrect", "err");
+                setMessage(message, window.t("Mot de passe incorrect"), "err");
                 password.value = "";
                 password.focus();
             } else if (!lockIfSessionRefused(result, dialog)) {
@@ -1018,8 +1020,8 @@
             byId(id).disabled = true;
         });
         byId("security-folder-delete-submit").disabled = true;
-        byId("security-folder-delete-cancel").textContent = "Fermer";
-        setMessage(message, `${detail} NovaCompte s'est verrouillé : fermez cette fenêtre pour saisir le mot de passe.`, "err");
+        byId("security-folder-delete-cancel").textContent = window.t("Fermer");
+        setMessage(message, window.t("{detail} NovaCompte s'est verrouillé : fermez cette fenêtre pour saisir le mot de passe.", { detail }), "err");
         return true;
     }
 
@@ -1045,7 +1047,7 @@
         byId("full-export-button").click();
         setMessage(
             byId("security-folder-delete-message"),
-            "L'export complet est en cours de téléchargement : vérifiez qu'il est arrivé avant de supprimer.",
+            window.t("L'export complet est en cours de téléchargement : vérifiez qu'il est arrivé avant de supprimer."),
             "ok"
         );
     }
@@ -1068,20 +1070,20 @@
         const submit = byId("security-datadir-submit");
         const path = input.value.trim();
         if (path === "") {
-            setMessage(message, "Indiquez le chemin complet du nouveau dossier", "err");
+            setMessage(message, window.t("Indiquez le chemin complet du nouveau dossier"), "err");
             input.focus();
             return;
         }
         const confirmNetwork = submit.dataset.confirmNetwork === "1";
         const confirmed = await window.ui.confirm({
-            title: "Déplacer vos données ?",
-            message: `NovaCompte va se verrouiller, copier vos données dans ${path}, puis redémarrer. Le dossier actuel n'est pas supprimé.`,
-            confirmLabel: "Déplacer",
+            title: window.t("Déplacer vos données ?"),
+            message: window.t("NovaCompte va se verrouiller, copier vos données dans {path}, puis redémarrer. Le dossier actuel n'est pas supprimé.", { path }),
+            confirmLabel: window.t("Déplacer"),
         });
         if (!confirmed) {
             return;
         }
-        setMessage(message, "Copie de vos données en cours, ne fermez pas NovaCompte...");
+        setMessage(message, window.t("Copie de vos données en cours, ne fermez pas NovaCompte..."));
         await window.ui.busy(submit, async () => {
             const result = await send("/security/data-dir/move", {
                 method: "POST",
@@ -1110,7 +1112,7 @@
      * @returns {Promise<void>}
      */
     async function finishMove(answer, message, submit) {
-        const kept = answer.old_root ? ` Le dossier d'origine reste en place : ${answer.old_root}.` : "";
+        const kept = answer.old_root ? ` ${window.t("Le dossier d'origine reste en place : {path}.", { path: answer.old_root })}` : "";
         const notice = typeof answer.notice === "string" && answer.notice ? ` ${answer.notice}` : "";
         byId("security-datadir-path").disabled = true;
         byId("security-datadir-cancel").disabled = true;
@@ -1118,17 +1120,17 @@
             browseButton.disabled = true;
         }
         if (answer.message) {
-            setMessage(message, `${answer.message}.${kept}${notice} NovaCompte s'est arrêté : relancez-le, puis rechargez cette page.`, "ok");
+            setMessage(message, window.t("{message}.{kept}{notice} NovaCompte s'est arrêté : relancez-le, puis rechargez cette page.", { message: answer.message, kept, notice }), "ok");
             offerReload(submit);
             return;
         }
         if (notice) {
             // The Mac application shows it before its window goes away.
-            window.restartNotice = `Vos données sont copiées.${kept}${notice}`;
+            window.restartNotice = window.t("Vos données sont copiées.{kept}{notice}", { kept, notice });
         }
-        setMessage(message, `Vos données sont copiées.${kept}${notice} NovaCompte redémarre, patientez quelques secondes...`, "ok");
+        setMessage(message, window.t("Vos données sont copiées.{kept}{notice} NovaCompte redémarre, patientez quelques secondes...", { kept, notice }), "ok");
         if ((await waitForRestart(message, !notice)) && notice) {
-            setMessage(message, `Vos données sont copiées.${kept}${notice} NovaCompte a redémarré : rechargez la page.`, "ok");
+            setMessage(message, window.t("Vos données sont copiées.{kept}{notice} NovaCompte a redémarré : rechargez la page.", { kept, notice }), "ok");
             offerReload(submit);
         }
     }
@@ -1146,9 +1148,9 @@
             return;
         }
         const confirmed = await window.ui.confirm({
-            title: "Supprimer l'ancien dossier ?",
-            message: `Le dossier ${path} va être supprimé définitivement. Vos données sont dans le dossier actuel.`,
-            confirmLabel: "Supprimer",
+            title: window.t("Supprimer l'ancien dossier ?"),
+            message: window.t("Le dossier {path} va être supprimé définitivement. Vos données sont dans le dossier actuel.", { path }),
+            confirmLabel: window.t("Supprimer"),
             danger: true,
         });
         if (!confirmed) {
@@ -1159,7 +1161,7 @@
             if (result.ok) {
                 old.hidden = true;
                 delete old.dataset.path;
-                window.showToast("Ancien dossier supprimé");
+                window.showToast(window.t("Ancien dossier supprimé"));
             } else if (!lockIfSessionRefused(result)) {
                 setMessage(message, errorText(result), "err");
             }
@@ -1191,8 +1193,8 @@
             return row;
         };
         container.replaceChildren(
-            line("Dossier des données", location.data_dir),
-            line("Fichier de clés", location.keyfile_path)
+            line(window.t("Dossier des données"), location.data_dir),
+            line(window.t("Fichier de clés"), location.keyfile_path)
         );
     }
 
@@ -1258,11 +1260,12 @@
             return;
         }
         const confirmed = await window.ui.confirm({
-            title: "Supprimer ces copies en clair ?",
+            title: window.t("Supprimer ces copies en clair ?"),
             message:
-                (filenames.length === 1 ? "1 copie va être supprimée" : `${filenames.length} copies vont être supprimées`) +
-                " définitivement de votre dossier de données.",
-            confirmLabel: "Supprimer",
+                window.tn(filenames.length,
+                    "{count} copie va être supprimée définitivement de votre dossier de données.",
+                    "{count} copies vont être supprimées définitivement de votre dossier de données."),
+            confirmLabel: window.t("Supprimer"),
             danger: true,
         });
         if (!confirmed) {
@@ -1280,7 +1283,7 @@
             const remaining = boxes.map((box) => box.value).filter((name) => !filenames.includes(name));
             renderPlaintextList(remaining, true);
             renderBackupList(); // system.js: the purged copies were listed there too
-            setMessage(message, count === 1 ? "1 copie en clair a été supprimée." : `${count} copies en clair ont été supprimées.`, "ok");
+            setMessage(message, count === 1 ? window.t("1 copie en clair a été supprimée.") : window.t("{count} copies en clair ont été supprimées.", { count }), "ok");
         });
     }
 

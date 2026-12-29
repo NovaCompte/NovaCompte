@@ -68,6 +68,7 @@ COPY backend ./backend
 COPY frontend ./frontend
 COPY VERSION README.md LICENSE ./
 COPY docs/demarrage.md docs/guide-utilisateur.md docs/architecture.md docs/developpeur.md ./docs/
+COPY docs/en/demarrage.md docs/en/guide-utilisateur.md ./docs/en/
 COPY --from=money /build/jre /app/money/jre
 COPY --from=money /build/lib/ /app/money/lib/
 COPY --from=money /build/MnyExtract.jar /app/money/MnyExtract.jar

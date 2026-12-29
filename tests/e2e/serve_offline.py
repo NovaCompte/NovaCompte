@@ -1,7 +1,7 @@
 """Run the NovaCompte server for the end-to-end tests, cut off from the internet.
 
-market_data and bank_api are the only modules that reach the internet (Yahoo, Euronext, Enable
-Banking). Here their transports are httpx.MockTransport: market_data gets the answers recorded
+market_data, bank_api and update_check are the only modules that reach the internet (Yahoo,
+Euronext, Enable Banking, GitHub). Here their transports are httpx.MockTransport: market_data gets the answers recorded
 in tests/fixtures/market, so the Bourse tab, the online prices and the security lookup work the
 same on every run, offline; bank_api gets fake_enable_banking, an invented application with
 invented banks, accounts and operations, so the bank connection screens can be played for real
@@ -29,7 +29,7 @@ from pathlib import Path
 import httpx
 import uvicorn
 
-from backend.services import bank_api, data_folder, market_data
+from backend.services import bank_api, data_folder, market_data, update_check
 from tests import fast_database  # noqa: F401
 
 RESTART = 75
@@ -180,14 +180,21 @@ def _run_like_the_launcher(server: uvicorn.Server) -> int:
     return RESTART if runtime.restart_requested() else 0
 
 
+def fake_github(request: httpx.Request) -> httpx.Response:
+    """Answer the search of a new version: 99.0.0 is out."""
+    page = f"https://github.com/{update_check.PUBLIC_REPO}/releases/tag/v99.0.0"
+    return httpx.Response(200, json={"tag_name": "v99.0.0", "html_url": page})
+
+
 def main() -> int:
-    """Patch the market data and bank transports, then serve the application on 127.0.0.1:<port>.
+    """Patch the market data, bank and GitHub transports, then serve the application on 127.0.0.1:<port>.
 
     The code folder is replaced by an empty one: the first-launch screen offers to MOVE the data/
     folder found next to the code, which on the developer's PC could be a real one.
     """
     market_data._TRANSPORT = httpx.MockTransport(fake_internet)
     bank_api._TRANSPORT = httpx.MockTransport(fake_enable_banking)
+    update_check._TRANSPORT = httpx.MockTransport(fake_github)
     data_folder.legacy_root = lambda: Path(os.environ["NEWMONEY_SETTINGS"]).parent / "code-folder"
     from backend import runtime
     from backend.main import app  # imported after the patch, settings read from NEWMONEY_SETTINGS

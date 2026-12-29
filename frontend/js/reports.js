@@ -23,7 +23,7 @@ let pivotDetailCounter = 0;
 // Scope of the displayed drill-down for the journal of value changes (null: no gains box).
 let pivotDetailJournal = null;
 /** Causes of a securities gain line of the drill-down. */
-const GAIN_CAUSE_LABELS = { price: "Nouveau cours", buy: "Achat", sell: "Vente", statement: "Relevé" };
+const GAIN_CAUSE_LABELS = { price: window.t("Nouveau cours"), buy: window.t("Achat"), sell: window.t("Vente"), statement: window.t("Relevé") };
 
 /**
  * Shortcut for document.getElementById.
@@ -247,8 +247,8 @@ function syncAccountChoices(uncheckHidden, view = "pivot") {
     }
     empty.textContent =
         types.size === 0 && availabilities.size === 0
-            ? "Aucun compte rattaché aux personnes cochées."
-            : "Aucun compte ne correspond aux personnes, types et disponibilités cochés.";
+            ? window.t("Aucun compte rattaché aux personnes cochées.")
+            : window.t("Aucun compte ne correspond aux personnes, types et disponibilités cochés.");
     empty.hidden = shown > 0;
     updateMultiBadges();
 }
@@ -265,8 +265,8 @@ function addCategorySearch(container, query) {
     const search = document.createElement("input");
     search.type = "search";
     search.className = "pivot-checks-search";
-    search.placeholder = "Rechercher...";
-    search.setAttribute("aria-label", "Rechercher une catégorie");
+    search.placeholder = window.t("Rechercher...");
+    search.setAttribute("aria-label", window.t("Rechercher une catégorie"));
     search.value = query;
     // Typing must not count as a form change (badges, favorites) nor submit the form.
     search.addEventListener("change", (event) => event.stopPropagation());
@@ -321,7 +321,7 @@ function fillCategoryTree(containerId, categories) {
     const query = container.querySelector(".pivot-checks-search")?.value ?? "";
     container.replaceChildren();
 
-    const label = (category) => category.name + (category.is_archived ? " (archivée)" : "");
+    const label = (category) => category.name + (category.is_archived ? ` ${window.t("(archivée)")}` : "");
     const add = (value, text, className) => {
         const { wrapper, input } = checkItem(value, text, className);
         input.checked = previous.has(String(value));
@@ -329,7 +329,7 @@ function fillCategoryTree(containerId, categories) {
         return input;
     };
 
-    add(UNCATEGORIZED_ID, "(non catégorisé)", "pivot-check-uncategorized");
+    add(UNCATEGORIZED_ID, window.t("(non catégorisé)"), "pivot-check-uncategorized");
     const childrenByParent = {};
     for (const category of categories) {
         if (category.parent_id !== null) {
@@ -391,7 +391,7 @@ function accountTypeChoices(accounts) {
 function availabilityChoices() {
     const labels = typeof AVAILABILITY_LABELS === "undefined" ? {} : AVAILABILITY_LABELS;
     const choices = Object.entries(labels).map(([id, label]) => ({ id, label }));
-    return choices.concat([{ id: NO_AVAILABILITY, label: "Non renseigné" }]);
+    return choices.concat([{ id: NO_AVAILABILITY, label: window.t("Non renseigné") }]);
 }
 
 /** Name of an account in the lists, saying when it is closed. */
@@ -441,9 +441,9 @@ async function loadFormChoices() {
  * @param {object} result
  */
 function renderPivotMeta(result) {
-    let text = `Du ${window.ui.date(result.start)} au ${window.ui.date(result.end)}`;
+    let text = window.t("Du {start} au {end}", { start: window.ui.date(result.start), end: window.ui.date(result.end) });
     if (result.compare) {
-        text += ` (comparé à ${window.ui.date(result.compare.start)} - ${window.ui.date(result.compare.end)})`;
+        text += ` ${window.t("(comparé à {start} - {end})", { start: window.ui.date(result.compare.start), end: window.ui.date(result.compare.end) })}`;
     }
     const currencies = window.ui.currencyNote(result);
     pivotEl("pivot-meta").textContent = currencies ? `${text}. ${currencies}` : text;
@@ -458,7 +458,7 @@ function renderPivotMeta(result) {
 function pivotRowLabel(rowKey, sectionKey) {
     const section = (pivotLastResult.sections || []).find((item) => item.key === sectionKey);
     if (rowKey === null) {
-        return section ? `Total ${section.label}` : "Solde";
+        return section ? window.t("Total {label}", { label: section.label }) : window.t("Solde");
     }
     const row = section ? section.rows.find((candidate) => candidate.key === rowKey) : null;
     return row ? row.label : rowKey;
@@ -469,7 +469,7 @@ function pivotRowLabel(rowKey, sectionKey) {
  */
 function pivotColumnLabel(columnKey) {
     if (columnKey === null) {
-        return "Total";
+        return window.t("Total");
     }
     const column = pivotLastResult.columns.find((candidate) => candidate.key === columnKey);
     return column ? column.label : columnKey;
@@ -505,7 +505,7 @@ function gainPriceText(value, day) {
     if (value === null || value === undefined) return "?";
     const [whole, fraction = ""] = String(value).split(".");
     const text = `${whole},${fraction.padEnd(2, "0")}`;
-    return day ? `${text} le ${window.ui.date(day)}` : text;
+    return day ? window.t("{text} le {day}", { text, day: window.ui.date(day) }) : text;
 }
 
 /**
@@ -520,12 +520,12 @@ function gainDetailCells(item) {
     const link = document.createElement("button");
     link.type = "button";
     link.className = "account-name-link";
-    link.title = "Ouvrir la fiche du titre";
+    link.title = window.t("Ouvrir la fiche du titre");
     link.textContent = item.payee;
     if (gain.price_source === "trade") {
         // The price of a buy or a sale is not in the sheet: it is corrected on that operation.
         link.disabled = true;
-        link.title = "Cours d'un achat ou d'une vente : il se corrige sur ce mouvement, dans l'onglet Placements";
+        link.title = window.t("Cours d'un achat ou d'une vente : il se corrige sur ce mouvement, dans l'onglet Placements");
     } else {
         // A corrected or deleted price changes the figures: the table is generated again.
         link.addEventListener("click", () => window.openPlacementsInstrument(gain.instrument_id, () => {
@@ -538,7 +538,7 @@ function gainDetailCells(item) {
         ? gainPriceText(gain.price, gain.price_date)
         : `${gainPriceText(gain.previous_price, gain.previous_price_date)} → ${gainPriceText(gain.price, gain.price_date)}`;
     // A buy or a sale valued by a price entered the same day says so, as in the Variations view (I-191).
-    const cause = `${GAIN_CAUSE_LABELS[gain.cause] ?? gain.cause}${gain.entered_price ? " + cours" : ""}`;
+    const cause = `${GAIN_CAUSE_LABELS[gain.cause] ?? gain.cause}${gain.entered_price ? ` ${window.t("+ cours")}` : ""}`;
     return [name, detailTextCell(`${cause} : ${prices}`)];
 }
 
@@ -549,7 +549,7 @@ function renderPivotDetail(title, detail) {
     pivotEl("pivot-detail-title").textContent = title;
     const count = detail.items.length;
     pivotEl("pivot-detail-summary").textContent =
-        `${count} ligne${count > 1 ? "s" : ""}, total ${formatAmount(detail.total)}`;
+        window.tn(count, "{count} ligne, total {total}", "{count} lignes, total {total}", { total: formatAmount(detail.total) });
     const tbody = pivotEl("pivot-detail-tbody");
     tbody.replaceChildren();
     if (count === 0) {
@@ -557,7 +557,7 @@ function renderPivotDetail(title, detail) {
         const cell = document.createElement("td");
         cell.className = "pivot-empty";
         cell.colSpan = 6;
-        cell.textContent = "Aucune transaction.";
+        cell.textContent = window.t("Aucune transaction.");
         tr.appendChild(cell);
         tbody.appendChild(tr);
     }
@@ -571,7 +571,7 @@ function renderPivotDetail(title, detail) {
             tr.appendChild(detailTextCell(item.payee));
             tr.appendChild(detailTextCell(item.memo || ""));
         }
-        tr.appendChild(detailTextCell(item.category_path || "(non catégorisé)"));
+        tr.appendChild(detailTextCell(item.category_path || window.t("(non catégorisé)")));
         const amount = detailTextCell(formatAmount(item.amount));
         amount.className = "amount";
         if (item.amount < 0) {
@@ -621,7 +621,7 @@ async function runPivotReport() {
     const params = collectPivotParams();
     const meta = pivotEl("pivot-meta");
     const previousMeta = meta.textContent;
-    meta.textContent = "Calcul en cours...";
+    meta.textContent = window.t("Calcul en cours...");
     try {
         const result = await window.api.runPivot(params);
         if (token !== pivotRunCounter) {
@@ -640,7 +640,7 @@ async function runPivotReport() {
     } catch (error) {
         if (token === pivotRunCounter) {
             // The table still shows the previous result: so does its caption.
-            meta.textContent = previousMeta === "Calcul en cours..." ? "" : previousMeta;
+            meta.textContent = previousMeta === window.t("Calcul en cours...") ? "" : previousMeta;
             window.showToast(error.message, true);
         }
         return null;
@@ -680,7 +680,7 @@ function fillSelect(select, entries, fallback) {
 function syncPivotDisplayChoices(params) {
     const displays = window.charts
         .compatibleDisplays(params)
-        .map((key) => [key, key === "table" ? "Tableau seul" : window.charts.DISPLAY_LABELS[key]]);
+        .map((key) => [key, key === "table" ? window.t("Tableau seul") : window.charts.DISPLAY_LABELS[key]]);
     fillSelect(pivotEl("pivot-display"), displays, "bars");
     const directions = window.charts
         .sankeyDirections(params)
@@ -760,7 +760,7 @@ async function drawPivotVisual() {
 
     if (display === "table") {
         window.clearPivotChart();
-        note("Le tableau ci-dessus sera envoyé tel quel au tableau de bord.");
+        note(window.t("Le tableau ci-dessus sera envoyé tel quel au tableau de bord."));
         return;
     }
     if (display === "kpi") {
@@ -788,13 +788,13 @@ async function drawPivotVisual() {
         }
         pivotSankeyChart = window.charts.renderSankey(pivotEl("pivot-chart"), sankey);
         if (!pivotSankeyChart) {
-            note("Aucun flux à dessiner pour cette période.");
+            note(window.t("Aucun flux à dessiner pour cette période."));
         }
         window.dashboardSankeyNotes(sankey).forEach(note);
         return;
     }
     if (!window.renderPivotChart(pivotEl("pivot-chart"), pivotLastResult, pivotLastParams.columns, display, section)) {
-        note("Aucune donnée à dessiner pour cette partie de l'état.");
+        note(window.t("Aucune donnée à dessiner pour cette partie de l'état."));
     }
 }
 
@@ -822,7 +822,7 @@ async function exportPivotCsv() {
         return;
     }
     try {
-        const blob = await window.activity.track(window.api.exportPivot(pivotLastParams), "Préparation du fichier...");
+        const blob = await window.activity.track(window.api.exportPivot(pivotLastParams), window.t("Préparation du fichier..."));
         downloadBlob(blob, "etat.csv");
     } catch (error) {
         window.showToast(error.message, true);
@@ -842,16 +842,16 @@ async function saveCurrentFavorite(options = {}) {
     const nameInput = pivotEl("pivot-favorite-name");
     const name = nameInput.value.trim();
     if (!name) {
-        window.showToast("Donnez un nom au favori", true);
+        window.showToast(window.t("Donnez un nom au favori"), true);
         nameInput.focus();
         return null;
     }
     const updating = loadedFavorite !== null && loadedFavorite.name === name;
     if (updating && loadedFavorite.onDashboard) {
         const confirmed = await window.ui.confirm({
-            title: `Modifier l'état "${name}" ?`,
-            message: "Il est affiché sur le tableau de bord : son bloc changera aussi.",
-            confirmLabel: "Enregistrer",
+            title: window.t("Modifier l'état \"{name}\" ?", { name }),
+            message: window.t("Il est affiché sur le tableau de bord : son bloc changera aussi."),
+            confirmLabel: window.t("Enregistrer"),
         });
         if (!confirmed) {
             return null;
@@ -873,7 +873,7 @@ async function saveCurrentFavorite(options = {}) {
         nameInput.value = "";
     }
     if (!options.quiet) {
-        window.showToast(updating ? "Favori mis à jour" : "Favori enregistré");
+        window.showToast(updating ? window.t("Favori mis à jour") : window.t("Favori enregistré"));
         await renderFavoritesList();
     }
     return saved;
@@ -914,8 +914,8 @@ async function sendToDashboard() {
     const hidden = !pivotEl("pivot-show-dashboard-reports").checked;
     window.showToast(
         hidden
-            ? "Envoyé au tableau de bord. L'état est maintenant masqué dans cette liste."
-            : "Envoyé au tableau de bord"
+            ? window.t("Envoyé au tableau de bord. L'état est maintenant masqué dans cette liste.")
+            : window.t("Envoyé au tableau de bord")
     );
 }
 
@@ -925,11 +925,11 @@ async function sendToDashboard() {
  */
 async function deleteFavorite(favorite) {
     const confirmed = await window.ui.confirm({
-        title: `Supprimer le favori "${favorite.name}" ?`,
+        title: window.t("Supprimer le favori \"{name}\" ?", { name: favorite.name }),
         message: favorite.on_dashboard
-            ? "Il est affiché sur le tableau de bord : son bloc sera retiré aussi."
+            ? window.t("Il est affiché sur le tableau de bord : son bloc sera retiré aussi.")
             : undefined,
-        confirmLabel: "Supprimer",
+        confirmLabel: window.t("Supprimer"),
         danger: true,
     });
     if (!confirmed) {
@@ -945,7 +945,7 @@ async function deleteFavorite(favorite) {
     if (loadedFavorite !== null && loadedFavorite.id === favorite.id) {
         loadedFavorite = null;
     }
-    window.showToast("Favori supprimé");
+    window.showToast(window.t("Favori supprimé"));
     await renderFavoritesList();
 }
 
@@ -1019,20 +1019,20 @@ async function renderFavoritesList() {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "chip-main";
-        button.title = "Charger ce favori";
+        button.title = window.t("Charger ce favori");
         button.textContent = favorite.name;
         if (favorite.on_dashboard) {
             const tag = document.createElement("span");
             tag.className = "chip-tag";
-            tag.textContent = "Tableau de bord";
+            tag.textContent = window.t("Tableau de bord");
             button.appendChild(tag);
         }
         button.addEventListener("click", () => loadFavorite(favorite));
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "chip-remove";
-        remove.title = "Supprimer ce favori";
-        remove.setAttribute("aria-label", `Supprimer le favori ${favorite.name}`);
+        remove.title = window.t("Supprimer ce favori");
+        remove.setAttribute("aria-label", window.t("Supprimer le favori {name}", { name: favorite.name }));
         remove.appendChild(window.ui.icon("x"));
         remove.addEventListener("click", () => deleteFavorite(favorite));
         item.appendChild(button);
@@ -1139,9 +1139,9 @@ function renderNetworthTable(table, result, groupBy) {
     const showTotal = groupBy !== "total";
 
     const headRow = document.createElement("tr");
-    const labels = ["Date", ...result.series.map((serie) => serie.label)];
+    const labels = [window.t("Date"), ...result.series.map((serie) => serie.label)];
     if (showTotal) {
-        labels.push("Total");
+        labels.push(window.t("Total"));
     }
     labels.forEach((text, index) => {
         const th = document.createElement("th");
@@ -1165,7 +1165,7 @@ function renderNetworthTable(table, result, groupBy) {
         const cell = document.createElement("td");
         cell.className = "pivot-empty";
         cell.colSpan = labels.length;
-        cell.textContent = "Aucune donnée.";
+        cell.textContent = window.t("Aucune donnée.");
         tr.appendChild(cell);
         tbody.appendChild(tr);
     }
@@ -1232,7 +1232,7 @@ function networthChartSeries(result) {
         const present = rest.map((serie) => serie.data[index]).filter((value) => value !== null);
         return present.length === 0 ? null : Math.round(present.reduce((sum, value) => sum + value, 0) * 100) / 100;
     });
-    kept.push({ label: `Autres (${rest.length})`, data, other: true });
+    kept.push({ label: window.t("Autres ({count})", { count: rest.length }), data, other: true });
     return kept;
 }
 
@@ -1258,7 +1258,7 @@ function networthChartConfig(result, groupBy) {
     });
     if (!single) {
         datasets.push({
-            label: "Total",
+            label: window.t("Total"),
             data: result.points.map((point) => point.total),
             borderColor: theme.text,
             backgroundColor: theme.text,
@@ -1331,7 +1331,7 @@ async function exportNetworthCsv() {
         return;
     }
     try {
-        const blob = await window.activity.track(window.api.exportNetWorth(query), "Préparation du fichier...");
+        const blob = await window.activity.track(window.api.exportNetWorth(query), window.t("Préparation du fichier..."));
         downloadBlob(blob, `patrimoine_${query.date_from}_${query.date_to}.csv`);
     } catch (error) {
         window.showToast(error.message, true);
@@ -1347,9 +1347,9 @@ function renderNetworthAccounts(accounts) {
     const count = accounts.length;
     details.hidden = false;
     details.querySelector("summary").textContent =
-        count === 0 ? "Aucun compte compté" : count === 1 ? "1 compte compté" : `${count} comptes comptés`;
+        count === 0 ? window.t("Aucun compte compté") : count === 1 ? window.t("1 compte compté") : window.t("{count} comptes comptés", { count });
     details.querySelector("ul").replaceChildren(
-        ...(count === 0 ? ["Aucun compte ne correspond à ces choix."] : accounts.map(accountLabel)).map((text) => {
+        ...(count === 0 ? [window.t("Aucun compte ne correspond à ces choix.")] : accounts.map(accountLabel)).map((text) => {
             const item = document.createElement("li");
             item.textContent = text;
             return item;
@@ -1398,18 +1398,20 @@ async function loadNetworth() {
 }
 
 /**
- * Switch between the pivot view and the net worth view.
- * @param {"pivot"|"networth"} view
+ * Switch between the pivot, net worth and review views.
+ * @param {"pivot"|"networth"|"review"} view
  */
 function showEtatsView(view) {
-    const networth = view === "networth";
-    pivotEl("pivot-view").hidden = networth;
-    pivotEl("networth-view").hidden = !networth;
-    pivotEl("etats-view-pivot").classList.toggle("active", !networth);
-    pivotEl("etats-view-networth").classList.toggle("active", networth);
+    for (const name of ["pivot", "networth", "review"]) {
+        pivotEl(`${name}-view`).hidden = name !== view;
+        pivotEl(`etats-view-${name}`).classList.toggle("active", name === view);
+    }
     // Read again at each display: an import or an entry made elsewhere must show.
-    if (networth) {
+    if (view === "networth") {
         loadNetworth();
+    }
+    if (view === "review") {
+        window.reviewUi.show();
     }
 }
 
@@ -1500,6 +1502,7 @@ function initNetworthView() {
     pivotEl("networth-date-to").value = range.to;
     pivotEl("etats-view-pivot").addEventListener("click", () => showEtatsView("pivot"));
     pivotEl("etats-view-networth").addEventListener("click", () => showEtatsView("networth"));
+    pivotEl("etats-view-review").addEventListener("click", () => showEtatsView("review"));
     pivotEl("networth-form").addEventListener("submit", (event) => {
         event.preventDefault();
         loadNetworth();
@@ -1539,6 +1542,9 @@ function initNetworthView() {
 async function onEtatsTabOpened() {
     if (!pivotEl("networth-view").hidden) {
         loadNetworth();
+    }
+    if (!pivotEl("review-view").hidden) {
+        window.reviewUi.show();
     }
     try {
         await loadFormChoices();

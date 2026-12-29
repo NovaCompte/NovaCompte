@@ -29,6 +29,7 @@
                 <button type="button" data-tab="tab-etats" title="États"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#chart-column"/></svg><span class="nav-text">États</span></button>
                 <button type="button" data-tab="tab-placements" title="Placements"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#wallet"/></svg><span class="nav-text">Placements</span></button>
                 <button type="button" data-tab="tab-credits" title="Crédits (beta)"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#receipt-text"/></svg><span class="nav-text">Crédits</span><span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span></button>
+                <button type="button" data-tab="tab-abonnements" title="Abonnements"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#calendar"/></svg><span class="nav-text">Abonnements</span></button>
                 <button type="button" data-tab="tab-bourse" title="Bourse"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#chart-line"/></svg><span class="nav-text">Bourse</span></button>
                 <button type="button" data-tab="tab-import" title="Import"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg><span class="nav-text">Import</span></button>
                 <button type="button" data-tab="tab-banques" title="Banques (beta)"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plug"/></svg><span class="nav-text">Banques</span><span class="badge beta-badge" title="Fonctionnalité expérimentale">beta</span></button>
@@ -46,6 +47,7 @@
                 <button type="button" id="privacy-toggle-button" class="privacy-toggle" aria-pressed="false" title="Masquer les montants"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#eye-off"/></svg><span class="nav-text">Masquer les montants</span></button>
                 <button type="button" id="theme-toggle-button" title="Changer de thème"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#moon"/></svg><span class="nav-text">Thème sombre</span></button>
             </nav>
+            <a class="update-notice" id="update-notice-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg><span class="nav-text" id="update-notice-text"></span></a>
             <p class="app-version" id="app-version-sidebar" title="Version de NovaCompte"></p>
         </aside>
 
@@ -54,6 +56,13 @@
         <main class="main" id="app-main" tabindex="-1">
             <div class="activity-anchor" aria-hidden="true"><div class="activity-bar" id="activity-bar"></div></div>
             <p class="lock-notice warn" id="backup-warning" role="alert" hidden></p>
+            <section class="lock-notice info update-question" id="update-question" aria-label="Nouvelles versions de NovaCompte" hidden>
+                <p><strong>Voulez-vous être prévenu quand une nouvelle version de NovaCompte sort ?</strong> NovaCompte demandera à GitHub, une fois par jour au plus, le numéro de la dernière version. Rien de vos comptes n'est envoyé.</p>
+                <div class="update-question-actions">
+                    <button type="button" class="primary" id="update-question-yes">Oui, me prévenir</button>
+                    <button type="button" id="update-question-no">Non merci</button>
+                </div>
+            </section>
             <header class="mobile-bar">
                 <button type="button" class="icon-btn ghost" id="sidebar-open" aria-controls="app-sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#menu"/></svg></button>
                 <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M7.5 16.5v-9l9 9v-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -234,7 +243,7 @@
             </details>
 
             <details class="card form-panel" id="category-form-details">
-                <summary><span>Ajouter une catégorie ou sous-categorie</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
+                <summary><span>Ajouter une catégorie ou sous-catégorie</span><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#x"/></svg></summary>
                 <form id="category-form" class="form-grid">
                     <input type="hidden" name="id" value="">
                     <div class="field">
@@ -493,7 +502,7 @@
                             <input type="number" min="0" max="1" step="0.01" id="classifier-suggest-threshold">
                         </div>
                     </div>
-                    <p class="mcp-hint" style="margin-top:10px">Seuil d'application automatique : 1 = jamais d'application automatique (les predictions sont seulement proposées).</p>
+                    <p class="mcp-hint" style="margin-top:10px">Seuil d'application automatique : 1 = jamais d'application automatique (les prédictions sont seulement proposées).</p>
                     <div class="rule-editor-buttons">
                         <button type="button" id="classifier-evaluate">Évaluer le classifieur</button>
                     </div>
@@ -623,7 +632,7 @@
                     </table>
                 </div>
                 <div class="reconcile-summary">
-                    <span>Total pointe : <strong id="reconcile-cleared-total">0,00</strong></span>
+                    <span>Total pointé : <strong id="reconcile-cleared-total">0,00</strong></span>
                     <span>Écart : <strong id="reconcile-difference">-</strong></span>
                     <span class="toolbar-spacer"></span>
                     <button type="button" id="reconcile-cancel">Annuler</button>
@@ -636,7 +645,7 @@
                     <h2>Virements probables</h2>
                     <button type="button" class="help-link" data-help="guide-utilisateur#confirmer-les-virements-probables" title="Aide" aria-label="Aide sur les virements probables"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
                 </div>
-                <p class="hint card-pad" id="probable-transfers-hint">Deux opérations de montants opposes, dans deux comptes, à 3 jours d'écart au plus, dont l'une contient VIR ; jamais un paiement par carte. "Relier" en fait un virement ; "Pas un virement" ne la propose plus.</p>
+                <p class="hint card-pad" id="probable-transfers-hint">Deux opérations de montants opposés, dans deux comptes, à 3 jours d'écart au plus, dont l'une contient VIR ; jamais un paiement par carte. "Relier" en fait un virement ; "Pas un virement" ne la propose plus.</p>
                 <p class="empty" id="probable-transfers-empty" hidden><strong>Aucun virement probable.</strong>Les paires d'opérations qui ressemblent à un virement entre deux de vos comptes apparaissent ici.</p>
                 <div class="table-scroll">
                     <table id="probable-transfers-table">
@@ -719,6 +728,7 @@
             <div class="view-switch" role="group" aria-label="Vue">
                 <button type="button" id="etats-view-pivot" class="active">Tableau croisé</button>
                 <button type="button" id="etats-view-networth">Patrimoine</button>
+                <button type="button" id="etats-view-review">Bilan</button>
             </div>
         </header>
 
@@ -921,6 +931,11 @@
 
         </div>
 
+        <div id="review-view" hidden>
+            <form id="review-form" class="card review-options" aria-label="Contenu du bilan"></form>
+            <div id="review-sheet" class="review-sheet"></div>
+        </div>
+
         <div id="networth-view" hidden>
             <form id="networth-form" class="card">
                 <div class="form-grid">
@@ -1066,6 +1081,22 @@
         <div class="page-body">
             <div class="notice warn credits-banner" role="note"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#triangle-alert"/></svg><p class="notice-text">Fonctionnalité expérimentale (beta). Les calculs et cet écran peuvent encore changer. Une sauvegarde est faite avant chaque rattachement de prélèvements. Vérifiez les chiffres avec ceux de votre banque, et signalez tout écart.</p></div>
             <div class="credits-body" id="credits-body"><span class="skeleton"></span></div>
+        </div>
+    </section>
+
+    <section id="tab-abonnements" class="tab-panel">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>Abonnements</h1>
+                <button type="button" class="help-link" data-help="guide-utilisateur#onglet-abonnements" title="Aide" aria-label="Aide sur cet onglet"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
+            </div>
+            <div class="page-actions">
+                <button type="button" id="subscriptions-add"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#plus"/></svg>Ajouter un paiement</button>
+            </div>
+        </header>
+        <div class="page-body">
+            <div class="subscription-filters" id="subscriptions-filters" role="group" aria-label="Comptes affichés"></div>
+            <div class="subscriptions-body" id="subscriptions-body"><span class="skeleton"></span></div>
         </div>
     </section>
 
@@ -1228,10 +1259,77 @@
 
             <div class="card toolbar">
                 <select id="import-account-select" aria-label="Compte de destination"></select>
-                <input type="file" id="import-file-input" accept=".qif,.ofx" aria-label="Fichier QIF ou OFX">
+                <input type="file" id="import-file-input" accept=".ofx,.qif,.csv,.tsv" aria-label="Fichier OFX, QIF ou CSV">
                 <span class="toolbar-spacer"></span>
                 <button type="button" class="primary" id="import-analyze-button">Analyser</button>
             </div>
+
+            <div id="csv-notices" class="notice-stack" role="status"></div>
+            <details class="card" id="csv-card" hidden>
+                <summary>
+                    <span>Lecture du fichier CSV</span>
+                    <span class="hint" id="csv-origin"></span>
+                </summary>
+                <div class="form-grid">
+                    <div class="field" id="csv-account-value-field">
+                        <label for="csv-account-value">Compte à importer</label>
+                        <select id="csv-account-value"></select>
+                    </div>
+                    <div class="field" id="csv-date-field">
+                        <label for="csv-date">Date</label>
+                        <select id="csv-date"></select>
+                    </div>
+                    <div class="field" id="csv-label-field">
+                        <label for="csv-label">Libellé</label>
+                        <select id="csv-label"></select>
+                    </div>
+                    <div class="field" id="csv-mode-field">
+                        <label for="csv-mode">Montant</label>
+                        <select id="csv-mode"><option value="one">Une seule colonne</option><option value="two">Débit et crédit séparés</option></select>
+                    </div>
+                    <div class="field" id="csv-amount-field">
+                        <label for="csv-amount">Colonne du montant</label>
+                        <select id="csv-amount"></select>
+                    </div>
+                    <div class="field" id="csv-debit-field">
+                        <label for="csv-debit">Colonne des débits</label>
+                        <select id="csv-debit"></select>
+                    </div>
+                    <div class="field" id="csv-credit-field">
+                        <label for="csv-credit">Colonne des crédits</label>
+                        <select id="csv-credit"></select>
+                    </div>
+                    <div class="field" id="csv-direction-field">
+                        <label for="csv-direction">Colonne du sens (D ou C)</label>
+                        <select id="csv-direction"></select>
+                    </div>
+                    <div class="field" id="csv-balance-field">
+                        <label for="csv-balance">Solde (pour vérifier)</label>
+                        <select id="csv-balance"></select>
+                    </div>
+                    <div class="field" id="csv-memo-field">
+                        <label for="csv-memo">Commentaire</label>
+                        <select id="csv-memo"></select>
+                    </div>
+                    <div class="field" id="csv-account-field">
+                        <label for="csv-account">Colonne du compte</label>
+                        <select id="csv-account"></select>
+                    </div>
+                    <div class="field" id="csv-date-order-field">
+                        <label for="csv-date-order">Ordre des dates</label>
+                        <select id="csv-date-order"><option value="">Automatique</option><option value="dmy">Jour en premier (JJ/MM/AAAA)</option><option value="mdy">Mois en premier (MM/JJ/AAAA)</option></select>
+                    </div>
+                    <div class="field field-check">
+                        <label><input type="checkbox" id="csv-invert"> Inverser les signes</label>
+                    </div>
+                </div>
+                <div class="form-actions csv-actions">
+                    <span class="hint">« Inverser les signes » sert aux relevés de carte qui écrivent les achats sans signe moins. Les colonnes sont retenues pour les prochains fichiers de même forme.</span>
+                    <span class="toolbar-spacer"></span>
+                    <button type="button" id="csv-cancel">Annuler</button>
+                    <button type="button" id="csv-reread">Relire le fichier</button>
+                </div>
+            </details>
 
             <div class="card" id="import-result" hidden>
                 <div id="import-summary" class="stat-row" role="status"></div>
@@ -1424,7 +1522,7 @@
                     </div>
 
                     <div class="bank-sync-forget">
-                        <p class="mcp-hint">« Tout effacer » oublié l'application, sa clé, les banques connectées, leurs logos et les rattachements. Les opérations déjà importées restent.</p>
+                        <p class="mcp-hint">« Tout effacer » oublie l'application, sa clé, les banques connectées, leurs logos et les rattachements. Les opérations déjà importées restent.</p>
                         <button type="button" class="danger" id="bank-sync-forget">Tout effacer</button>
                     </div>
                 </div>
@@ -1452,6 +1550,13 @@
 
                 <div class="settings-content">
                     <div class="card display-options">
+                        <div class="field" id="language-field">
+                            <label for="language-select">Langue (Language)</label>
+                            <select id="language-select">
+                                <option value="fr">Français</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
                         <div class="field">
                             <label for="density-select">Densité</label>
                             <select id="density-select">
@@ -1778,7 +1883,7 @@
                         <button type="button" class="help-link" data-help="guide-utilisateur#sauvegarde-et-restauration" title="Aide" aria-label="Aide sur cette section"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#circle-help"/></svg></button>
                     </div>
                     <p class="hint">Une sauvegarde est faite automatiquement à chaque démarrage, avant chaque import et avant chaque restauration.</p>
-                    <p class="hint">"Exporter la base" télécharge une copie de toutes vos données, à ranger ou vous voulez (clé USB, cloud...).</p>
+                    <p class="hint">"Exporter la base" télécharge une copie de toutes vos données, à ranger où vous voulez (clé USB, cloud...).</p>
                     <div class="hint backup-location" id="backup-location"></div>
                 </div>
 
@@ -1811,7 +1916,7 @@
                             <button type="button" class="primary" id="full-export-button"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg>Télécharger l'export complet</button>
                         </div>
                         <h3 style="margin-top:16px">Restaurer un export complet</h3>
-                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par celles de l'export. Saisissez le mot de passe utilisé au moment de l'export : après le redémarrage, c'est lui qui ouvrira NovaCompte. L'état actuel (base et fichier de clés) est sauvegarde avant.</p>
+                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par celles de l'export. Saisissez le mot de passe utilisé au moment de l'export : après le redémarrage, c'est lui qui ouvrira NovaCompte. L'état actuel (base et fichier de clés) est sauvegardé avant.</p>
                         <div class="toolbar">
                             <input type="file" id="full-export-restore-file" accept=".zip" aria-label="Fichier d'export complet">
                             <input type="password" id="full-export-restore-password" autocomplete="off" placeholder="Mot de passe de l'export" aria-label="Mot de passe de l'export">
@@ -1823,7 +1928,7 @@
                         <div class="card-head">
                             <h2>Restaurer depuis un fichier</h2>
                         </div>
-                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par le contenu d'un fichier .db. L'état actuel est sauvegarde avant.</p>
+                        <p class="hint" style="margin-bottom:12px">Remplace toutes les données actuelles par le contenu d'un fichier .db. L'état actuel est sauvegardé avant.</p>
                         <div class="toolbar">
                             <input type="file" id="backup-restore-file" accept=".db" aria-label="Fichier de sauvegarde">
                             <button type="button" class="danger" id="backup-restore-upload-button">Restaurer depuis ce fichier</button>
@@ -1851,6 +1956,11 @@
                         <div id="update-check-row" hidden>
                             <button type="button" id="update-check-btn">Vérifier les mises à jour</button>
                             <span id="update-check-result" class="hint" aria-live="polite"></span>
+                            <label class="mcp-switch update-switch">
+                                <input type="checkbox" class="switch" id="update-notice-toggle" aria-describedby="update-notice-hint" disabled>
+                                <span>Me prévenir quand une nouvelle version sort</span>
+                            </label>
+                            <p class="hint" id="update-notice-hint">NovaCompte demande alors à GitHub le numéro de la dernière version, une fois par jour au plus, et l'annonce en bas du menu.</p>
                         </div>
                     </div>
                 </div>
@@ -1940,6 +2050,7 @@
     </dialog>
 
     <dialog class="dialog dialog-wide" id="placements-dialog" aria-labelledby="placements-dialog-title"></dialog>
+    <dialog class="dialog dialog-wide subscription-dialog" id="subscription-dialog" aria-labelledby="subscription-dialog-title"></dialog>
     <dialog class="dialog dialog-wide credits-dialog" id="credit-dialog" aria-labelledby="credit-dialog-title"></dialog>
     <dialog class="dialog dialog-wide credits-dialog" id="credit-schedule-dialog" aria-labelledby="credit-schedule-dialog-title"></dialog>
     <dialog id="credit-payments-dialog" class="dialog dialog-wide dialog-xwide credits-dialog" aria-labelledby="credit-payments-dialog-title"></dialog>
@@ -2031,6 +2142,9 @@
     <script src="/static/assets/chartjs-plugin-zoom.min.js"></script>
     <script src="/static/assets/marked.umd.js"></script>
     <script src="/static/assets/purify.min.js"></script>
+    <script src="/static/js/i18n/en.js"></script>
+    <script src="/static/js/i18n/en-server.js"></script>
+    <script src="/static/js/i18n.js"></script>
     <script src="/static/js/activity.js"></script>
     <script src="/static/js/platform.js"></script>
     <script src="/static/js/unsaved.js"></script>
@@ -2051,6 +2165,7 @@
     <script src="/static/js/probable-transfers.js"></script>
     <script src="/static/js/rules.js"></script>
     <script src="/static/js/payees.js"></script>
+    <script src="/static/js/csv-import.js"></script>
     <script src="/static/js/imports.js"></script>
     <script src="/static/js/bank-sync.js"></script>
     <script src="/static/js/charts.js"></script>
@@ -2061,10 +2176,14 @@
     <script src="/static/js/dashboard.js"></script>
     <script src="/static/js/placements.js"></script>
     <script src="/static/js/loans.js"></script>
+    <script src="/static/js/subscription-curves.js"></script>
+    <script src="/static/js/subscriptions.js"></script>
+    <script src="/static/js/review.js"></script>
     <script src="/static/js/market.js"></script>
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/system.js"></script>
     <script src="/static/js/options.js"></script>
+    <script src="/static/js/update-notice.js"></script>
     <script src="/static/js/security.js"></script>
     <script src="/static/js/help.js"></script>
 </body>

@@ -23,6 +23,7 @@ const page = makePage({
     },
 });
 page.load(`${JS}/ui.js`);
+page.load(`${JS}/csv-import.js`);
 page.load(`${JS}/imports.js`);
 page.start();
 await flush();
