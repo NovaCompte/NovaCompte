@@ -1284,11 +1284,19 @@ async function checkUpdates() {
 }
 
 /**
- * What the menu announces about new versions ({choice, latest, newer, url}). The server reaches
- * GitHub once a day at most, and only after the user agreed; read in the background at each load.
+ * What the menu announces about new versions ({choice, latest, newer, url, due}), as the base
+ * knows it. "due" asks for searchNewVersion.
  */
 async function getUpdateNotice() {
     return request("/updates/notice", { background: true });
+}
+
+/**
+ * Let the server ask GitHub (once a day at most, and only after the user agreed), then return
+ * the same answer as getUpdateNotice. In the background: it can take several seconds.
+ */
+async function searchNewVersion() {
+    return request("/updates/notice/search", { method: "POST", background: true });
 }
 
 /**
@@ -1772,6 +1780,7 @@ window.api = {
     getMarketChart,
     checkUpdates,
     getUpdateNotice,
+    searchNewVersion,
     getHealth,
     listPersons,
     createPerson,

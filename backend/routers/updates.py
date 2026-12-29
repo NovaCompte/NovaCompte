@@ -22,8 +22,15 @@ def check_for_update() -> dict:
 
 @router.get("/notice")
 def read_update_notice(session: Session = Depends(database.get_db_session)) -> dict:
-    """What the menu announces: {choice, latest, newer, url}, GitHub asked once a day at most and only after a yes.
+    """What the menu announces: {choice, latest, newer, url, due}, from the base alone (GitHub is not asked)."""
+    return update_notice.read_notice(session, get_version())
+
+
+@router.post("/notice/search")
+def search_new_version() -> dict:
+    """Ask GitHub, once a day at most and only after a yes, then answer as GET /updates/notice.
 
     GitHub being unreachable is not an error here: the last known version stays announced.
+    No session of the request: the database must be free while GitHub is slow (see search).
     """
-    return update_notice.read_notice(session, get_version())
+    return update_notice.search(get_version())

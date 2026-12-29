@@ -3,8 +3,8 @@
  * of the menu, and the switch of Options > A propos that changes the answer.
  *
  * The answer is the setting "update_notice" ("on" or "off"). The server alone asks GitHub, once
- * a day at most and only with "on" (backend/services/update_notice.py); this file shows what
- * GET /updates/notice says. Nothing here is urgent: a failure to read leaves everything hidden.
+ * a day at most and only with "on" (backend/services/update_notice.py); this file shows what the
+ * base knows, then what the search of the day brings. Nothing here is urgent: a failure to read leaves everything hidden.
  */
 (function () {
     "use strict";
@@ -41,18 +41,26 @@
     }
 
     /**
-     * Read the state from the server and show it. The reply can take a few seconds (the server
-     * may be asking GitHub): it is dropped when the user answered meanwhile, or it would undo
-     * that answer on the screen.
+     * Show the state the base knows, then search a new version when the last try is a day old.
+     * The search can take several seconds: a reply is dropped when the user answered meanwhile,
+     * or it would undo that answer on the screen.
      * @returns {Promise<void>}
      */
     async function refresh() {
         turn += 1;
         const mine = turn;
         try {
-            const notice = await window.api.getUpdateNotice();
+            const known = await window.api.getUpdateNotice();
+            if (mine !== turn) {
+                return;
+            }
+            render(known);
+            if (!known.due) {
+                return;
+            }
+            const found = await window.api.searchNewVersion();
             if (mine === turn) {
-                render(notice);
+                render(found);
             }
         } catch {
             // Locked or unreachable: the page already says it, and the next load asks again.
@@ -62,12 +70,14 @@
     /**
      * Save the answer, then show it. When the save fails the question stays and the switch goes
      * back to its former position, so that the screen never shows an answer that was not kept.
+     * The keyboard focus, lost by a control disabled or hidden, goes back to it or to the page.
      * @param {boolean} agreed
      * @param {string} [message] sentence confirming the answer
      * @returns {Promise<void>}
      */
     async function answer(agreed, message) {
         const controls = ["update-question-yes", "update-question-no", "update-notice-toggle"].map((id) => document.getElementById(id));
+        const focused = controls.find((control) => control === document.activeElement);
         turn += 1;
         controls.forEach((control) => { control.disabled = true; });
         try {
@@ -84,6 +94,10 @@
             window.showToast(error.message, true);
         } finally {
             controls.forEach((control) => { control.disabled = false; });
+            if (focused) {
+                const target = focused.offsetParent === null ? document.getElementById("app-main") : focused;
+                target.focus({ preventScroll: true });
+            }
         }
     }
 

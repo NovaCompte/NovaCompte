@@ -1,7 +1,5 @@
 """End-to-end tests of the announcement of a new version (GitHub is replaced by serve_offline: 99.0.0 is out)."""
 
-import json
-
 import pytest
 
 from tests.e2e.conftest import open_tab, toast
@@ -54,7 +52,7 @@ def test_no_closes_the_question_for_good(unanswered):
     page.locator("#update-question").wait_for(state="hidden")
     with page.expect_response("**/updates/notice") as reply:
         page.reload()
-    assert reply.value.json() == {"choice": "off", "latest": None, "newer": False, "url": None}
+    assert reply.value.json() == {"choice": "off", "latest": None, "newer": False, "url": None, "due": False}
     page.wait_for_function("!document.getElementById('update-notice-toggle').disabled")
     assert not page.locator("#update-question").is_visible()
     assert not page.locator("#update-notice-link").is_visible()
@@ -79,23 +77,38 @@ def test_the_switch_of_the_options_removes_and_brings_back_the_announcement(agre
     page.locator("#update-notice-link").wait_for()
 
 
-def test_a_late_reply_does_not_undo_a_refusal(agreed):
-    """GitHub is slow, the user turns the announcement off meanwhile: the reply must not bring it back."""
+DUE = {"choice": "on", "latest": "98.0.0", "newer": True, "url": RELEASE, "due": True}
+
+
+def test_the_known_version_shows_while_github_is_slow_and_a_late_reply_does_not_undo_a_refusal(agreed):
     page = agreed
     held = []
-    page.route("**/updates/notice", lambda route: held.append(route))
+    page.route("**/updates/notice", lambda route: route.fulfill(json=DUE))
+    page.route("**/updates/notice/search", lambda route: held.append(route))
+    with page.expect_request("**/updates/notice/search"):
+        page.reload()
+    assert page.locator("#update-notice-link").inner_text().strip() == "Version 98.0.0 disponible"
     open_tab(page, "options")
-    page.click("#update-notice-toggle")
-    page.click("#update-notice-toggle")
-    page.wait_for_function("document.getElementById('update-notice-toggle').checked")
-    page.wait_for_timeout(200)
-    assert len(held) == 1
-    page.click("#update-notice-toggle")
-    page.wait_for_function("!document.getElementById('update-notice-toggle').checked && !document.getElementById('update-notice-toggle').disabled")
-    held[0].fulfill(content_type="application/json", body=json.dumps({"choice": "on", "latest": "99.0.0", "newer": True, "url": RELEASE}))
+    toggle = page.locator("#update-notice-toggle")
+    assert toggle.is_checked() and toggle.is_enabled()
+    toggle.click()
+    page.locator("#update-notice-link").wait_for(state="hidden")
+    held[0].fulfill(json={**DUE, "latest": "99.0.0", "due": False})
     page.wait_for_timeout(300)
-    assert not page.locator("#update-notice-link").is_visible()
-    assert not page.locator("#update-notice-toggle").is_checked()
+    assert not page.locator("#update-notice-link").is_visible() and not toggle.is_checked()
+
+
+def test_the_keyboard_focus_is_kept(unanswered):
+    page = unanswered
+    page.focus("#update-question-no")
+    page.keyboard.press("Enter")
+    page.locator("#update-question").wait_for(state="hidden")
+    page.wait_for_function("document.activeElement.id === 'app-main'")
+    open_tab(page, "options")
+    page.focus("#update-notice-toggle")
+    page.keyboard.press("Space")
+    page.locator("#update-notice-link").wait_for()
+    page.wait_for_function("document.activeElement.id === 'update-notice-toggle'")
 
 
 def test_the_collapsed_menu_keeps_the_icon_and_says_the_version(agreed):
@@ -110,7 +123,7 @@ def test_the_collapsed_menu_keeps_the_icon_and_says_the_version(agreed):
 def test_no_repository_no_question(page):
     """A copy of NovaCompte without a public repository says nothing about new versions."""
     asked = []
-    page.route("**/updates/notice", lambda route: (asked.append(1), route.continue_()))
+    page.route("**/updates/**", lambda route: (asked.append(1), route.continue_()))
     page.route("**/health", lambda route: route.fulfill(json={"status": "ok", "version": "1.0.0", "update_check": False}))
     page.reload()
     page.wait_for_load_state("networkidle")
