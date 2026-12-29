@@ -10,6 +10,8 @@ Numérotation `MAJEUR.MINEUR.CORRECTIF` :
 
 Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`). Chaque version publiée a son repère git `vX.Y.Z`.
 
+## [3.5.0] - en cours
+
 ## [3.4.0] - 2026-12-29
 
 Import des fichiers CSV, onglet Abonnements, bilan à imprimer, et NovaCompte en français ou en anglais. La base est mise à niveau au premier lancement, après une copie automatique ; elle ne s'ouvre plus ensuite avec une version plus ancienne.
