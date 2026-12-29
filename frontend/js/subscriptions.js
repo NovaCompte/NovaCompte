@@ -316,10 +316,11 @@
         }
         for (const item of data.proposals) item.kind = state.picked.get(proposalId(item)) ?? item.kind;
         body.replaceChildren(...[
-            totalsCard(data), alertsStack(data), followedCard(data), hiddenNote(data.hidden), proposalsCard(data),
+            totalsCard(data), alertsStack(data), curves.card(data), followedCard(data), hiddenNote(data.hidden), proposalsCard(data),
             foldedCard("ended", t("Résiliés"), data.ended), foldedCard("dismissed", t("Écartés"), data.dismissed),
         ].filter(Boolean));
         applyDensity();
+        curves.sync();
     }
 
     /** One figure of the totals. */
@@ -352,19 +353,22 @@
 
     /**
      * Name of a payment, a button that opens its detail, a pencil that opens it ready to be renamed and the button that
-     * matches its operations. The user's note follows, unless it has its own column; the bank label is in the tooltip.
+     * matches its operations. A followed payment starts with the box of its curve, and each has the button that shows its
+     * curve alone. The user's note follows, unless it has its own column; the bank label is in the tooltip.
      */
     function nameCell(item, columns) {
         const rename = window.ui.iconButton("pencil", t("Renommer \"{name}\"", { name: item.name }), "subscription-rename");
         rename.addEventListener("click", () => openDetail(item, true));
         const link = window.ui.iconButton("merge", t("Rapprocher les opérations de {name}", { name: item.name }), "subscription-link");
         link.addEventListener("click", () => (item.id === null ? openJoin(item) : openLinks(item.id)));
-        return h("td", {}, h("div", { class: "subscription-title" },
+        const curve = window.ui.iconButton("chart-line", t("Voir la courbe de {name}", { name: item.name }), "subscription-curve");
+        curve.addEventListener("click", () => curves.show(item));
+        return h("td", {}, h("div", { class: "subscription-title" }, item.status === "active" && curves.box(item),
             h("button", {
                 type: "button", class: "link-button subscription-name", title: t("Libellé : {label}", { label: bankLabel(item) }), onclick: () => openDetail(item),
             }, item.name),
             item.note && !columns.includes("note") ? h("span", { class: "subscription-note", title: item.note }, item.note) : null,
-            rename, item.id !== null || state.data.items.length ? link : null));
+            item.payments.length > 0 && curve, rename, item.id !== null || state.data.items.length ? link : null));
     }
 
     /** Label of the last operation, as the bank wrote it. */
@@ -440,6 +444,7 @@
                     Object.assign(view, { by: id, order });
                     saveView();
                     fill();
+                    curves.sync();
                     node.querySelector(`[data-column="${id}"]`)?.focus();
                 } }, column.label);
                 return h("th", { class: column.amount ? "amount" : "", "aria-sort": active ? (view.order === "asc" ? "ascending" : "descending") : "none" }, sort);
@@ -476,6 +481,7 @@
                 state.view[list].columns = CHOICES[list].filter((column) => boxes.get(column).checked);
                 saveView();
                 fill();
+                curves.sync();
             });
             boxes.set(id, input);
             return line;
@@ -485,6 +491,7 @@
             for (const [id, input] of boxes) input.checked = DEFAULT_COLUMNS[list].includes(id);
             saveView();
             fill();
+            curves.sync();
         }, { class: "small" });
         return h("details", { class: "pivot-multi subscription-columns" }, h("summary", {}, t("Colonnes")),
             h("div", { class: "pivot-checks" }, dense[1], h("hr", {}), ...lines, reset));
@@ -989,8 +996,12 @@
         search.focus();
     }
 
+    /** The "Courbes" card and its boxes (subscription-curves.js), made by init. */
+    let curves = null;
+
     /** Wire the page. */
     function init() {
+        curves = window.subscriptionCurves.create({ h, button, idOf: (item) => item.id ?? proposalId(item), redraw: draw });
         document.getElementById("subscriptions-add").addEventListener("click", openAdd);
         document.getElementById("subscription-dialog").addEventListener("close", () => {
             state.chart?.destroy();

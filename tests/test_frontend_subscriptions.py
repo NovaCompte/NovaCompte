@@ -19,6 +19,7 @@ const page = makePage({
     api: { loadPreference(key, apply) { preferences[key] = apply; }, savePreference: (...args) => { calls.push(["save", ...args]); }, listSubscriptions: record("list"), listAccounts: async () => accounts, listPersons: async () => persons, decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
 });
 page.load(`${JS}/ui.js`);
+page.load(`${JS}/subscription-curves.js`);
 page.load(`${JS}/subscriptions.js`);
 page.start();
 const open = async (data) => { answer = overview(data); shown(); await flush(); };
@@ -82,7 +83,7 @@ def test_followed_payments_come_first_and_the_proposals_can_be_folded():
     out = run_scenario(SETUP + r"""
     await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
     const order = body().children.map((node) => node.id);
-    const card = () => body().children[1];
+    const card = () => body().children[2];
     const before = card().open;
     card().open = false; card().fire("toggle");
     await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
@@ -90,14 +91,14 @@ def test_followed_payments_come_first_and_the_proposals_can_be_folded():
     preferences["ui.subscriptions_proposals_open"]("true");
     return { order, before, after, saved: calls.filter((call) => call[0] === "save") };
     """)
-    assert out["order"] == ["subscriptions-followed", "subscriptions-proposals"]
+    assert out["order"] == ["subscriptions-curves", "subscriptions-followed", "subscriptions-proposals"]
     assert (out["before"], out["after"]) == (True, False)
     assert out["saved"] == [["save", "ui.subscriptions_proposals_open", "false"]]
 
 
 def test_the_kind_is_chosen_on_the_row():
     out = run_scenario(SETUP + r"""
-    const selects = () => { const found = []; const walk = (n) => { if (n.tagName === "SELECT") found.push(n); (n.children ?? []).forEach(walk); }; walk(body()); return found; };
+    const selects = () => { const found = []; const walk = (n) => { if (n.tagName === "SELECT") found.push(n); if (n.id !== "subscriptions-curves") (n.children ?? []).forEach(walk); }; walk(body()); return found; };
     await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
     const choices = selects()[0].children.map((node) => node.textContent);
     selects()[1].value = "loan"; selects()[1].fire("change"); await flush();
@@ -244,3 +245,101 @@ def test_a_filter_read_before_the_tab_is_opened_asks_for_the_list_once():
     return { before, asked: calls.filter((call) => call[0] === "list").map((call) => call[1]) };
     """)
     assert out == {"before": 0, "asked": [{"tracked": "with"}]}
+
+
+CURVES = VIEW + r"""
+const { curvesOf, readView, dayOf } = page.window.subscriptionCurves;
+/** A payment whose operations are [date, amount], given the oldest first. */
+const paid = (rows, more) => item({ payments: rows.map(([date, amount], index) => ({ date, amount, payee: "X", transaction_ids: [index + 1] })).reverse(), ...more });
+const every = (step, count, first, amount) => Array.from({ length: count }, (_, index) => [`${dayOf(first + index * step).slice(0, 8)}05`, amount]);
+const JANUARY = 2026 * 12;
+const read = (data, view, preview = null, today = "2026-06-15") => {
+    const { months, ...rest } = curvesOf({ items: [], ended: [], totals: [], ...data }, { ...readView("{}"), ...view }, preview, today);
+    return { ...rest, months: [months[0], months.at(-1)].map((month) => month === undefined ? null : dayOf(month)), count: months.length, values: rest.curves.map((curve) => curve.values.slice(-6)) };
+};
+"""
+
+
+def test_a_curve_is_the_price_in_force_brought_back_to_a_month():
+    out = run_scenario(CURVES + r"""
+    const yearly = paid([["2025-02-10", 60], ["2026-02-10", 72]], { id: 1, rhythm: "yearly" });
+    const skipped = paid([["2026-01-05", 10], ["2026-02-05", 10], ["2026-05-05", 12]], { id: 2 });
+    const bill = paid([["2026-01-05", 80], ["2026-02-05", 90], ["2026-05-05", 70]], { id: 3, steady: false });
+    const stopped = paid([["2026-01-05", 8], ["2026-02-05", 8]], { id: 4, state: "stopped" });
+    const quarter = paid([["2025-11-05", 30], ["2026-02-05", 30]], { id: 5, rhythm: "quarterly", state: "ended" });
+    const items = [yearly, skipped, bill, stopped, quarter];
+    const ticked = { shown: [1, 2, 3, 4, 5] };
+    return { cost: read({ items }, ticked), paid: read({ items }, { ...ticked, mode: "paid" }).values.slice(0, 1), start: curvesOf({ items, ended: [], totals: [] }, { ...readView("{}"), ...ticked, period: "36" }, null, "2026-06-15").curves[0].values.slice(0, 20) };
+    """)
+    assert out["cost"]["values"] == [
+        [5, 6, 6, 6, 6, 6], [10, 10, 10, 10, 12, 12], [80, 90, None, None, 70, 70], [8, 8, None, None, None, None], [10, 10, 10, 10, None, None]]
+    assert out["paid"] == [[60, 72, 72, 72, 72, 72]]
+    assert out["start"] == [None] * 19 + [5], "nothing before the first payment"
+    assert (out["cost"]["months"], out["cost"]["count"], out["cost"]["total"]) == (["2025-07-01", "2026-06-01"], 12, False)
+
+
+def test_the_total_keeps_cancelled_payments_and_never_adds_two_currencies():
+    out = run_scenario(CURVES + r"""
+    const data = {
+        items: [paid(every(1, 6, JANUARY, 10), { id: 1 }), paid([["2026-03-05", 120]], { id: 2, rhythm: "yearly" }), paid(every(1, 6, JANUARY, 99), { id: 3, currency: "USD" })],
+        ended: [paid(every(1, 3, JANUARY, 20), { id: 4, state: "ended", status: "ended" })],
+        totals: [{ currency: "EUR" }, { currency: "USD" }],
+    };
+    return { cost: read(data, {}), paid: read(data, { mode: "paid" }), gone: read(data, { shown: [77] }).total, none: read({}, {}) };
+    """)
+    assert out["cost"]["values"] == [[30, 30, 40, 20, 20, 20]] and out["paid"]["values"] == [[30, 30, 150, 10, 10, 10]]
+    assert out["cost"]["left"] == ["USD"] and out["cost"]["total"] and out["gone"] is True and out["none"]["curves"] == []
+
+
+def test_the_period_is_free_within_five_years():
+    out = run_scenario(CURVES + r"""
+    const items = [paid(every(1, 6, JANUARY, 10), { id: 1 })];
+    const months = (view) => { const { months, count } = read({ items }, view); return [...months, count]; };
+    return [months({ period: "60" }), months({ period: "custom", from: "2026-02-17", to: "2026-04-02" }), months({ period: "custom", from: "1990-01-01", to: "2050-01-01" }),
+        months({ period: "custom", from: "2026-04-01", to: "2026-02-01" }), months({ period: "custom", from: "", to: "2026-02-01" })];
+    """)
+    assert out == [["2021-07-01", "2026-06-01", 60], ["2026-02-01", "2026-04-01", 3], ["2021-07-01", "2026-06-01", 60], [None, None, 0], [None, None, 0]]
+
+
+def test_curves_are_ticked_shown_alone_and_remembered():
+    out = run_scenario(CURVES + r"""
+    const drawn = [];
+    page.window.Chart = class { constructor(canvas, config) { drawn.push(config.data.datasets.map((set) => [set.label, set.borderColor])); } destroy() {} };
+    page.window.ui.chartTheme = () => ({ series: ["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"] });
+    page.window.ui.chartOptions = (theme, { legend }) => ({ scales: { y: {} }, plugins: { tooltip: { callbacks: {} } } });
+    const many = Array.from({ length: 10 }, (_, index) => item({ id: index + 1, name: `P${index}` }));
+    const data = { items: many, proposals: [item({ id: null, key: "EDF", name: "EDF", status: "proposed" })], totals: [{ currency: "EUR", yearly: 1, monthly: 1, count: 1, by_kind: {} }] };
+    await open(data);
+    const box = (name) => find(body(), (n) => n.className === "curves-box" && n.attributes["aria-label"].includes(name))[0];
+    const tick = (name, value) => { box(name).checked = value; box(name).fire("change"); };
+    const curves = () => card("subscriptions-curves");
+    const text = () => find(curves(), (n) => (n.className ?? "").includes("curves-caption"))[0].textContent;
+    const folded = [curves().open, drawn.length];
+    tick("P0", true); tick("P1", true);
+    const opened = curves().open;
+    tick("P0", false);
+    const kept = drawn.at(-1);
+    tick("P2", true);
+    const reused = drawn.at(-1);
+    for (const name of ["P3", "P4", "P5", "P6", "P7", "P8"]) tick(name, true);
+    const full = [box("P9").disabled, box("P1").disabled, drawn.at(-1).length];
+    const alone = (name) => find(body(), (n) => n.tagName === "BUTTON" && n.title === `Voir la courbe de ${name}`)[0].fire("click");
+    alone("P9");
+    const single = [drawn.at(-1), box("P9").checked, box("P1").checked];
+    alone("EDF");
+    const preview = [drawn.at(-1).map((set) => set[0]), text()];
+    buttons(curves(), "Tout décocher")[0].fire("click");
+    const total = [drawn.at(-1).map((set) => set[0]), text()];
+    buttons(curves(), "Prix payé")[0].fire("click");
+    const saved = JSON.parse(calls.filter((call) => call[1] === "ui.subscriptions_curves").pop()[2]);
+    preferences["ui.subscriptions_curves"]('{"open": false, "period": "7", "shown": [2, "x", 99], "mode": "nope"}');
+    return { folded, opened, kept, reused, full, single, preview, total, saved, after: [curves().open, box("P1").checked, box("P2").checked] };
+    """)
+    assert out["folded"] == [False, 0] and out["opened"] is True
+    assert out["kept"] == [["P1", "c1"]] and out["reused"] == [["P2", "c0"], ["P1", "c1"]], "a payment keeps its colour"
+    assert out["full"] == [True, False, 8]
+    assert out["single"] == [[["P9", "c0"]], True, False]
+    assert out["preview"][0] == ["EDF"] and "EDF n'est pas suivi" in out["preview"][1]
+    assert out["total"][0] == ["Total"] and "ramené au mois" in out["total"][1]
+    assert out["saved"]["mode"] == "paid" and out["saved"]["shown"] == [] and out["saved"]["open"] is True
+    assert out["after"] == [False, True, False]

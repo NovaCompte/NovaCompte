@@ -1165,6 +1165,28 @@ Le tableau "Paiements suivis" donne pour chacun :
 
 "En retard" ne s'affiche que si le compte a des opérations plus récentes que la date attendue : un relevé pas encore importé n'est pas un paiement manqué.
 
+### Voir les courbes
+
+La carte "Courbes", au-dessus des paiements suivis, montre l'évolution des prix. Elle est repliée au départ : cliquez sur son titre pour l'ouvrir.
+
+- **Rien de coché** : la courbe est le total des paiements suivis. Les paiements résiliés y comptent jusqu'à leur dernier paiement, sinon le passé paraîtrait moins cher qu'il ne l'était.
+- **La case devant un nom** ajoute la courbe de ce paiement, ou la retire. Huit courbes au plus s'affichent ensemble.
+- **Le bouton courbe**, après le nom, montre ce paiement seul. Il est aussi sur les paiements trouvés, résiliés et écartés.
+- **"Tout décocher"** revient au total.
+
+Choisissez la période dans la liste (12 mois, 3 ans, 5 ans), ou donnez vos dates dans "Du" et "Au". La courbe compte en mois entiers et remonte à cinq ans au plus.
+
+| Choix | Pour un paiement | Pour le total |
+|---|---|---|
+| Par mois | Son prix ramené à un mois : 60 € par an comptent pour 5 € | Le coût mensuel de tous les paiements |
+| Prix payé | Le dernier prix payé, tel quel | La somme vraiment payée chaque mois |
+
+"Par mois" permet de comparer un paiement annuel et un paiement mensuel. Une facture dont le montant change y compte pour son montant du mois : la fin de la courbe peut donc différer un peu de "Par mois, en moyenne", en haut de l'onglet. Un paiement n'a pas de courbe avant sa première opération connue : le total des mois les plus anciens peut être incomplet.
+
+Des montants de deux devises ne s'additionnent pas : le total garde la devise principale et dit laquelle il laisse de côté.
+
+NovaCompte se souvient de la période, du choix des montants, des cases cochées, et si la carte est ouverte.
+
 ### Trier, choisir les colonnes, serrer les lignes
 
 - Cliquez sur le titre d'une colonne pour trier la liste ; cliquez encore pour inverser l'ordre. Une petite flèche montre la colonne du tri.

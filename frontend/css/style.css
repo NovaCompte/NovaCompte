@@ -6034,6 +6034,42 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     flex: none;
 }
 
+/* Curves of the payments: choices on one line, then the chart. */
+.curves-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.curves-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.curves-field :is(select, input) {
+    width: auto;
+}
+
+.curves-plot {
+    position: relative;
+    height: 240px;
+    margin-top: 12px;
+}
+
+.curves-caption {
+    margin: 8px 0 0;
+}
+
+.subscription-title .curves-box {
+    flex: none;
+    margin: 0 6px 0 0;
+}
+
 /* A new kind adds a field under the list: the others stay at the top. */
 .subscription-dialog .form-grid {
     align-items: start;
@@ -6124,7 +6160,7 @@ tr:hover .subscription-kind select {
     overflow: auto;
 }
 
-:root[data-privacy="on"] :is([id="tab-abonnements"] span.amount, .subscription-dialog span.amount, .subscription-dialog canvas) {
+:root[data-privacy="on"] :is([id="tab-abonnements"] span.amount, .subscription-dialog span.amount, .subscription-dialog canvas, .curves-plot canvas) {
     filter: blur(0.45em);
     user-select: none;
 }

@@ -238,3 +238,40 @@ def test_the_dashboard_tells_what_waits(page, server, subscriptions):
     notice.wait_for()
     notice.get_by_role("button", name="Voir les abonnements").click()
     assert page.locator("#tab-abonnements").is_visible()
+
+
+def test_curves_are_ticked_and_kept(page, server, subscriptions):
+    """The card opens on the total, a box adds a curve, a button shows one alone, and the choices survive a reload."""
+    saved = lambda answer: "subscriptions_curves" in answer.url and answer.request.method == "PUT"  # noqa: E731
+    try:
+        subscriptions.get_by_role("button", name="Tout suivre").click()
+        followed = subscriptions.locator("#subscriptions-followed")
+        followed.wait_for()
+        curves = subscriptions.locator("#subscriptions-curves")
+        labels = "() => Chart.getChart(document.querySelector('#subscriptions-curves canvas')).data.datasets.map((set) => set.label)"
+        assert not curves.locator("canvas").is_visible(), "folded at first"
+        with page.expect_response(saved):
+            curves.locator("summary").click()
+        curves.locator("canvas").wait_for()
+        assert page.evaluate(labels) == ["Total"] and curves.locator("canvas").bounding_box()["height"] > 150
+
+        names = followed.locator(".subscription-name").all_inner_texts()[:3]
+        followed.locator(".curves-box").nth(0).check()
+        followed.locator(".curves-box").nth(1).check()
+        assert page.evaluate(labels) == names[:2]
+        curves.get_by_label("Du", exact=True).fill("2026-03-10")
+        curves.get_by_label("Du", exact=True).dispatch_event("change")
+        assert curves.get_by_label("Période").input_value() == "custom"
+        with page.expect_response(saved):
+            followed.locator("tbody tr").nth(2).get_by_role("button", name="Voir la courbe").click()
+        assert page.evaluate(labels) == [names[2]] and not followed.locator(".curves-box").nth(0).is_checked()
+
+        page.reload()
+        page.wait_for_selector("#app-main")
+        open_tab(page, "abonnements")
+        curves.locator("canvas").wait_for()
+        settled(page)
+        assert page.evaluate(labels) == [names[2]] and followed.locator(".curves-box").nth(2).is_checked()
+        assert curves.get_by_label("Du", exact=True).input_value() == "2026-03-10"
+    finally:
+        server["client"].put("/settings/ui.subscriptions_curves", json={"value": "{}"})

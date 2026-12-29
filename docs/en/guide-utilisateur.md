@@ -1165,6 +1165,28 @@ The "Payments followed" table gives for each one:
 
 "Late" is shown only if the account has transactions more recent than the expected date: a statement not yet imported is not a missed payment.
 
+### See the charts
+
+The "Charts" card, above the followed payments, shows how prices change. It is folded at first: click its title to open it.
+
+- **Nothing ticked**: the curve is the total of the followed payments. Cancelled payments count in it until their last payment, otherwise the past would look cheaper than it was.
+- **The box before a name** adds the curve of this payment, or removes it. Eight curves at most are shown together.
+- **The curve button**, after the name, shows this payment alone. It is also on the payments found, cancelled and dismissed.
+- **"Untick all"** goes back to the total.
+
+Choose the period in the list (12 months, 3 years, 5 years), or give your dates in "From" and "To". The chart counts whole months and goes back five years at most.
+
+| Choice | For one payment | For the total |
+|---|---|---|
+| Per month | Its price brought back to a month: €60 a year counts for €5 | The monthly cost of all the payments |
+| Price paid | The last price paid, as it is | The sum really paid each month |
+
+"Per month" lets you compare a yearly payment and a monthly one. A bill whose amount changes counts for its amount of the month: the end of the curve can thus differ a little from "Per month, on average", at the top of the tab. A payment has no curve before its first known transaction: the total of the oldest months can be incomplete.
+
+Amounts in two currencies are never added up: the total keeps the main currency and says which one it leaves out.
+
+NovaCompte remembers the period, the choice of amounts, the ticked boxes, and whether the card is open.
+
 ### Sort, choose the columns, tighten the rows
 
 - Click the title of a column to sort the list; click again to reverse the order. A small arrow shows the column of the sort.

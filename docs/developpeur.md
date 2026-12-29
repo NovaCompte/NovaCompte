@@ -343,7 +343,7 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 
 ### Abonnements
 
-`services/recurring.py` (détection, sans base) et `services/subscriptions_service.py` (décisions, coûts, alertes), routes `/subscriptions`, outils `backend/mcp/subscription_tools.py`, onglet `frontend/js/subscriptions.js`.
+`services/recurring.py` (détection, sans base) et `services/subscriptions_service.py` (décisions, coûts, alertes), routes `/subscriptions`, outils `backend/mcp/subscription_tools.py`, onglet `frontend/js/subscriptions.js`, carte « Courbes » `frontend/js/subscription-curves.js` (calculée dans le navigateur, depuis les paiements déjà reçus ; choix retenus dans le réglage `ui.subscriptions_curves`).
 
 - Un libellé de banque n'est pas stable : `recurring_key` en garde les mots utiles (sans accents, références, dates, ni mots de banque). Deux clés sont parentes (`related`) si l'une commence par tous les mots de l'autre.
 - La détection se fait en deux passes par marchand : d'abord les paiements de même montant à rythme régulier (l'abonnement caché chez un marchand fréquent), prolongés à travers un changement de prix ; ensuite, si tout le reste est régulier, une facture à montant variable.
