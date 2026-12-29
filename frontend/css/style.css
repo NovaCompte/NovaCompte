@@ -434,6 +434,33 @@ input[type="file"]:focus-visible {
     display: none;
 }
 
+/* A new version, announced above the installed one (update-notice.js). */
+.update-notice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 10px;
+    height: var(--nav-item-h);
+    margin-top: 6px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.update-notice[hidden] {
+    display: none;
+}
+
+.update-notice:hover {
+    text-decoration: underline;
+}
+
 .app-version-number {
     color: var(--muted);
     font-weight: 400;
@@ -531,6 +558,25 @@ input[type="file"]:focus-visible {
     height: 7px;
     padding: 0;
     font-size: 0;
+}
+
+/* The dot says that the icon alone is a piece of news (the drawer of a phone shows the text). */
+@media (min-width: 861px) {
+    :root[data-sidebar="collapsed"] .update-notice {
+        justify-content: center;
+        padding: 0;
+    }
+
+    :root[data-sidebar="collapsed"] .update-notice::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 6px;
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--accent-solid);
+    }
 }
 
 .main {
@@ -4566,6 +4612,35 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 #backup-warning {
     margin-bottom: 12px;
+}
+
+/* The question about new versions: beside its buttons when there is room, above them otherwise. */
+.update-question {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-bottom: 12px;
+}
+
+.update-question[hidden] {
+    display: none;
+}
+
+.update-question p {
+    flex: 1 1 320px;
+    margin: 0;
+}
+
+.update-question-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.update-switch {
+    display: flex;
+    width: fit-content;
+    margin: 14px 0 4px;
 }
 
 .lock-notice.warn {

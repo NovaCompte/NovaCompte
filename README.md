@@ -67,7 +67,7 @@ NovaCompte ne se connecte à internet que pour les fonctions suivantes, et seule
 | --- | --- | --- |
 | Onglet Bourse, cours des placements | Les symboles ou codes ISIN de vos titres, le texte recherché. Jamais vos quantités ni vos montants. | Yahoo Finance |
 | Connexion bancaire | Vos demandes de lecture, avec votre propre compte Enable Banking | Enable Banking, puis votre banque |
-| Vérifier les mises à jour | Rien d'autre que la demande | GitHub |
+| Vérifier les mises à jour, à votre clic, ou une fois par jour si vous avez accepté d'être prévenu | Rien d'autre que la demande | GitHub |
 
 **Attention, si vous connectez un assistant IA en ligne, vos données sortent de chez vous** : il envoie à son éditeur ce qu'il lit dans vos comptes. Cette connexion est désactivée au départ. Un modèle installé sur votre ordinateur, lui, les garde chez vous.
 

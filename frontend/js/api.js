@@ -1284,6 +1284,22 @@ async function checkUpdates() {
 }
 
 /**
+ * What the menu announces about new versions ({choice, latest, newer, url, due}), as the base
+ * knows it. "due" asks for searchNewVersion.
+ */
+async function getUpdateNotice() {
+    return request("/updates/notice", { background: true });
+}
+
+/**
+ * Let the server ask GitHub (once a day at most, and only after the user agreed), then return
+ * the same answer as getUpdateNotice. In the background: it can take several seconds.
+ */
+async function searchNewVersion() {
+    return request("/updates/notice/search", { method: "POST", background: true });
+}
+
+/**
  * Quote and curve of one security over a period (1J, 1S, 1M, 6M, 1A, 5A, Max).
  * The symbol goes in the query string: ^FCHI or EURUSD=X would not survive a path.
  */
@@ -1763,6 +1779,8 @@ window.api = {
     findIsin,
     getMarketChart,
     checkUpdates,
+    getUpdateNotice,
+    searchNewVersion,
     getHealth,
     listPersons,
     createPerson,

@@ -111,6 +111,8 @@ def server(tmp_path_factory):
             restored = client.post("/security/restore-export", files={"file": ("demo.zip", handle, "application/zip")},
                                    data={"password": PASSWORD})
         assert restored.status_code == 200, restored.text
+        # The question about new versions is answered once for all: only its own tests want it on the page.
+        client.put("/settings/update_notice", json={"value": "off"}).raise_for_status()
         ids = seed_placements(client)
         yield {"url": url, "cookies": dict(client.cookies), "ids": ids, "client": client, "log": work / "server.log"}
         client.close()

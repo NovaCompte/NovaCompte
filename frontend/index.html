@@ -47,6 +47,7 @@
                 <button type="button" id="privacy-toggle-button" class="privacy-toggle" aria-pressed="false" title="Masquer les montants"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#eye-off"/></svg><span class="nav-text">Masquer les montants</span></button>
                 <button type="button" id="theme-toggle-button" title="Changer de thème"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#moon"/></svg><span class="nav-text">Thème sombre</span></button>
             </nav>
+            <a class="update-notice" id="update-notice-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#download"/></svg><span class="nav-text" id="update-notice-text"></span></a>
             <p class="app-version" id="app-version-sidebar" title="Version de NovaCompte"></p>
         </aside>
 
@@ -55,6 +56,13 @@
         <main class="main" id="app-main" tabindex="-1">
             <div class="activity-anchor" aria-hidden="true"><div class="activity-bar" id="activity-bar"></div></div>
             <p class="lock-notice warn" id="backup-warning" role="alert" hidden></p>
+            <section class="lock-notice info update-question" id="update-question" aria-label="Nouvelles versions de NovaCompte" hidden>
+                <p><strong>Voulez-vous être prévenu quand une nouvelle version de NovaCompte sort ?</strong> NovaCompte demandera à GitHub, une fois par jour au plus, le numéro de la dernière version. Rien de vos comptes n'est envoyé.</p>
+                <div class="update-question-actions">
+                    <button type="button" class="primary" id="update-question-yes">Oui, me prévenir</button>
+                    <button type="button" id="update-question-no">Non merci</button>
+                </div>
+            </section>
             <header class="mobile-bar">
                 <button type="button" class="icon-btn ghost" id="sidebar-open" aria-controls="app-sidebar" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" aria-hidden="true"><use href="/static/assets/icons.svg#menu"/></svg></button>
                 <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M7.5 16.5v-9l9 9v-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1948,6 +1956,11 @@
                         <div id="update-check-row" hidden>
                             <button type="button" id="update-check-btn">Vérifier les mises à jour</button>
                             <span id="update-check-result" class="hint" aria-live="polite"></span>
+                            <label class="mcp-switch update-switch">
+                                <input type="checkbox" class="switch" id="update-notice-toggle" aria-describedby="update-notice-hint" disabled>
+                                <span>Me prévenir quand une nouvelle version sort</span>
+                            </label>
+                            <p class="hint" id="update-notice-hint">NovaCompte demande alors à GitHub le numéro de la dernière version, une fois par jour au plus, et l'annonce en bas du menu.</p>
                         </div>
                     </div>
                 </div>
@@ -2170,6 +2183,7 @@
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/system.js"></script>
     <script src="/static/js/options.js"></script>
+    <script src="/static/js/update-notice.js"></script>
     <script src="/static/js/security.js"></script>
     <script src="/static/js/help.js"></script>
 </body>

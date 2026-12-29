@@ -21,5 +21,16 @@ def test_check_only_runs_from_the_click_handler():
     assert 'getElementById("update-check-btn")?.addEventListener("click"' in script
 
 
+def test_the_question_and_the_announcement_start_hidden():
+    page = _get("/")
+    for start in ('<section class="lock-notice info update-question" id="update-question"', '<a class="update-notice" id="update-notice-link"'):
+        tag = page[page.index(start):].split(">", 1)[0]
+        assert tag.endswith(" hidden"), tag
+
+
+def test_the_daily_check_stays_out_of_the_activity_bar():
+    assert 'request("/updates/notice", { background: true })' in _get("/static/js/api.js")
+
+
 def test_check_is_tracked_as_a_named_operation():
     assert "Recherche d'une mise à jour..." in _get("/static/js/options.js")
