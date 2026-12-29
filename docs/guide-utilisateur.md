@@ -1131,20 +1131,29 @@ La carte "Paiements réguliers trouvés" liste les dépenses qui reviennent au m
 
 Il faut en général trois paiements au même rythme ; deux suffisent pour un paiement annuel, six sont demandés pour un paiement hebdomadaire. Les virements entre vos comptes et les lignes produites par l'onglet Crédits ne sont pas comptés.
 
+Cette carte est sous les paiements suivis. Cliquez sur son titre pour la replier ou la rouvrir : NovaCompte s'en souvient.
+
+La colonne "Compte" dit d'où part le paiement ; s'il a changé de compte, le dernier utilisé vient en premier.
+
 1. Cliquez sur le nom d'un paiement pour voir les opérations trouvées et leur courbe.
 2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé.
-3. "Tout suivre" garde toute la liste d'un coup.
+3. Si le nom ne vous dit rien, cliquez sur le crayon : donnez le vôtre, ajoutez une note si besoin, puis cliquez sur "Suivre".
+4. "Tout suivre" garde toute la liste d'un coup.
+
+Le type proposé se change dans la liste, avant de cliquer sur "Suivre" : voir [Choisir ou ajouter un type](#choisir-ou-ajouter-un-type).
 
 Un magasin où vous allez souvent peut être proposé par erreur : écartez-le.
 
 ### Les paiements suivis
 
-En haut, les totaux des paiements suivis : par an, par mois en moyenne, puis par type (abonnements, factures, assurances, autres). Les montants de devises différentes ne sont jamais additionnés : chaque devise a sa ligne.
+En haut, les totaux des paiements suivis : par an, par mois en moyenne, puis par type (abonnements, factures, assurances, prêts, vos types, autres). Les montants de devises différentes ne sont jamais additionnés : chaque devise a sa ligne.
 
 Le tableau "Paiements suivis" donne pour chacun :
 
 | Colonne | Ce qu'elle dit |
 | --- | --- |
+| Nom | Votre nom, votre note, puis le libellé de l'opération si vous avez changé le nom |
+| Compte | Le compte qui paie ; s'il y en a plusieurs, le dernier utilisé en premier |
 | Prix | Le dernier prix payé, ou la moyenne de la dernière année pour une facture ("env.") |
 | Par an | Le prix ramené à une année |
 | Évolution | Le dernier changement de prix et sa date ; pour une facture, la dernière année comparée à la précédente |
@@ -1153,9 +1162,17 @@ Le tableau "Paiements suivis" donne pour chacun :
 
 "En retard" ne s'affiche que si le compte a des opérations plus récentes que la date attendue : un relevé pas encore importé n'est pas un paiement manqué.
 
+### Choisir ou ajouter un type
+
+La colonne "Type" est une liste : cliquez dessus pour changer le type d'un paiement. NovaCompte connaît Abonnement, Facture, Assurance, Prêt et Autre.
+
+Pour ajouter le vôtre, choisissez "Nouveau type...", donnez son nom (par exemple "Dons" ou "École"), puis enregistrez. Il est ensuite proposé pour tous les paiements, avec son total et son filtre. Un type que plus aucun paiement ne porte disparaît de la liste.
+
+Un prêt déjà suivi dans l'[onglet Crédits](#onglet-credits) n'apparaît pas ici si ses prélèvements y sont rattachés : il serait compté deux fois.
+
 ### Modifier, résilier, ne plus suivre
 
-Cliquez sur le nom d'un paiement suivi. Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple).
+Cliquez sur le crayon ou sur le nom d'un paiement suivi. Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple). Le nom et la note s'affichent dans la liste ; ils ne changent ni vos opérations ni la reconnaissance des paiements suivants.
 
 - **"Résilié..."** demande la date de résiliation. NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Le paiement sort des totaux et passe dans la carte "Résiliés". Si un paiement passe quand même après cette date, une alerte vous prévient.
 - **"Ne plus suivre"** oublie votre choix : le paiement est de nouveau proposé s'il est toujours régulier.
@@ -1985,7 +2002,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `update_portfolio_operation` | Remplace un mouvement du journal des titres (operation_id, voir list_portfolio_operations) : tous ses champs sont réécrits, le mouvement reste dans son compte. kind : buy (achat : le nombre de parts augmente, les espèces du compte baissent de quantity x unit_price + fees), sell (vente : les parts baissent, les espèces montent de quantity x unit_price - fees) ou statement (relevé : fixe le nombre de parts détenu à cette date sans toucher aux espèces, avec cost = coût total facultatif, pour des frais pris en parts, des parts gratuites, un abondement ou une position de départ). |
 | écriture | `update_rule` | Modifie une règle existante (rule_id), par exemple pour la faire viser une autre catégorie pendant un rangement des catégories. |
 | écriture | `update_security` | Modifie un titre existant (instrument_id, voir list_securities) : seuls les champs donnés changent (name, kind, isin, symbol, quoted_in_percent). |
-| écriture | `update_subscription` | Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un paramètre omis ne change pas : name, kind, rhythm, note (texte vide = effacer), status (active, ended = résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). |
+| écriture | `update_subscription` | Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un paramètre omis ne change pas : name, kind (un de kinds, ou un nouveau nom de type), rhythm, note (texte vide = effacer), status (active, ended = résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). |
 | écriture | `update_transaction` | Corrige directement la catégorie et/ou le mémo d'une opération (transaction_id), à n'utiliser que sur demande explicite de l'utilisateur : pour une simple suggestion, préférer propose_categories. category_id : nouvelle catégorie (non archivée) ; clear_category=True retire la catégorie (jamais avec category_id). memo : nouveau mémo, une chaîne vide l'efface ; absent, le mémo ne change pas. |
 | écriture | `update_transaction_amounts` | Corrige le montant d'une ou plusieurs opérations (corrections : liste de {transaction_id, amount}, 100 au plus par appel), par exemple des centimes perdus ou un montant mal saisi. |
 | écriture | `update_transaction_splits` | Remplace la ventilation d'une opération (transaction_id) : splits est la liste COMPLÈTE des nouvelles parts ({category_id, amount, memo facultatif}), deux au moins. |

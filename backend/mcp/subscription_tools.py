@@ -13,7 +13,6 @@ from sqlmodel import Session
 from backend.services import subscriptions_service
 
 Rhythm = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"]
-Kind = Literal["subscription", "bill", "insurance", "other"]
 PAYMENTS_SHOWN = 6
 
 
@@ -30,12 +29,13 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
         description=(
             "Paiements réguliers de l'onglet Abonnements (abonnements, factures, assurances), calculés depuis les "
             "opérations. items : ceux que l'utilisateur suit ; proposals : ceux que NovaCompte a trouvés et qui "
-            "attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. Chaque ligne : name, kind "
-            "(subscription, bill, insurance, other), rhythm (weekly, monthly, bimonthly, quarterly, semiannual, "
+            "attendent son choix (id null) ; ended : résiliés ; dismissed : écartés. Chaque ligne : name, renamed "
+            "(vrai : nom donné par l'utilisateur, le libellé de la banque est dans payments), note, kind "
+            "(subscription, bill, insurance, loan, other, ou un type ajouté par l'utilisateur), rhythm (weekly, monthly, bimonthly, quarterly, semiannual, "
             "yearly), amount (prix actuel, ou moyenne si steady est faux), yearly et monthly (coût ramené à l'an et "
             "au mois), last_date, next_date, state (ok, late = attendu et pas venu, stopped = plus de paiement, "
             "ended), changes (changements de prix : date, before, after), evolution (variation en % d'une facture "
-            "sur un an), accounts, category, payments (les 6 derniers). totals : coût des paiements suivis, par "
+            "sur un an), accounts, category, payments (les 6 derniers). kinds : tous les types. totals : coût des paiements suivis, par "
             "devise et par type. alerts : hausse (increase), paiement manquant (missing), paiement après "
             "résiliation (after_end). include_separate ajoute les comptes suivis à part. À utiliser pour « combien "
             "me coûtent mes abonnements », « qu'est-ce qui a augmenté » ou « que puis-je résilier »."
@@ -56,13 +56,13 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
             "Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. "
             "Pour une proposition de list_subscriptions : donner sa key, son amount et son rhythm tels quels. Pour "
             "un paiement que NovaCompte n'a pas trouvé seul : donner transaction_id (une dépense, voir "
-            "search_transactions) et rhythm. Facultatifs : name (nom affiché), kind et note. Ne modifie aucune "
+            "search_transactions) et rhythm. Facultatifs : name (nom affiché), kind (un de kinds, ou un nouveau nom de type) et note. Ne modifie aucune "
             "opération. Renvoie {id}."
         ),
     )
     def track_subscription(
         rhythm: Rhythm, status: Literal["active", "dismissed"] = "active", key: str | None = None, amount: float | None = None,
-        transaction_id: int | None = None, name: str | None = None, kind: Kind | None = None, note: str | None = None,
+        transaction_id: int | None = None, name: str | None = None, kind: str | None = None, note: str | None = None,
     ) -> dict[str, Any]:
         """Record one decision."""
         with run() as session:
@@ -76,14 +76,14 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
         name="update_subscription",
         description=(
             "Modifie un paiement suivi (subscription_id, voir list_subscriptions), à la demande de l'utilisateur ; un "
-            "paramètre omis ne change pas : name, kind, rhythm, note (texte vide = effacer), status (active, ended = "
+            "paramètre omis ne change pas : name, kind (un de kinds, ou un nouveau nom de type), rhythm, note (texte vide = effacer), status (active, ended = "
             "résilié, dismissed = écarté), ended_on (date de résiliation, AAAA-MM-JJ, aujourd'hui par défaut ; un paiement "
             "pris après cette date donne une alerte), seen (true = alertes vues, elles disparaissent). Marquer un "
             "abonnement résilié ne le résilie pas auprès du fournisseur : le rappeler à l'utilisateur. Renvoie {id}."
         ),
     )
     def update_subscription(
-        subscription_id: int, name: str | None = None, kind: Kind | None = None, rhythm: Rhythm | None = None,
+        subscription_id: int, name: str | None = None, kind: str | None = None, rhythm: Rhythm | None = None,
         note: str | None = None, status: Literal["active", "ended", "dismissed"] | None = None,
         ended_on: date | None = None, seen: bool = False,
     ) -> dict[str, Any]:

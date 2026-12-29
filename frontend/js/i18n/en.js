@@ -2151,5 +2151,16 @@ window.I18N_MESSAGES.en = {
     "1A": "1Y",
     "5A": "5Y",
     "(sans personne)": "(no person)",
-    "Langue (Language)": "Language (Langue)"
+    "Langue (Language)": "Language (Langue)",
+    "Libellé : {label}": "Label: {label}",
+    "Donnez à ce paiement le nom qui vous parle, puis suivez-le. Vos opérations ne changent pas.": "Give this payment the name that suits you, then follow it. Your transactions do not change.",
+    "Prêt": "Loan",
+    "Prêts": "Loans",
+    "Type de {name}": "Type of {name}",
+    "Nouveau type": "New type",
+    "Nouveau type...": "New type...",
+    "Nom du nouveau type": "Name of the new type",
+    "Donnez un nom au nouveau type.": "Give the new type a name.",
+    "Exemple : Dons": "Example: Donations",
+    "Ce type sera donné à {name}, puis proposé pour tous les paiements. Il disparaît quand plus aucun paiement ne le porte.": "This type will be given to {name}, then offered for every payment. It goes away when no payment has it any more."
 };

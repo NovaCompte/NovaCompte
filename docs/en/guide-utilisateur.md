@@ -1131,20 +1131,29 @@ The "Regular payments found" card lists the expenses that come back at the same 
 
 In general three payments at the same pace are needed; two are enough for a yearly payment, six are required for a weekly payment. Transfers between your accounts and the rows produced by the Loans tab are not counted.
 
+This card is below the payments followed. Click its title to fold it or open it again: NovaCompte remembers it.
+
+The "Account" column says where the payment leaves from; if it has changed account, the last one used comes first.
+
 1. Click the name of a payment to see the transactions found and their line.
 2. Click "Follow" to keep it, or "Dismiss" so that it is no longer offered.
-3. "Follow all" keeps the whole list at once.
+3. If the name means nothing to you, click the pencil: give your own, add a note if needed, then click "Follow".
+4. "Follow all" keeps the whole list at once.
+
+The type offered can be changed in the list, before you click "Follow": see [Choose or add a type](#choose-or-add-a-type).
 
 A shop you go to often may be offered by mistake: dismiss it.
 
 ### The payments followed
 
-At the top, the totals of the payments followed: per year, per month on average, then by type (subscriptions, bills, insurance, other). Amounts in different currencies are never added together: each currency has its own row.
+At the top, the totals of the payments followed: per year, per month on average, then by type (subscriptions, bills, insurance, loans, your types, other). Amounts in different currencies are never added together: each currency has its own row.
 
 The "Payments followed" table gives for each one:
 
 | Column | What it says |
 | --- | --- |
+| Name | Your name, your note, then the label of the transaction if you changed the name |
+| Account | The account that pays; if there are several, the last one used first |
 | Price | The last price paid, or the average of the last year for a bill ("approx.") |
 | Per year | The price brought to one year |
 | Change | The last price change and its date; for a bill, the last year compared with the one before |
@@ -1153,9 +1162,17 @@ The "Payments followed" table gives for each one:
 
 "Late" is shown only if the account has transactions more recent than the expected date: a statement not yet imported is not a missed payment.
 
+### Choose or add a type
+
+The "Type" column is a list: click it to change the type of a payment. NovaCompte knows Subscription, Bill, Insurance, Loan and Other.
+
+To add your own, choose "New type...", give its name (for example "Donations" or "School"), then save. It is then offered for every payment, with its total and its filter. A type that no payment has any more goes away from the list.
+
+A loan already followed in the [Loans tab](#loans-tab) does not appear here if its payments are linked to it: it would be counted twice.
+
 ### Edit, cancel, stop following
 
-Click the name of a followed payment. You can change its name, its type, its pace and write a note (an end of commitment date, for example).
+Click the pencil or the name of a followed payment. You can change its name, its type, its pace and write a note (an end of commitment date, for example). The name and the note are shown in the list; they change neither your transactions nor the recognition of the next payments.
 
 - **"Cancelled..."** asks for the cancellation date. NovaCompte cancels nothing for you: do it with the supplier. The payment leaves the totals and moves to the "Cancelled" card. If a payment still goes through after this date, an alert warns you.
 - **"Stop following"** forgets your choice: the payment is offered again if it is still regular.

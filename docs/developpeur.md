@@ -351,6 +351,7 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 - La table ne garde aucun chiffre calculé. Une nouvelle information à afficher se calcule dans `overview`, elle ne se stocke pas.
 - « En retard » compare la date attendue à la dernière opération du compte, pas à la date du jour.
 - Chaque écriture renvoie toute la vue : la page se redessine sans seconde lecture.
+- Un type (`kind`) est un code connu (`KINDS`) ou un nom donné par l'utilisateur, gardé tel quel dans la même colonne : pas de table des types. `_kind` ramène les variantes (« prêt », « Loan », « dons ») à une seule écriture ; `overview` renvoie `kinds`, la liste à proposer.
 - Essais : `tests/test_recurring.py`, `tests/test_subscriptions.py`, `tests/test_frontend_subscriptions.py`, `tests/e2e/test_e2e_abonnements.py`.
 
 ### Portefeuille de titres

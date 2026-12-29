@@ -1368,7 +1368,7 @@ td.muted {
 
 /* Tables of a padded card bleed to the card edges. */
 .card:not(.flush) > .table-scroll {
-    margin: 0 -16px -16px;
+    margin: 0 calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad));
     border-top: 1px solid var(--border);
 }
 
@@ -5827,13 +5827,73 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     text-decoration: underline;
 }
 
+.subscription-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* The user's own words about a payment: two lines at most in the list, whole in the detail. */
+.subscription-note {
+    display: -webkit-box;
+    max-width: 36ch;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
 .subscription-change {
     white-space: nowrap;
 }
 
 .subscription-intro {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 10px;
+}
+
+.subscription-intro p {
+    margin: 0;
+}
+
+.subscription-intro button {
+    flex: none;
+}
+
+/* A new kind adds a field under the list: the others stay at the top. */
+.subscription-dialog .form-grid {
+    align-items: start;
+}
+
+/* The kind reads as text until the row is pointed at or the list has the focus. */
+.subscription-kind select {
+    width: 100%;
+    margin-left: -9px; /* its text lines up with the head of the column */
+    min-width: 17ch;
+    max-width: 24ch;
+    height: var(--cell-control-h);
+    padding: 0 24px 0 8px;
+    border-color: transparent;
+    border-radius: var(--radius-xs);
+    background-color: transparent;
+    background-position: right 4px center;
+    box-shadow: none;
+}
+
+tr:not(:hover) .subscription-kind select:not(:focus) {
+    background-image: none;
+}
+
+tr:hover .subscription-kind select {
+    border-color: var(--border-strong);
+}
+
+.subscription-kind select:focus-visible {
+    border-color: var(--accent);
+    background-color: var(--panel);
+    box-shadow: var(--ring);
 }
 
 .subscription-up {

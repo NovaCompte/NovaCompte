@@ -544,5 +544,7 @@ window.I18N_SERVER_LABELS = {
     "Par personne": "By person",
     "Patrimoine": "Net worth",
     "(état supprimé)": "(deleted report)",
-    "Épargne": "Savings"
+    "Épargne": "Savings",
+    "Le type est obligatoire.": "The type is required.",
+    "Le type est trop long ({1} caractères au plus).": "The type is too long ({1} characters at most)."
 };

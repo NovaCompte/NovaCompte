@@ -41,7 +41,7 @@ def test_follow_dismiss_change_and_cancel(page, server, subscriptions):
 
     followed.locator(".subscription-name", has_text="Streamflix").click()
     dialog = page.locator("#subscription-dialog")
-    dialog.get_by_label("Nom").fill("Films du soir")
+    dialog.get_by_label("Nom", exact=True).fill("Films du soir")
     assert dialog.locator("canvas").is_visible() and dialog.locator("tbody tr").count() > 6
     dialog.get_by_role("button", name="Enregistrer").click()
     followed.locator("tr", has_text="Films du soir").wait_for()
@@ -52,6 +52,55 @@ def test_follow_dismiss_change_and_cancel(page, server, subscriptions):
     dialog.get_by_role("button", name="Enregistrer").click()
     subscriptions.locator("#subscriptions-ended").wait_for()
     assert followed.count() == 0
+
+
+def test_a_proposal_is_renamed_while_it_is_followed(page, server, subscriptions):
+    row = subscriptions.locator("#subscriptions-proposals tr", has_text="Streamflix")
+    account = row.locator(".subscription-account").inner_text()
+    assert account in [item["name"] for item in server["client"].get("/accounts").json()]
+    row.get_by_role("button", name="Renommer").click()
+    dialog = page.locator("#subscription-dialog")
+    assert dialog.get_by_label("Nom", exact=True).evaluate("(node) => node === document.activeElement")
+    page.keyboard.type("Films des enfants")  # the old name is selected: typing replaces it
+    dialog.get_by_label("Note").fill("partagé avec Lou")
+    dialog.get_by_role("button", name="Suivre").click()
+    row = subscriptions.locator("#subscriptions-followed tr", has_text="Films des enfants")
+    row.wait_for()
+    text = row.inner_text()
+    assert "partagé avec Lou" in text and "Libellé : " in text and account in text
+    row.get_by_role("button", name="Renommer").click()
+    dialog.get_by_label("Nom", exact=True).fill("Films du soir")
+    dialog.get_by_role("button", name="Enregistrer").click()
+    subscriptions.locator("#subscriptions-followed tr", has_text="Films du soir").wait_for()
+
+
+def test_a_kind_is_added_and_the_proposals_are_folded(page, server, subscriptions):
+    proposals = subscriptions.locator("#subscriptions-proposals")
+    row = proposals.locator("tr", has_text="Streamflix")
+    row.get_by_label("Type de").select_option(label="Nouveau type...")
+    dialog = page.locator("#subscription-dialog")
+    dialog.get_by_label("Nom", exact=True).fill("Loisirs")
+    dialog.get_by_role("button", name="Enregistrer").click()
+    assert row.get_by_label("Type de").input_value() == "Loisirs"
+    row.get_by_role("button", name="Suivre").click()
+    followed = subscriptions.locator("#subscriptions-followed tr", has_text="Streamflix")
+    followed.wait_for()
+    assert followed.get_by_label("Type de").input_value() == "Loisirs"
+    with page.expect_response(lambda answer: answer.request.method == "PATCH"):
+        followed.get_by_label("Type de").select_option(label="Prêt")
+    assert server["client"].get("/subscriptions").json()["items"][0]["kind"] == "loan"
+
+    try:
+        with page.expect_response(lambda answer: "subscriptions_proposals_open" in answer.url and answer.request.method == "PUT"):
+            proposals.locator("summary").click()
+        page.reload()
+        page.wait_for_selector("#app-main")
+        open_tab(page, "abonnements")
+        proposals.locator("summary").wait_for()
+        settled(page)
+        assert not proposals.locator("table").is_visible()
+    finally:
+        server["client"].put("/settings/ui.subscriptions_proposals_open", json={"value": "true"})
 
 
 def test_a_payment_is_added_by_hand(page, server, subscriptions):

@@ -353,7 +353,7 @@ class Subscription(SQLModel, table=True):
     name: str
     payee_key: str = Field(index=True)  # words of the bank label, see recurring.recurring_key
     amount: float  # price when it was decided, positive: tells two subscriptions of one merchant apart
-    kind: str  # subscription | bill | insurance | other
+    kind: str  # subscription | bill | insurance | loan | other, or a name given by the user
     rhythm: str  # weekly | monthly | bimonthly | quarterly | semiannual | yearly
     status: str  # active | ended | dismissed
     ended_on: Optional[date] = None  # day of the cancellation, when ended

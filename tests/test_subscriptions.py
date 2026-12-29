@@ -50,9 +50,9 @@ def view(session, **options):
     return service.overview(session, today=options.pop("today", TODAY), **options)
 
 
-def follow(session, name, **more):
+def follow(session, proposed, **more):
     """Follow the proposal of this name; returns its id."""
-    proposal = next(item for item in view(session)["proposals"] if item["name"] == name)
+    proposal = next(item for item in view(session)["proposals"] if item["name"] == proposed)
     return service.decide(session, [{"status": "active", **{k: proposal[k] for k in ("key", "amount", "rhythm", "kind")}, **more}])[0]
 
 
@@ -71,6 +71,22 @@ def test_a_proposal_then_followed_then_forgotten(session):
 
     service.forget(session, number)
     assert len(view(session)["proposals"]) == 1 and session.exec(select(Transaction)).all()
+
+
+def test_a_name_and_a_note_of_the_user_are_kept_with_the_account_that_pays(session):
+    session.add(Account(id=3, name="Joint", type="courant", opening_date=date(2020, 1, 1)))
+    session.commit()
+    add(session, "PRLV SEPA XYZ 4412 SERVICES", [9.9] * 4)
+    add(session, "PRLV SEPA XYZ 4412 SERVICES", [9.9] * 3, date(2026, 5, 5), account=3)
+    (proposal,) = view(session)["proposals"]
+    assert proposal["renamed"] is False and proposal["accounts"] == ["Joint", "Courant"]
+    follow(session, proposal["name"], name="Alarme de la maison", note="contrat de Lou")
+    (item,) = view(session)["items"]
+    assert (item["name"], item["renamed"], item["note"], item["accounts"]) == ("Alarme de la maison", True, "contrat de Lou", ["Joint", "Courant"])
+    # The next payment is still recognized under the user's name.
+    add(session, "PRLV SEPA XYZ 4412 SERVICES", [9.9], date(2026, 8, 5), account=3)
+    (item,) = view(session, today=date(2026, 8, 6))["items"]
+    assert (item["name"], item["count"]) == ("Alarme de la maison", 8)
 
 
 def test_a_dismissed_payment_does_not_come_back_even_after_an_increase(session):
@@ -157,6 +173,25 @@ def test_kind_comes_from_the_label_or_the_category(session):
     assert next(item for item in view(session)["proposals"] if item["name"] == "Dupont Conseil")["category"] == "Maison > Assurance habitation"
 
 
+def test_the_user_adds_kinds_and_a_loan_is_recognized(session):
+    add(session, "PRLV PRET IMMO BANQUE AZUR", [850.0] * 7)
+    add(session, "CROIX BLEUE", [15.0] * 7)
+    add(session, "SPOTIFY", [10.99] * 7)
+    kinds = {item["name"]: item["kind"] for item in view(session)["proposals"]}
+    assert kinds["Croix Bleue"] == "subscription" and [name for name, kind in kinds.items() if kind == "loan"] == ["Pret Immo Banque Azur"]
+    first, second = follow(session, "Croix Bleue", kind="  Dons "), follow(session, "Spotify", kind="dons")
+    data = view(session)
+    assert data["kinds"] == ["subscription", "bill", "insurance", "loan", "Dons", "other"]
+    assert data["totals"][0]["by_kind"] == {"Dons": 311.88}, "one spelling only"
+    service.update(session, first, {"kind": "Prêt"})
+    service.update(session, second, {"kind": "abonnement"})
+    assert {item["id"]: item["kind"] for item in view(session)["items"]} == {first: "loan", second: "subscription"}
+    assert "Dons" not in view(session)["kinds"]
+    for bad in ("  ", "x" * 41, None):
+        with pytest.raises(ValidationError):
+            service.update(session, first, {"kind": bad})
+
+
 def test_a_bill_shows_its_change_over_a_year(session):
     add(session, "EDF CLIENTS", [80 + step % 3 for step in range(12)] + [100 + step % 3 for step in range(12)], date(2024, 8, 5))
     (item,) = view(session)["proposals"]
@@ -208,7 +243,7 @@ def test_routes(session):
     assert client.delete(f"/subscriptions/{number}").json()["proposals"][0]["name"] == "Netflix"
 
     assert client.patch("/subscriptions/99", json={"name": "x"}).status_code == 404
-    assert client.patch(f"/subscriptions/{number}", json={"kind": "faux"}).status_code == 422
+    assert client.patch(f"/subscriptions/{number}", json={"rhythm": "faux"}).status_code == 422
     assert client.post("/subscriptions", json={"decisions": []}).status_code == 422
 
 

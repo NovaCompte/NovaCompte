@@ -3,17 +3,18 @@
 from tests.js_runner import run_scenario
 
 SETUP = r"""
-const item = (more) => ({ id: 1, key: "NETFLIX", name: "Netflix", kind: "subscription", status: "active", rhythm: "monthly", currency: "EUR",
+const item = (more) => ({ id: 1, key: "NETFLIX", name: "Netflix", renamed: false, kind: "subscription", status: "active", rhythm: "monthly", currency: "EUR",
     amount: 13.49, yearly: 161.88, monthly: 13.49, steady: true, count: 7, last_date: "2026-07-05", next_date: "2026-08-05", state: "ok",
     changes: [], evolution: null, accounts: ["Courant"], category: null, payments: [{ date: "2026-07-05", amount: 13.49, payee: "NETFLIX" }], note: null, ended_on: null, alerts: [], ...more });
-const overview = (more) => ({ items: [], proposals: [], ended: [], dismissed: [], totals: [], alerts: [], has_separate: false, ...more });
+const overview = (more) => ({ items: [], proposals: [], ended: [], dismissed: [], totals: [], kinds: ["subscription", "bill", "insurance", "loan", "other"], alerts: [], has_separate: false, ...more });
 let answer = overview({});
 const calls = [];
 const record = (name) => async (...args) => { calls.push([name, ...args]); return answer; };
 let shown = null;
+let preference = null;
 const page = makePage({
     onTabShown: (tab, handler) => { shown = handler; },
-    api: { loadPreference() {}, savePreference() {}, listSubscriptions: record("list"), decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
+    api: { loadPreference(key, apply) { preference = apply; }, savePreference: (...args) => { calls.push(["save", ...args]); }, listSubscriptions: record("list"), decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
 });
 page.load(`${JS}/ui.js`);
 page.load(`${JS}/subscriptions.js`);
@@ -65,3 +66,45 @@ def test_a_failed_load_is_shown_with_a_retry():
     return body().textContent;
     """)
     assert "Impossible de charger les abonnements" in out and "coupure" in out and "essayer" in out
+
+
+def test_the_list_shows_the_account_the_note_and_the_label_behind_a_new_name():
+    out = run_scenario(SETUP + r"""
+    await open({ items: [item({ name: "Films du soir", renamed: true, note: "compte de Lou", accounts: ["Joint", "Courant"] })], proposals: [item({ id: null })] });
+    return body().textContent;
+    """)
+    assert "Joint, Courant" in out and "compte de Lou" in out and out.count("Libellé : NETFLIX") == 1
+
+
+def test_followed_payments_come_first_and_the_proposals_can_be_folded():
+    out = run_scenario(SETUP + r"""
+    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
+    const order = body().children.map((node) => node.id);
+    const card = () => body().children[1];
+    const before = card().open;
+    card().open = false; card().fire("toggle");
+    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
+    const after = card().open;
+    preference("true");
+    return { order, before, after, saved: calls.filter((call) => call[0] === "save") };
+    """)
+    assert out["order"] == ["subscriptions-followed", "subscriptions-proposals"]
+    assert (out["before"], out["after"]) == (True, False)
+    assert out["saved"] == [["save", "ui.subscriptions_proposals_open", "false"]]
+
+
+def test_the_kind_is_chosen_on_the_row():
+    out = run_scenario(SETUP + r"""
+    const selects = () => { const found = []; const walk = (n) => { if (n.tagName === "SELECT") found.push(n); (n.children ?? []).forEach(walk); }; walk(body()); return found; };
+    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
+    const choices = selects()[0].children.map((node) => node.textContent);
+    selects()[1].value = "loan"; selects()[1].fire("change"); await flush();
+    const kept = selects()[1].value;
+    buttons(body(), "Suivre")[0].fire("click"); await flush();
+    selects()[0].value = "loan"; selects()[0].fire("change"); await flush();
+    return { choices, kept, sent: calls.filter((call) => call[0] !== "list") };
+    """)
+    assert out["choices"] == ["Abonnement", "Facture", "Assurance", "Prêt", "Autre", "Nouveau type..."]
+    assert out["kept"] == "loan"
+    assert out["sent"][0][1][0]["kind"] == "loan", "the kind given to a proposal goes with the decision"
+    assert out["sent"][1] == ["update", 1, {"kind": "loan"}, False]

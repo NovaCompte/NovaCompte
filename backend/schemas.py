@@ -1676,7 +1676,8 @@ class LoanInstallmentHelperRead(BaseModel):
 
 
 SubscriptionRhythm = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"]
-SubscriptionKind = Literal["subscription", "bill", "insurance", "other"]
+# subscription, bill, insurance, loan, other, or a kind named by the user (subscriptions_service checks it).
+SubscriptionKind = Annotated[str, Field(max_length=200)]
 
 
 class SubscriptionDecision(BaseModel):

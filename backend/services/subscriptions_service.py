@@ -5,6 +5,7 @@ that recognize the payments. Dates, prices, cost and alerts are computed from th
 a correction or a deletion is always taken into account.
 """
 
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -18,7 +19,13 @@ from backend.services.errors import NotFoundError, ValidationError
 from backend.services.recurring import RHYTHMS, Payment, Stream, recurring_key, related
 from backend.services.suggestions_service import category_path
 
-KINDS = ("subscription", "bill", "insurance", "other")
+KINDS = ("subscription", "bill", "insurance", "loan", "other")
+"""Built-in kinds. The user may type others ("Dons"): they are kept as written, and last as long as a payment has them."""
+KIND_LENGTH = 40
+_KIND_WORDS = {
+    "abonnement": "subscription", "subscription": "subscription", "facture": "bill", "bill": "bill", "assurance": "insurance",
+    "insurance": "insurance", "pret": "loan", "loan": "loan", "autre": "other", "other": "other",
+}
 STATUSES = ("active", "ended", "dismissed")
 HISTORY_DAYS = 5 * 366
 """Operations read: enough to see a yearly payment several times."""
@@ -35,6 +42,7 @@ _BILLS = frozenset(
     "BOUYGUES CANTINE CHARGES CRECHE DGFIP EAU EAUX EDF EKWATEUR ELECTRICITE ENERGIE ENGIE FINANCE FINANCES FREE GAZ IMMOBILIER IMPOT "
     "IMPOTS LOYER OHM ORANGE RED SAUR SFR SOSH SUEZ SYNDIC TAXE TAXES TELEPHONE TOTALENERGIES TRESOR VATTENFALL VEOLIA".split()
 )
+_LOANS = frozenset("CETELEM COFIDIS EMPRUNT EMPRUNTS FRANFINANCE PRET PRETS SOFINCO YOUNITED".split())
 _SMALL_WORDS = frozenset("AU AUX ET EN DU SUR OU MA MON".split())
 _ACRONYMS = frozenset("AXA BNP CAF CIC CNP DGFIP EDF GAN GMF IARD LCL MAAF MACIF MAIF MGEN MMA OVH RATP RED SFR SNCF TV URSSAF".split())
 
@@ -174,11 +182,18 @@ def display_name(key: str) -> str:
     return " ".join(words)
 
 
+def _is_renamed(record: Subscription) -> bool:
+    """Whether the name is the user's own: the screen then recalls the bank label, no longer readable in it."""
+    return record.name != display_name(record.payee_key)
+
+
 def guess_kind(stream: Stream, category: str | None) -> str:
-    """subscription, bill or insurance, from the words of the label and of the category; the user can change it."""
+    """subscription, bill, insurance or loan, from the words of the label and of the category; the user can change it."""
     words = set(stream.key.split()) | set(recurring_key(category or "").split())
     if words & _INSURANCE:
         return "insurance"
+    if words & _LOANS or {"CREDIT", "IMMOBILIER"} <= words:
+        return "loan"
     if words & _BILLS or not stream.steady:
         return "bill"
     return "subscription"
@@ -200,7 +215,8 @@ def _item(context: _Context, stream: Stream | None, record: Subscription | None)
     """One line of the tab: a followed, cancelled or dismissed payment (record) or a proposal (record None)."""
     if stream is None:
         return {
-            "id": record.id, "key": record.payee_key, "name": record.name, "kind": record.kind, "status": record.status,
+            "id": record.id, "key": record.payee_key, "name": record.name, "renamed": _is_renamed(record), "kind": record.kind,
+            "status": record.status,
             "rhythm": record.rhythm, "currency": "EUR", "amount": record.amount, "yearly": 0.0, "monthly": 0.0,
             "steady": True, "count": 0, "first_date": None, "last_date": None, "next_date": None, "state": "unknown",
             "changes": [], "evolution": None, "accounts": [], "category_id": None, "category": None, "payments": [],
@@ -227,6 +243,7 @@ def _item(context: _Context, stream: Stream | None, record: Subscription | None)
         "id": record.id if record else None,
         "key": record.payee_key if record else stream.key,
         "name": record.name if record else display_name(stream.key),
+        "renamed": record is not None and _is_renamed(record),
         "kind": record.kind if record else guess_kind(stream, path),
         "status": record.status if record else "proposed",
         "rhythm": stream.rhythm.code,
@@ -275,6 +292,12 @@ def _alerts(item: dict, record: Subscription, due: date, reference: date) -> lis
     return [alert for alert in alerts if record.seen_until is None or alert["date"] > record.seen_until]
 
 
+def kind_order(kinds) -> list[str]:
+    """The built-in kinds, then those of the user by name, "other" last."""
+    own = sorted((kind for kind in set(kinds) if kind not in KINDS), key=_plain)
+    return [*KINDS[:-1], *own, KINDS[-1]]
+
+
 def totals(items: list[dict]) -> list[dict]:
     """Cost of the followed payments still running, by currency (the largest first), whole and by kind."""
     found: dict[str, dict] = {}
@@ -288,7 +311,7 @@ def totals(items: list[dict]) -> list[dict]:
     result = []
     for total in sorted(found.values(), key=lambda value: -value["yearly"]):
         yearly = round(total["yearly"], 2)
-        by_kind = {kind: round(total["by_kind"][kind], 2) for kind in KINDS if total["by_kind"].get(kind)}
+        by_kind = {kind: round(total["by_kind"][kind], 2) for kind in kind_order(total["by_kind"]) if total["by_kind"].get(kind)}
         result.append({**total, "yearly": yearly, "monthly": round(yearly / 12, 2), "by_kind": by_kind})
     return result
 
@@ -302,7 +325,7 @@ def overview(
     """Everything the tab shows.
 
     {"items": followed, "proposals": regular payments without a decision, still running, "ended", "dismissed",
-    "totals": cost by currency, "alerts": [{subscription_id, name, type, date, ...}], "has_separate": whether some
+    "totals": cost by currency, "kinds": built-in kinds and those the user added, "alerts": [{subscription_id, name, type, date, ...}], "has_separate": whether some
     accounts are left out}. Each list is sorted by cost over a year, the highest first.
 
     today and account_ids serve the printable review: a past day, and exactly these accounts.
@@ -337,6 +360,7 @@ def overview(
         "ended": lists["ended"],
         "dismissed": lists["dismissed"],
         "totals": totals(lists["active"]),
+        "kinds": kind_order(record.kind for record in records),
         "alerts": alerts,
         "has_separate": session.exec(select(Account.id).where(Account.tracked_separately.is_(True))).first() is not None,
     }
@@ -363,6 +387,30 @@ def _checked(field: str, value: str, allowed) -> str:
     return value
 
 
+def _plain(text: str) -> str:
+    """Text without accents nor case, to compare what the user types."""
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").casefold() or text.casefold()
+
+
+def _kind(session: Session, value: str | None) -> str:
+    """The kind to store: a built-in code (also given by its French or English name), one already used, or a new one.
+
+    "pret" gives "loan", and "dons" gives "Dons" when a payment already has it: one kind never has two spellings.
+    """
+    name = " ".join((value or "").split())
+    if not name:
+        raise ValidationError("A kind is required", "Le type est obligatoire.")
+    if len(name) > KIND_LENGTH:
+        raise ValidationError(f"Kind too long (max {KIND_LENGTH})", f"Le type est trop long ({KIND_LENGTH} caractères au plus).")
+    if name in KINDS:
+        return name
+    plain = _plain(name)
+    if plain in _KIND_WORDS:
+        return _KIND_WORDS[plain]
+    used = session.exec(select(Subscription.kind).distinct()).all()
+    return next((kind for kind in used if _plain(kind) == plain), name)
+
+
 def _get(session: Session, subscription_id: int) -> Subscription:
     """The decision, or NotFoundError."""
     record = session.get(Subscription, subscription_id)
@@ -382,8 +430,7 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
     for decision in decisions:
         _checked("rhythm", decision["rhythm"], RHYTHMS)
         _checked("status", decision["status"], ("active", "dismissed"))
-        if decision.get("kind"):
-            _checked("kind", decision["kind"], KINDS)
+        kind = _kind(session, decision["kind"]) if decision.get("kind") else None
         key, amount = decision.get("key"), decision.get("amount")
         if decision.get("transaction_id") is not None:
             transaction = session.get(Transaction, decision["transaction_id"])
@@ -394,17 +441,17 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
             key, amount = recurring_key(transaction.payee), -transaction.amount
         if not key or not amount:
             raise ValidationError("Payment not described", "Indiquez l'opération, ou la clé et le montant de la proposition.")
-        ready.append((key, round(amount, 2), decision))
+        ready.append((key, round(amount, 2), kind, decision))
 
     ids = []
-    for key, amount, decision in ready:
+    for key, amount, kind, decision in ready:
         record = session.exec(
             select(Subscription).where(Subscription.payee_key == key, Subscription.amount == amount)
         ).first() or Subscription(payee_key=key, amount=amount, name=display_name(key), kind="subscription", rhythm=decision["rhythm"], status="active")
         record.rhythm = decision["rhythm"]
         record.status = decision["status"]
         record.ended_on = None
-        record.kind = decision.get("kind") or record.kind
+        record.kind = kind or record.kind
         record.name = (decision.get("name") or "").strip() or record.name
         if decision.get("note") is not None:
             record.note = decision["note"].strip() or None
@@ -430,7 +477,7 @@ def update(session: Session, subscription_id: int, changes: dict, today: date | 
             raise ValidationError("A name is required", "Le nom est obligatoire.")
         record.name = name
     if "kind" in changes:
-        record.kind = _checked("kind", changes["kind"], KINDS)
+        record.kind = _kind(session, changes["kind"])
     if "rhythm" in changes:
         record.rhythm = _checked("rhythm", changes["rhythm"], RHYTHMS)
     if "note" in changes:
