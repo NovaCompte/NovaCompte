@@ -217,3 +217,30 @@ def test_accounts_are_filtered_and_remembered():
     assert out["saved"][1] == {"accounts": [], "persons": [6], "tracked": "without"} and out["locked"] is True
     assert out["seen"] == [True, False] and out["all"] == "with"
     assert out["note"] == "2 paiements suivis sont sur d'autres comptes. Voir tous les comptes"
+
+
+def test_a_filter_read_while_the_list_is_loading_is_applied():
+    """Opening the page on this tab asks for the list and for the saved filter at the same time."""
+    out = run_scenario(SETUP + r"""
+    const waiting = [];
+    page.window.api.listSubscriptions = (choice) => new Promise((resolve) => { waiting.push({ choice, resolve }); });
+    shown();
+    preferences["ui.subscriptions_filter"]('{"tracked": "with"}');
+    const asked = waiting.map((request) => request.choice);
+    waiting.at(-1).resolve(overview({ items: [item(), item({ id: 2, name: "Tenue", accounts: ["Commun"] })] })); await flush();
+    waiting[0].resolve(overview({ items: [item()], hidden: 1 })); await flush();  // the late answer without the filter
+    const tracked = page.byId("subscriptions-filters").children.flatMap((node) => node.children ?? []).find((node) => node.tagName === "SELECT");
+    return { asked, tracked: tracked.value, text: body().textContent };
+    """)
+    assert out["asked"] == [{}, {"tracked": "with"}] and out["tracked"] == "with"
+    assert "Tenue" in out["text"] and "autre compte" not in out["text"]
+
+
+def test_a_filter_read_before_the_tab_is_opened_asks_for_the_list_once():
+    out = run_scenario(SETUP + r"""
+    preferences["ui.subscriptions_filter"]('{"tracked": "with"}'); await flush();
+    const before = calls.length;
+    await open({ items: [item()] });
+    return { before, asked: calls.filter((call) => call[0] === "list").map((call) => call[1]) };
+    """)
+    assert out == {"before": 0, "asked": [{"tracked": "with"}]}

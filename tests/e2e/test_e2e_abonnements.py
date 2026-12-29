@@ -179,10 +179,17 @@ def test_payments_are_filtered_by_account_and_separate_ones_are_announced(page, 
         line = subscriptions.locator("#subscriptions-followed tr", has_text=moved["name"])
         line.first.wait_for()
         assert "À jour" in line.first.inner_text()
+        # The choice is remembered, even when the page opens on this tab and the list without it answers last.
+        late = []
+        page.route("**/subscriptions", lambda route: late.append(route))
         page.reload()
-        page.wait_for_selector("#app-main")
-        open_tab(page, "abonnements")
-        line.first.wait_for()  # the choice is remembered
+        line.first.wait_for()
+        assert late, "the first list was asked before the filter was known"
+        for route in late:
+            route.continue_()
+        page.unroute("**/subscriptions")
+        settled(page)
+        assert line.first.is_visible() and not subscriptions.get_by_text("est sur un autre compte").count()
         bar = subscriptions.locator("#subscriptions-filters")
         assert bar.locator("#subscriptions-tracked").input_value() == "with"
         bar.locator("summary", has_text="Comptes").click()

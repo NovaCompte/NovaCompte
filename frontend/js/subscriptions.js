@@ -1008,7 +1008,8 @@
         window.api.loadPreference(FILTER_SETTING, (value) => {
             const before = JSON.stringify(state.filter);
             state.filter = readFilter(value);
-            if (!state.data || JSON.stringify(state.filter) === before) return;
+            // state.seq, not state.data: a first load may be on its way without the filter (the page opens on this tab).
+            if (!state.seq || JSON.stringify(state.filter) === before) return;
             syncFilters();
             load();
         });
