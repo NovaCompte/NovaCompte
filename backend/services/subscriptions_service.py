@@ -182,7 +182,7 @@ def _assign(session: Session, context: _Context) -> _Assigned:
     for item in pool:
         groups[context.accounts[item.account_id].tracked_separately].append(item)
     found = [stream for group in groups.values() for stream in recurring.find_streams(group)]
-    matched = _match(records, found)
+    matched = _match(records, found, attached)
     taken = {number for stream in found for item in stream.payments for number in item.ids}
 
     streams: dict[int, Stream] = {}
@@ -207,14 +207,22 @@ def _assign(session: Session, context: _Context) -> _Assigned:
     return _Assigned(records, streams, proposals, names, detached)
 
 
-def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stream]:
+def _match(records: list[Subscription], streams: list[Stream], attached: dict[int, int]) -> dict[int, Stream]:
     """Stream of each decision, by its id. A stream belongs to one decision only.
 
     A stream that contains the amount kept with the decision comes first, then the same words,
-    then the closest price: two subscriptions of one merchant are told apart by their price. Between two streams
-    that suit as well, the latest wins: an old one of the same price would leave the current payments proposed for
-    ever, whatever the user answers.
+    then the closest price: two subscriptions of one merchant are told apart by their price. When the price is the
+    same too (a bank that takes its fee on two accounts), the attached operations tell them apart (attached: decision of
+    each operation, see _anchor): a stream is left to the decision it holds an operation of, and a decision does not leave
+    its own stream for one that ran at the same time. Between two streams that still suit as well, the latest wins: an
+    old one of the same price would leave the current payments proposed for ever, whatever the user answers.
     """
+    owners = [{attached[number] for item in stream.payments for number in item.ids if number in attached} for stream in streams]
+    anchored: dict[int, date] = defaultdict(lambda: date.min)
+    """Last day of the streams that hold an operation of each decision."""
+    for stream, found_owners in zip(streams, owners):
+        for number in found_owners:
+            anchored[number] = max(anchored[number], stream.last.day)
     pairs = []
     for record in records:
         cents = round(record.amount * 100)
@@ -224,7 +232,8 @@ def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stre
             known = any(item.cents == cents for item in stream.payments)
             gap = min(abs(item.cents - cents) for item in stream.payments) / max(cents, 1)
             if known or gap <= recurring.SIMILAR - 1 or not stream.steady:
-                pairs.append((not known, _own_key(record) != stream.key, gap, -stream.last.day.toordinal(), record.id, number))
+                other = record.id not in owners[number] and (bool(owners[number]) or stream.payments[0].day <= anchored[record.id])
+                pairs.append((not known, _own_key(record) != stream.key, gap, other, -stream.last.day.toordinal(), record.id, number))
     found: dict[int, Stream] = {}
     used: set[int] = set()
     for *_, record_id, number in sorted(pairs):
@@ -622,8 +631,9 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
     """Follow or dismiss payments; returns the ids. All are checked before the first is written.
 
     Each decision has rhythm, status ("active" or "dismissed"), optional name, kind and note, and tells which
-    payment: key and amount of a proposal, or transaction_id of an expense (added by hand). Deciding
-    again on the same key and amount changes the existing decision.
+    payment: key and amount of a proposal, or transaction_id of an expense (added by hand). A proposal may give both:
+    the operation tells it from another one of the same words and price. Deciding again on the same payment changes
+    the existing decision; a proposal that no decision holds is another payment, and gets its own.
     """
     ready = []
     for decision in decisions:
@@ -633,15 +643,21 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
         key, amount = decision.get("key"), decision.get("amount")
         if decision.get("transaction_id") is not None:
             transaction = _expense(session, decision["transaction_id"])
-            key, amount = recurring_key(transaction.payee), -transaction.amount
+            if not key or not amount:
+                key, amount = recurring_key(transaction.payee), -transaction.amount
         if not key or not amount:
             raise ValidationError("Payment not described", "Indiquez l'opération, ou la clé et le montant de la proposition.")
         ready.append((key, round(amount, 2), kind, decision))
 
+    # Read once, before the first write: who holds what is what the user saw when deciding.
+    assigned = _assign(session, _load(session, date.today()))
+    holders = _taken(assigned)
     ids = []
     for key, amount, kind, decision in ready:
-        same_price = session.exec(select(Subscription).where(Subscription.amount == amount)).all()
-        record = next((known for known in same_price if _own_key(known) == key), None) or Subscription(payee_key=key, amount=amount, name=display_name(key), kind="subscription", rhythm=decision["rhythm"], status="active")
+        proposal = _proposal(assigned, key, amount, decision.get("transaction_id"))
+        record = _decided(session, assigned, holders, key, amount, decision.get("transaction_id"), None if proposal is None else ids)
+        if record is None:
+            record = Subscription(payee_key=key, amount=amount, name=display_name(key), kind="subscription", rhythm=decision["rhythm"], status="active")
         record.rhythm = decision["rhythm"]
         record.status = decision["status"]
         record.ended_on = None
@@ -654,10 +670,60 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
         session.flush()
         ids.append(record.id)
         number = decision.get("transaction_id")
-        if number is not None and session.exec(select(SubscriptionLink.id).where(SubscriptionLink.transaction_id == number)).first():
+        if proposal is not None:
+            _anchor(session, assigned, record, proposal)
+        elif number is not None and session.exec(select(SubscriptionLink.id).where(SubscriptionLink.transaction_id == number)).first():
             attach(session, record.id, [number])  # taken out of another line, or attached to it: this one gets it
     session.commit()
     return ids
+
+
+def _proposal(assigned: _Assigned, key: str, amount: float, transaction_id: int | None) -> Stream | None:
+    """The proposal a decision is about: the one of this operation, or else of these words and this price; None without one."""
+    for stream in assigned.proposals:
+        if transaction_id is not None:
+            if any(transaction_id in item.ids for item in stream.payments):
+                return stream
+        elif stream.key == key and recurring.stream_facts(stream).amount == round(amount * 100):
+            return stream
+    return None
+
+
+def _decided(
+    session: Session, assigned: _Assigned, holders: dict[int, Subscription], key: str, amount: float,
+    transaction_id: int | None, busy: list[int] | None,
+) -> Subscription | None:
+    """The decision to change for this payment, None to make a new one.
+
+    busy is None when the payment is not a proposal: the decision of the same words and price is then the one, first
+    of all the one that holds the operation. For a proposal, it lists the decisions already made in the same request:
+    neither those nor the ones that have payments can take it.
+    """
+    same = [
+        record for record in session.exec(select(Subscription).where(Subscription.amount == amount).order_by(Subscription.id)).all()
+        if _own_key(record) == key
+    ]
+    if busy is not None:
+        return next((record for record in same if record.id not in assigned.streams and record.id not in busy), None)
+    holder = holders.get(transaction_id)
+    return holder if holder in same else next(iter(same), None)
+
+
+def _anchor(session: Session, assigned: _Assigned, record: Subscription, proposal: Stream) -> None:
+    """Attach the last payment of a proposal to its decision, and do the same for the decisions of the same words.
+
+    Two payments of the same words, price and day (the fee of a bank on two accounts) have nothing else to tell them
+    apart: without an operation of its own, each decision could take the payments of the other at the next import.
+    """
+    held = set(session.exec(select(SubscriptionLink.transaction_id).where(SubscriptionLink.attached.is_(True))).all())
+    anchors = [(record, proposal)]
+    anchors += [
+        (other, assigned.streams[other.id]) for other in assigned.records
+        if other.id != record.id and other.id in assigned.streams and _own_key(other) == _own_key(record)
+    ]
+    for owner, stream in anchors:
+        if not held.intersection(number for item in stream.payments for number in item.ids):
+            session.add(SubscriptionLink(subscription_id=owner.id, transaction_id=stream.last.ids[0], attached=True))
 
 
 def attach(session: Session, subscription_id: int, transaction_ids: list[int]) -> None:

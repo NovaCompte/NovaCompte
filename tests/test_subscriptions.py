@@ -408,7 +408,8 @@ def test_links_and_names_go_with_the_line_and_with_the_operation(session):
     service.attach(session, number, [renamed[0].id])
     service.detach(session, number, [renamed[1].id])
     transactions_service.delete_transaction(session, renamed[1].id)
-    assert [link.transaction_id for link in session.exec(select(SubscriptionLink)).all()] == [renamed[0].id]
+    left = {link.transaction_id for link in session.exec(select(SubscriptionLink)).all()}
+    assert renamed[0].id in left and renamed[1].id not in left
     service.forget(session, number)
     assert session.exec(select(SubscriptionLink)).all() == [] and session.exec(select(SubscriptionName)).all() == []
 
@@ -496,3 +497,79 @@ def test_the_same_merchant_on_a_separate_account_stays_apart(session):
     add(session, "ENERGIE SUD", [80, 95, 70, 88, 91, 77, 84])
     add(session, "ENERGIE SUD", [140, 120, 155, 131, 149, 128, 137], date(2026, 1, 19), account=2)
     assert [len(view(session, choice=AccountChoice(tracked=tracked))["proposals"]) for tracked in ("without", "only", "with")] == [1, 1, 2]
+
+
+BOTH = AccountChoice(tracked="with")
+
+
+def bank_fees(session):
+    """The same bank takes the same fee on the same day, on the user's account and on the joint one."""
+    for account in (1, 2):
+        add(session, "F TENUE DE COMPTE", [2.2] + [2.25] * 5, date(2026, 1, 31), account=account)
+
+
+def accounts_of(data, name):
+    """Accounts of each line of a list."""
+    return sorted(item["accounts"][0] for item in data[name])
+
+
+def decision(item, status="active", **more):
+    """What the screen sends for a proposal: the operation tells it from another of the same name and price."""
+    return {"status": status, "transaction_id": item["payments"][0]["transaction_ids"][0], **{k: item[k] for k in ("key", "amount", "rhythm", "kind")}, **more}
+
+
+@pytest.mark.parametrize("with_operation", [True, False])
+def test_the_same_fee_on_two_accounts_makes_two_lines(session, with_operation):
+    bank_fees(session)
+    follow(session, "Tenue")
+    for link in session.exec(select(SubscriptionLink)).all():
+        session.delete(link)  # a decision made before operations were kept with it
+    session.commit()
+    (left,) = view(session, choice=BOTH)["proposals"]
+    assert left["accounts"] == ["Commun"]
+    sent = decision(left, name="Frais du commun")
+    if not with_operation:
+        del sent["transaction_id"]
+    service.decide(session, [sent])
+    data = view(session, choice=BOTH)
+    assert data["proposals"] == [] and {item["name"]: item["accounts"] for item in data["items"]} == {"Tenue": ["Courant"], "Frais du commun": ["Commun"]}
+    service.decide(session, [sent])
+    assert len(view(session, choice=BOTH)["items"]) == 2, "a second click changes the line, it adds none"
+
+
+def test_dismissing_the_fee_of_one_account_leaves_the_other_followed(session):
+    bank_fees(session)
+    follow(session, "Tenue")
+    service.decide(session, [decision(view(session, choice=BOTH)["proposals"][0], "dismissed")])
+    data = view(session, choice=BOTH)
+    assert (accounts_of(data, "items"), accounts_of(data, "dismissed"), data["proposals"]) == (["Courant"], ["Commun"], [])
+
+
+def test_each_of_two_equal_fees_keeps_its_account_whatever_the_order(session):
+    bank_fees(session)
+    joint = next(item for item in view(session, choice=BOTH)["proposals"] if item["accounts"] == ["Commun"])
+    number = service.decide(session, [decision(joint, name="Commun")])[0]
+    own = view(session, choice=BOTH)["proposals"]
+    assert [item["accounts"] for item in own] == [["Courant"]]
+    other = service.decide(session, [decision(own[0], name="Courant")])[0]
+    # One statement is imported before the other, then the price changes.
+    for account in (1, 2):
+        add(session, "F TENUE DE COMPTE", [2.3], date(2026, 7, 31), account=account)
+        data = view(session, choice=BOTH, today=date(2026, 8, 10))
+        assert {item["id"]: item["accounts"] for item in data["items"]} == {number: ["Commun"], other: ["Courant"]}
+        assert data["proposals"] == []
+
+
+def test_follow_all_takes_equal_fees_in_one_go(session):
+    bank_fees(session)
+    service.decide(session, [decision(item) for item in view(session, choice=BOTH)["proposals"]])
+    data = view(session, choice=BOTH)
+    assert accounts_of(data, "items") == ["Commun", "Courant"] and data["proposals"] == []
+
+
+def test_a_followed_payment_that_stops_then_starts_again_keeps_its_line(session):
+    add(session, "PRLV SEPA GYMCLUB", [30] * 5, date(2025, 6, 5))
+    follow(session, "Gymclub")
+    add(session, "PRLV SEPA GYMCLUB", [30] * 4, date(2026, 4, 5))
+    data = view(session)
+    assert data["proposals"] == [] and (data["items"][0]["last_date"], data["items"][0]["state"]) == (date(2026, 7, 5), "ok")

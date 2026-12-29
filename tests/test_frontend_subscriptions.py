@@ -5,7 +5,7 @@ from tests.js_runner import run_scenario
 SETUP = r"""
 const item = (more) => ({ id: 1, key: "NETFLIX", name: "Netflix", renamed: false, kind: "subscription", status: "active", rhythm: "monthly", currency: "EUR",
     amount: 13.49, yearly: 161.88, monthly: 13.49, steady: true, count: 7, last_date: "2026-07-05", next_date: "2026-08-05", state: "ok",
-    changes: [], evolution: null, accounts: ["Courant"], category: null, payments: [{ date: "2026-07-05", amount: 13.49, payee: "NETFLIX" }], note: null, ended_on: null, alerts: [], ...more });
+    changes: [], evolution: null, accounts: ["Courant"], category: null, payments: [{ date: "2026-07-05", amount: 13.49, payee: "NETFLIX", transaction_ids: [70] }], note: null, ended_on: null, alerts: [], ...more });
 const overview = (more) => ({ items: [], proposals: [], ended: [], dismissed: [], totals: [], kinds: ["subscription", "bill", "insurance", "loan", "other"], alerts: [], hidden: 0, ...more });
 let answer = overview({});
 const calls = [];
@@ -41,7 +41,7 @@ def test_proposals_are_followed_or_dismissed():
     return { text, sent: calls.filter((call) => call[0] === "decide"), toasts: page.toasts.map((toast) => toast.message) };
     """)
     assert "Paiements réguliers trouvés (2)" in out["text"] and "env. 13,49" in out["text"]
-    assert out["sent"][0][1] == [{"key": "NETFLIX", "amount": 13.49, "rhythm": "monthly", "kind": "subscription", "name": "Netflix", "status": "dismissed"}]
+    assert out["sent"][0][1] == [{"key": "NETFLIX", "amount": 13.49, "transaction_id": 70, "rhythm": "monthly", "kind": "subscription", "name": "Netflix", "status": "dismissed"}]
     assert [row["status"] for row in out["sent"][1][1]] == ["active", "active"]
     assert out["toasts"] == ["2 paiements suivis."]
 

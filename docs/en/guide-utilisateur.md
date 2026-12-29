@@ -1135,6 +1135,8 @@ This card is below the payments followed. Click its title to fold it or open it 
 
 The "Account" column says where the payment leaves from; if it has changed account, the last one used comes first.
 
+Two lines may have the same name, the same price and the same date: look at the "Account" column. A bank, for example, takes the same account fee on your account and on an account tracked separately. These are two payments: each line is followed, dismissed and renamed without touching the other.
+
 1. Click the name of a payment to see the transactions found and their line.
 2. Click "Follow" to keep it, or "Dismiss" so that it is no longer offered.
 3. If the name means nothing to you, click the pencil: give your own, add a note if needed, then click "Follow".

@@ -1135,6 +1135,8 @@ Cette carte est sous les paiements suivis. Cliquez sur son titre pour la replier
 
 La colonne "Compte" dit d'où part le paiement ; s'il a changé de compte, le dernier utilisé vient en premier.
 
+Deux lignes peuvent avoir le même nom, le même prix et la même date : regardez la colonne "Compte". Une banque prend par exemple les mêmes frais de tenue de compte sur votre compte et sur un compte suivi à part. Ce sont deux paiements : chaque ligne se suit, s'écarte et se renomme sans toucher à l'autre.
+
 1. Cliquez sur le nom d'un paiement pour voir les opérations trouvées et leur courbe.
 2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé.
 3. Si le nom ne vous dit rien, cliquez sur le crayon : donnez le vôtre, ajoutez une note si besoin, puis cliquez sur "Suivre".

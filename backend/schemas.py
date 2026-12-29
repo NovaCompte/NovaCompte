@@ -1681,7 +1681,8 @@ SubscriptionKind = Annotated[str, Field(max_length=200)]
 
 
 class SubscriptionDecision(BaseModel):
-    """Follow or dismiss a regular payment: a proposal (key and amount) or an expense added by hand (transaction_id)."""
+    """Follow or dismiss a regular payment: a proposal (key and amount, with the transaction_id of one of its payments
+    when another has the same ones) or an expense added by hand (transaction_id alone)."""
 
     model_config = ConfigDict(extra="forbid")
 

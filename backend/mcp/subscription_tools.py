@@ -59,7 +59,8 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
         name="track_subscription",
         description=(
             "Suit (status active) ou écarte (status dismissed) un paiement régulier, à la demande de l'utilisateur. "
-            "Pour une proposition de list_subscriptions : donner sa key, son amount et son rhythm tels quels. Pour "
+            "Pour une proposition de list_subscriptions : donner sa key, son amount et son rhythm tels quels, et en transaction_id "
+            "une opération de ses payments (deux comptes peuvent payer le même montant au même nom). Pour "
             "un paiement que NovaCompte n'a pas trouvé seul : donner transaction_id (une dépense, voir "
             "search_transactions) et rhythm. Facultatifs : name (nom affiché), kind (un de kinds, ou un nouveau nom de type) et note. Ne modifie aucune "
             "opération. Renvoie {id}."

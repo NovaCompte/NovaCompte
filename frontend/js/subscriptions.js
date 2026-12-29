@@ -288,9 +288,12 @@
         });
     }
 
-    /** Body of a decision about a proposal. */
+    /**
+     * Body of a decision about a proposal. Its last operation tells it from another one of the same name and price: a
+     * bank takes the same fee on two accounts.
+     */
     function decision(item, status) {
-        return { key: item.key, amount: item.amount, rhythm: item.rhythm, kind: item.kind, name: item.name, status };
+        return { key: item.key, amount: item.amount, transaction_id: lastOperation(item), rhythm: item.rhythm, kind: item.kind, name: item.name, status };
     }
 
     /** Follow or dismiss proposals. */
@@ -494,9 +497,14 @@
         for (const input of body.querySelectorAll(".subscription-dense")) input.checked = state.view.dense;
     }
 
+    /** Id of the latest operation of a payment, null without one. */
+    function lastOperation(item) {
+        return item.payments[0]?.transaction_ids?.[0] ?? null;
+    }
+
     /** What tells a proposal from the others: it has no id. */
     function proposalId(item) {
-        return `${item.key}|${item.amount}`;
+        return `${item.key}|${item.amount}|${lastOperation(item)}`;
     }
 
     /**
