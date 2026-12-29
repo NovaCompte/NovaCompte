@@ -354,6 +354,8 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 - Un type (`kind`) est un code connu (`KINDS`) ou un nom donné par l'utilisateur, gardé tel quel dans la même colonne : pas de table des types. `_kind` ramène les variantes (« prêt », « Loan », « dons ») à une seule écriture ; `overview` renvoie `kinds`, la liste à proposer.
 - `_assign` donne à chaque décision ses paiements : clés réécrites (`_rename`, le nom le plus précis gagne), détection, puis liens de l'utilisateur. Un lien vise l'id d'une opération : `delete_transaction_rows` le supprime avec elle, car SQLite peut redonner cet id.
 - `_near` compte, pour un paiement qui manque, les dépenses du même prix (à 2 %) aux dates attendues. Elles sont proposées, jamais rattachées d'office : un prix seul ne prouve rien.
+- `_load` lit tous les comptes : le filtre (`AccountChoice`, comme le patrimoine) s'applique à la fin, sur le compte du dernier paiement. Filtrer avant ferait passer un paiement suivi pour absent. Les comptes suivis à part sont détectés à part des autres.
+- `begins` accepte un dernier mot coupé (« VIE MUT » pour « VIE MUTUELLE ») après deux mots entiers. Dans `_match`, à égalité, le flux le plus récent gagne : sinon la proposition en cours ne part jamais.
 - Les quatre listes de l'onglet passent par `paymentsTable` : `columnSet` décrit chaque colonne (titre, case, valeur de tri), `CHOICES` celles que l'utilisateur peut montrer. Colonnes, tri et lignes serrées sont gardés dans le réglage `ui.subscriptions_view` ; `readView` ignore ce qu'il ne connaît pas.
 - Essais : `tests/test_recurring.py`, `tests/test_subscriptions.py`, `tests/test_frontend_subscriptions.py`, `tests/e2e/test_e2e_abonnements.py`.
 

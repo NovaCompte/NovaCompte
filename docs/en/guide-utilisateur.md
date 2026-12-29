@@ -1210,7 +1210,13 @@ Three alerts appear at the top of the tab and in the "To do" block of the dashbo
 
 NovaCompte cannot guess a yearly subscription paid only once. Click "Add a payment", search for one of its transactions by name, choose it, give its pace, then click "Follow". The following payments will be linked by themselves.
 
-[Accounts tracked separately](#account-tracked-separately) (joint account, a child's account) are not read, unless you tick "With the accounts tracked separately".
+### Choose the accounts
+
+The lists at the top of the tab filter the payments by account and by person. A payment belongs to the account that paid it last. The totals and the alerts of the tab follow this choice, which NovaCompte remembers.
+
+[Accounts tracked separately](#account-tracked-separately) (joint account, a child's account) are left out at first. Choose "With" or "Only" in "Accounts tracked separately" to see them. A ticked account or person is always shown.
+
+When followed payments are on other accounts, a line under the list says how many. "Show all accounts" shows them.
 
 ## Markets tab
 

@@ -135,7 +135,7 @@ def test_followed_payments_of_the_accounts_only(session):  # noqa: F811
         for month in range(1, 7):
             session.add(Transaction(account_id=account.id, date=date(2026, month, 5), amount=amount, payee=name, raw_payee=name))
     session.commit()
-    found = subscriptions_service.overview(session, True, date(2026, 6, 30))["proposals"]
+    found = subscriptions_service.overview(session, AccountChoice(tracked="with"), date(2026, 6, 30))["proposals"]
     subscriptions_service.decide(session, [{"key": row["key"], "amount": row["amount"], "rhythm": "monthly", "status": "active"} for row in found])
     data = review(session)["subscriptions"]
     assert [row["name"] for row in data["items"]] == ["Netflix"] and data["totals"][0]["yearly"] == 156.0

@@ -166,3 +166,11 @@ def test_the_end_of_a_promotion_is_an_increase_once_the_new_price_is_proven():
     # Another price that starts long after is another subscription.
     later = monthly("PRLV FREE", [19.99] * 6, date(2025, 1, 5)) + monthly("PRLV FREE", [39.99] * 4, date(2025, 11, 5))
     assert len(find_streams(later)) == 2
+
+
+def test_labels_cut_at_different_lengths_name_the_same_payee():
+    from backend.services.recurring import related
+
+    assert related("ALMA ASSURANCES VIE MUT", "ALMA ASSURANCES VIE MUTUELLE") and related("ABC", "ABC ASSURANCES")
+    assert not related("ALMA ASSURANCES VIE MUTUELLE", "ALMA ASSURANCES IARD MUTUELLE")
+    assert not related("CARREFOUR MAR", "CARREFOUR MARKET"), "one whole word before a cut one proves nothing"

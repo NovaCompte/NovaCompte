@@ -160,6 +160,43 @@ def test_sort_columns_and_density(page, server, subscriptions):
         server["client"].put("/settings/ui.subscriptions_view", json={"value": "{}"})
 
 
+def test_payments_are_filtered_by_account_and_separate_ones_are_announced(page, server, subscriptions):
+    client = server["client"]
+    data = client.get("/subscriptions").json()
+    name = data["proposals"][0]["accounts"][0]
+    account = next(item for item in client.get("/accounts").json() if item["name"] == name)
+    moved = next(item for item in data["proposals"] if item["accounts"] == [name])
+    body = {key: moved[key] for key in ("key", "amount", "rhythm", "kind", "name")}
+    client.post("/subscriptions", json={"decisions": [{**body, "status": "active"}]}).raise_for_status()
+    client.put(f"/accounts/{account['id']}", json={**account, "tracked_separately": True}).raise_for_status()
+    try:
+        page.reload()
+        page.wait_for_selector("#app-main")
+        open_tab(page, "abonnements")
+        subscriptions.get_by_text("1 paiement suivi est sur un autre compte.").wait_for()
+        assert subscriptions.locator("#subscriptions-followed").count() == 0
+        subscriptions.get_by_role("button", name="Voir tous les comptes").click()
+        line = subscriptions.locator("#subscriptions-followed tr", has_text=moved["name"])
+        line.first.wait_for()
+        assert "À jour" in line.first.inner_text()
+        page.reload()
+        page.wait_for_selector("#app-main")
+        open_tab(page, "abonnements")
+        line.first.wait_for()  # the choice is remembered
+        bar = subscriptions.locator("#subscriptions-filters")
+        assert bar.locator("#subscriptions-tracked").input_value() == "with"
+        bar.locator("summary", has_text="Comptes").click()
+        bar.get_by_label(name, exact=True).check()
+        settled(page)
+        assert bar.locator(".pivot-checks").first.is_visible(), "the list stays open while accounts are chosen"
+        assert set(subscriptions.locator("#subscriptions-proposals .subscription-account").all_inner_texts()) <= {name}
+        bar.get_by_role("button", name="Tout effacer").click()
+        subscriptions.get_by_text("1 paiement suivi est sur un autre compte.").wait_for()
+    finally:
+        client.put(f"/accounts/{account['id']}", json=account).raise_for_status()
+        client.put("/settings/ui.subscriptions_filter", json={"value": "{}"})
+
+
 def test_every_proposal_is_dismissed_at_once(page, server, subscriptions):
     subscriptions.get_by_role("button", name="Tout écarter").click()
     page.locator("#app-dialog").get_by_role("button", name="Tout écarter").click()

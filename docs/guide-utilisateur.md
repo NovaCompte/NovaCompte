@@ -1210,7 +1210,13 @@ Trois alertes s'affichent en haut de l'onglet et dans le bloc "À faire" du tabl
 
 NovaCompte ne peut pas deviner un abonnement annuel payé une seule fois. Cliquez sur "Ajouter un paiement", cherchez une de ses opérations par son nom, choisissez-la, donnez son rythme, puis cliquez sur "Suivre". Les paiements suivants seront rattachés seuls.
 
-Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant) ne sont pas lus, sauf si vous cochez "Avec les comptes suivis à part".
+### Choisir les comptes
+
+Les listes en haut de l'onglet filtrent les paiements par compte et par personne. Un paiement est rangé sous le compte qui l'a payé en dernier. Les totaux et les alertes de l'onglet suivent ce choix, que NovaCompte retient.
+
+Les [comptes suivis à part](#compte-suivi-a-part) (compte commun, compte d'un enfant) sont laissés de côté au départ. Choisissez "Avec" ou "Seulement" dans "Comptes suivis à part" pour les voir. Un compte ou une personne coché est toujours montré.
+
+Quand des paiements suivis sont sur d'autres comptes, une ligne sous la liste dit combien. "Voir tous les comptes" les affiche.
 
 ## Onglet Bourse
 

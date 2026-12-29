@@ -76,12 +76,25 @@ def recurring_key(payee: str) -> str:
     return " ".join(list(dict.fromkeys(useful or words))[:KEY_WORDS])
 
 
+def begins(key: str, name: str) -> bool:
+    """Whether a key starts with all the words of a name.
+
+    The last word may be cut ("ALMA ASSURANCES VIE MUT" for "MUTUELLE"): banks and imports shorten long labels at
+    different lengths. Two whole words must come before it, since a short beginning alone proves nothing.
+    """
+    words, start = key.split(), name.split()
+    if not start or len(words) < len(start) or words[: len(start) - 1] != start[:-1]:
+        return False
+    whole, last = words[len(start) - 1], start[-1]
+    return whole == last or (len(start) >= 3 and whole.startswith(last))
+
+
 def related(left: str, right: str) -> bool:
-    """Whether two keys can name the same payee: equal, or one starts with all the words of the other."""
+    """Whether two keys can name the same payee: equal, or one starts with the words of the other (see begins)."""
     if left == right:
         return True
     short, long = sorted((left, right), key=len)
-    return len(short) >= 4 and long.startswith(short + " ")
+    return len(short) >= 3 and begins(long, short)
 
 
 @dataclass(frozen=True)

@@ -5849,6 +5849,18 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     gap: 2px 8px;
 }
 
+.subscription-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+}
+
+.subscription-hidden {
+    margin: 0;
+}
+
 .subscription-tools {
     display: flex;
     flex: none;

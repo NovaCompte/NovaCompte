@@ -14,6 +14,7 @@
     const PROPOSALS_OPEN_SETTING = "ui.subscriptions_proposals_open";
     const RHYTHMS = ["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"];
     const VIEW_SETTING = "ui.subscriptions_view";
+    const FILTER_SETTING = "ui.subscriptions_filter";
     /** Columns shown before the user chooses; the name is always there. */
     const DEFAULT_COLUMNS = {
         followed: ["category", "account", "kind", "rhythm", "price", "yearly", "evolution", "last", "next", "state"],
@@ -29,7 +30,7 @@
     const SEARCH_DELAY_MS = 300;
     const SEARCH_LIMIT = 20;
 
-    const state = { data: null, kind: "all", separate: false, seq: 0, chart: null, picked: new Map(), proposalsOpen: true, view: defaultView() };
+    const state = { data: null, kind: "all", filter: readFilter("{}"), accounts: [], persons: [], seq: 0, chart: null, picked: new Map(), proposalsOpen: true, view: defaultView() };
 
     /** How the lists are shown until the user changes it: tight rows, the most expensive first. */
     function defaultView() {
@@ -140,6 +141,106 @@
         return t("{name} : paiement attendu le {date}, pas encore vu.", values);
     }
 
+    // ---- Accounts looked at ----
+
+    /** Boxes, counters and buttons of the filter bar; null until it is drawn. */
+    let filterNodes = null;
+
+    /**
+     * The saved filter, without what this version does not know.
+     * @param {string} text JSON written by setFilter
+     * @returns {{accounts: number[], persons: number[], tracked: "without"|"with"|"only"}} empty lists ask for any
+     */
+    function readFilter(text) {
+        let saved = null;
+        try {
+            saved = JSON.parse(text);
+        } catch (error) {
+            // Unreadable: the user's own accounts.
+        }
+        const ids = (value) => (Array.isArray(value) ? value.filter(Number.isInteger) : []);
+        return { accounts: ids(saved?.accounts), persons: ids(saved?.persons), tracked: ["with", "only"].includes(saved?.tracked) ? saved.tracked : "without" };
+    }
+
+    /** The filter as the server reads it. A ticked account or person is shown even when it is tracked separately. */
+    function choice() {
+        const { accounts, persons, tracked } = state.filter;
+        return { ...(accounts.length && { account_ids: accounts }), ...(persons.length && { person_ids: persons }), ...(tracked !== "without" && { tracked }) };
+    }
+
+    /** Change the filter, keep it in the base and read the payments again. */
+    function setFilter(changes) {
+        Object.assign(state.filter, changes);
+        window.api.savePreference(FILTER_SETTING, JSON.stringify(state.filter));
+        syncFilters();
+        load();
+    }
+
+    /** The account of this id, undefined when it is gone. */
+    function accountOf(id) {
+        return state.accounts.find((account) => account.id === id);
+    }
+
+    /** One list of boxes of the filter, kept in filterNodes for syncFilters. */
+    function filterList(key, label, items) {
+        const badge = h("span", { class: "badge" });
+        filterNodes.badges[key] = badge;
+        const lines = items.map(({ id, name }) => {
+            const input = h("input", { type: "checkbox", onchange: () => {
+                const others = state.filter[key].filter((known) => known !== id);
+                const changes = { [key]: input.checked ? [...others, id] : others };
+                // An account of a person who is not ticked would leave nothing to show.
+                const { persons } = changes;
+                if (persons?.length) changes.accounts = state.filter.accounts.filter((number) => persons.includes(accountOf(number)?.person_id));
+                setFilter(changes);
+            } });
+            const line = h("label", { class: "pivot-check" }, input, name);
+            filterNodes.boxes.push({ key, id, input, line });
+            return line;
+        });
+        return h("details", { class: "pivot-multi" }, h("summary", {}, label, " ", badge), h("div", { class: "pivot-checks" }, ...lines));
+    }
+
+    /** Build the filter bar; nothing to choose with a single account. */
+    function drawFilters() {
+        const { accounts, persons } = state;
+        const bar = document.getElementById("subscriptions-filters");
+        bar.hidden = accounts.length < 2;
+        const tracked = h("select", { id: "subscriptions-tracked", onchange: () => setFilter({ tracked: tracked.value }) },
+            h("option", { value: "without" }, t("Sans")), h("option", { value: "with" }, t("Avec")), h("option", { value: "only" }, t("Seulement")));
+        const clear = button(t("Tout effacer"), () => setFilter(readFilter("{}")), { class: "ghost small" });
+        filterNodes = { boxes: [], badges: {}, tracked, clear };
+        const names = window.ui.accountsMenuOrder(accounts).map((account) => ({ id: account.id, name: account.name + (account.is_closed ? ` ${t("(clos)")}` : "") }));
+        bar.replaceChildren(...[
+            filterList("accounts", t("Comptes"), names),
+            persons.length > 1 && filterList("persons", t("Personnes"), persons),
+            accounts.some((account) => account.tracked_separately) && h("label", { class: "check" }, t("Comptes suivis à part"), tracked),
+            clear,
+        ].filter(Boolean));
+        syncFilters();
+    }
+
+    /** Tick the boxes of the filter in use, count them, and show only the accounts of the ticked persons. */
+    function syncFilters() {
+        if (!filterNodes) return;
+        const { filter } = state;
+        for (const { key, id, input, line } of filterNodes.boxes) {
+            input.checked = filter[key].includes(id);
+            line.hidden = key === "accounts" && filter.persons.length > 0 && !filter.persons.includes(accountOf(id)?.person_id);
+        }
+        for (const [key, badge] of Object.entries(filterNodes.badges)) badge.textContent = filter[key].length || "";
+        filterNodes.tracked.value = filter.tracked;
+        filterNodes.tracked.disabled = filter.accounts.length + filter.persons.length > 0;
+        filterNodes.clear.hidden = !Object.keys(choice()).length;
+    }
+
+    /** Says how many followed payments the filter hides, with the way to see them; null when it hides none. */
+    function hiddenNote(count) {
+        if (!count) return null;
+        return h("p", { class: "hint subscription-hidden" }, tn(count, "{count} paiement suivi est sur un autre compte.", "{count} paiements suivis sont sur d'autres comptes."), " ",
+            h("button", { type: "button", class: "link-button", onclick: () => setFilter({ accounts: [], persons: [], tracked: "with" }) }, t("Voir tous les comptes")));
+    }
+
     // ---- Server ----
 
     /** Load the overview and draw the page. */
@@ -148,9 +249,11 @@
         const body = document.getElementById("subscriptions-body");
         body.setAttribute("aria-busy", "true");
         try {
-            const data = await window.api.listSubscriptions(state.separate);
+            const [data, accounts, persons] = await Promise.all([window.api.listSubscriptions(choice()), window.api.listAccounts(), window.api.listPersons()]);
             if (seq !== state.seq) return;
-            state.data = data;
+            const known = JSON.stringify([state.accounts, state.persons]);
+            Object.assign(state, { data, accounts, persons });
+            if (known !== JSON.stringify([accounts, persons])) drawFilters(); // not at each choice: it would close the open list
             draw();
         } catch (error) {
             if (seq === state.seq) window.ui.loadError(body, t("Impossible de charger les abonnements"), error, load);
@@ -192,7 +295,7 @@
 
     /** Follow or dismiss proposals. */
     function decide(items, status) {
-        return window.api.decideSubscriptions(items.map((item) => decision(item, status)), state.separate);
+        return window.api.decideSubscriptions(items.map((item) => decision(item, status)), choice());
     }
 
     // ---- Page ----
@@ -201,17 +304,16 @@
     function draw() {
         const { data } = state;
         const body = document.getElementById("subscriptions-body");
-        document.getElementById("subscriptions-separate-label").hidden = !data.has_separate;
         const nothing = !data.items.length && !data.proposals.length && !data.ended.length && !data.dismissed.length;
         if (nothing) {
-            body.replaceChildren(h("div", { class: "card" }, h("p", { class: "empty" },
+            body.replaceChildren(...[h("div", { class: "card" }, h("p", { class: "empty" },
                 h("strong", {}, t("Aucun paiement régulier trouvé.")),
-                t("Il faut en général trois paiements au même rythme. Importez quelques mois de relevés, ou ajoutez un paiement à la main."))));
+                t("Il faut en général trois paiements au même rythme. Importez quelques mois de relevés, ou ajoutez un paiement à la main."))), hiddenNote(data.hidden)].filter(Boolean));
             return;
         }
         for (const item of data.proposals) item.kind = state.picked.get(proposalId(item)) ?? item.kind;
         body.replaceChildren(...[
-            totalsCard(data), alertsStack(data), followedCard(data), proposalsCard(data),
+            totalsCard(data), alertsStack(data), followedCard(data), hiddenNote(data.hidden), proposalsCard(data),
             foldedCard("ended", t("Résiliés"), data.ended), foldedCard("dismissed", t("Écartés"), data.dismissed),
         ].filter(Boolean));
         applyDensity();
@@ -239,7 +341,7 @@
     function alertsStack(data) {
         if (!data.alerts.length) return null;
         return h("div", { class: "notice-stack", id: "subscriptions-alerts" }, ...data.alerts.map((alert) => {
-            const seen = button(t("Vu"), () => run(seen, () => window.api.updateSubscription(alert.subscription_id, { seen: true }, state.separate)), { class: "small" });
+            const seen = button(t("Vu"), () => run(seen, () => window.api.updateSubscription(alert.subscription_id, { seen: true }, choice())), { class: "small" });
             const ended = alert.type === "missing" && button(t("Résilié"), () => openEnd(alert.subscription_id, alert.name), { class: "small" });
             return h("div", { class: "notice warn" }, window.ui.icon("triangle-alert"), h("div", { class: "notice-text" }, alertText(alert)), ended, seen);
         }));
@@ -403,7 +505,7 @@
      */
     async function setKind(item, kind) {
         if (item.id !== null) {
-            await apply(window.api.updateSubscription(item.id, { kind }, state.separate));
+            await apply(window.api.updateSubscription(item.id, { kind }, choice()));
             return;
         }
         state.picked.set(proposalId(item), kind);
@@ -526,7 +628,7 @@
         if (!items.length) return null;
         const id = `subscriptions-${list}`;
         const table = paymentsTable(list, items, (item) => {
-            const back = button(t("Suivre de nouveau"), () => run(back, () => window.api.updateSubscription(item.id, { status: "active" }, state.separate)), { class: "small" });
+            const back = button(t("Suivre de nouveau"), () => run(back, () => window.api.updateSubscription(item.id, { status: "active" }, choice())), { class: "small" });
             return [back];
         });
         return h("details", { class: "card", id, open: document.getElementById(id)?.open ?? false }, h("summary", {}, `${title} (${items.length})`), table.node);
@@ -656,14 +758,14 @@
         if (followed) {
             actions.push(button(t("Rapprocher..."), () => openLinks(item.id)));
             const forget = button(t("Ne plus suivre"), () => run(forget, async () => {
-                const data = await window.api.forgetSubscription(item.id, state.separate);
+                const data = await window.api.forgetSubscription(item.id, choice());
                 document.getElementById("subscription-dialog").close();
                 return data;
             }));
             actions.push(forget);
         }
         const settings = () => ({ name: name.value, kind: kind.value(), rhythm: rhythm.value, note: note.value });
-        const choose = (status) => window.api.decideSubscriptions([{ ...decision(item, status), ...settings() }], state.separate);
+        const choose = (status) => window.api.decideSubscriptions([{ ...decision(item, status), ...settings() }], choice());
         if (!followed) {
             const dismiss = button(t("Écarter"), () => run(dismiss, async () => {
                 const data = await choose("dismissed");
@@ -683,7 +785,7 @@
             ],
             actions,
             submitLabel: followed ? undefined : t("Suivre"),
-            onSubmit: () => apply(followed ? window.api.updateSubscription(item.id, settings(), state.separate) : choose("active")),
+            onSubmit: () => apply(followed ? window.api.updateSubscription(item.id, settings(), choice()) : choose("active")),
         });
         if (rename) {
             name.focus();
@@ -736,8 +838,8 @@
                 window.showToast(error.message, true);
             }
         });
-        const attach = (node, row) => change(node, () => window.api.linkSubscription(id, [row.transaction_id], true, state.separate), t("Opération rattachée."));
-        const detach = (node, row) => change(node, () => window.api.linkSubscription(id, [row.transaction_id], false, state.separate), t("Opération détachée."));
+        const attach = (node, row) => change(node, () => window.api.linkSubscription(id, [row.transaction_id], true, choice()), t("Opération rattachée."));
+        const detach = (node, row) => change(node, () => window.api.linkSubscription(id, [row.transaction_id], false, choice()), t("Opération détachée."));
 
         /** Operations to attach: those that look like the payment, or those of the search. */
         const showFound = async () => {
@@ -745,7 +847,7 @@
             const text = search.value.trim();
             let rows = links.candidates;
             if (text.length >= 2) {
-                rows = (await window.api.getSubscriptionLinks(id, state.separate, text)).candidates;
+                rows = (await window.api.getSubscriptionLinks(id, text)).candidates;
                 if (current !== seq) return;
             }
             const nothing = text.length >= 2 ? t("Aucune dépense trouvée.") : t("Aucune opération ne ressemble à ce paiement. Cherchez-la par son nom.");
@@ -753,10 +855,10 @@
         };
 
         const refresh = async () => {
-            links = await window.api.getSubscriptionLinks(id, state.separate);
+            links = await window.api.getSubscriptionLinks(id);
             names.replaceChildren(h("h3", {}, t("Noms reconnus")), h("div", { class: "chip-list" }, ...links.names.map((name) => {
                 const remove = name.id !== null && h("button", { type: "button", class: "chip-remove", title: t("Oublier le nom {name}", { name: name.key }), "aria-label": t("Oublier le nom {name}", { name: name.key }) }, window.ui.icon("x"));
-                if (remove) remove.addEventListener("click", () => change(remove, () => window.api.forgetSubscriptionName(id, name.id, state.separate), t("Nom oublié.")));
+                if (remove) remove.addEventListener("click", () => change(remove, () => window.api.forgetSubscriptionName(id, name.id, choice()), t("Nom oublié.")));
                 return h("span", { class: "chip" }, h("span", {}, name.key), remove);
             })));
             attached.replaceChildren(h("h3", {}, t("Opérations de ce paiement ({count})", { count: links.operations.length })),
@@ -796,7 +898,7 @@
                 h("div", { class: "form-grid" }, field(t("Paiement suivi"), target, true)),
             ],
             submitLabel: t("Rattacher"),
-            onSubmit: () => apply(window.api.linkSubscription(Number(target.value), item.payments.flatMap((payment) => payment.transaction_ids), true, state.separate),
+            onSubmit: () => apply(window.api.linkSubscription(Number(target.value), item.payments.flatMap((payment) => payment.transaction_ids), true, choice()),
                 tn(item.count, "{count} opération rattachée.", "{count} opérations rattachées.")),
         });
     }
@@ -830,7 +932,7 @@
                 h("p", {}, t("NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Ici, le paiement sort de vos totaux, et vous êtes prévenu si un paiement passe quand même après cette date.")),
                 h("div", { class: "form-grid" }, field(t("Résilié le"), day)),
             ],
-            onSubmit: () => apply(window.api.updateSubscription(id, { status: "ended", ended_on: day.value }, state.separate)),
+            onSubmit: () => apply(window.api.updateSubscription(id, { status: "ended", ended_on: day.value }, choice())),
         });
     }
 
@@ -873,7 +975,7 @@
             submitLabel: t("Suivre"),
             onSubmit: async () => {
                 if (chosen === null) throw new Error(t("Choisissez une opération dans la liste."));
-                await apply(window.api.decideSubscriptions([{ transaction_id: chosen, rhythm: rhythm.value, kind: kind.value(), name: name.value || null, status: "active" }], state.separate));
+                await apply(window.api.decideSubscriptions([{ transaction_id: chosen, rhythm: rhythm.value, kind: kind.value(), name: name.value || null, status: "active" }], choice()));
             },
         });
         search.focus();
@@ -882,10 +984,6 @@
     /** Wire the page. */
     function init() {
         document.getElementById("subscriptions-add").addEventListener("click", openAdd);
-        document.getElementById("subscriptions-separate").addEventListener("change", (event) => {
-            state.separate = event.target.checked;
-            load();
-        });
         document.getElementById("subscription-dialog").addEventListener("close", () => {
             state.chart?.destroy();
             state.chart = null;
@@ -898,6 +996,13 @@
         window.api.loadPreference(VIEW_SETTING, (value) => {
             state.view = readView(value);
             if (state.data) draw();
+        });
+        window.api.loadPreference(FILTER_SETTING, (value) => {
+            const before = JSON.stringify(state.filter);
+            state.filter = readFilter(value);
+            if (!state.data || JSON.stringify(state.filter) === before) return;
+            syncFilters();
+            load();
         });
         window.onTabShown("tab-abonnements", load);
     }

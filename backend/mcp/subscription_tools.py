@@ -11,6 +11,7 @@ from mcp.server import MCPServer
 from sqlmodel import Session
 
 from backend.services import subscriptions_service
+from backend.services.net_worth import AccountChoice, Tracked
 
 Rhythm = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"]
 PAYMENTS_SHOWN = 6
@@ -37,14 +38,18 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
             "ended), changes (changements de prix : date, before, after), evolution (variation en % d'une facture "
             "sur un an), accounts, category, names (autres noms retenus), near (opérations proches quand un paiement manque), payments (les 6 derniers). kinds : tous les types. totals : coût des paiements suivis, par "
             "devise et par type. alerts : hausse (increase), paiement manquant (missing), paiement après "
-            "résiliation (after_end). include_separate ajoute les comptes suivis à part. À utiliser pour « combien "
+            "résiliation (after_end). tracked : comptes suivis à part laissés de côté (without, par défaut), ajoutés (with) ou "
+            "seuls (only) ; account_ids et person_ids : seulement ces comptes ou ces personnes. hidden : paiements suivis sur les autres "
+            "comptes. À utiliser pour « combien "
             "me coûtent mes abonnements », « qu'est-ce qui a augmenté » ou « que puis-je résilier »."
         ),
     )
-    def list_subscriptions(include_separate: bool = False) -> dict[str, Any]:
+    def list_subscriptions(
+        tracked: Tracked = "without", account_ids: list[int] | None = None, person_ids: list[int] | None = None,
+    ) -> dict[str, Any]:
         """The overview of the tab, with the last payments only."""
         with run() as session:
-            data = subscriptions_service.overview(session, include_separate)
+            data = subscriptions_service.overview(session, AccountChoice(account_ids, person_ids, tracked=tracked))
         return {
             key: [_short(item) for item in value] if key in ("items", "proposals", "ended", "dismissed") else value
             for key, value in data.items()

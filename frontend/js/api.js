@@ -374,49 +374,53 @@ async function unlinkTransfer(transactionId) {
 
 // ---- Abonnements tab ----
 
-/** Query string of the /subscriptions routes: whether the accounts tracked separately are read too. */
-function subscriptionQuery(includeSeparate) {
-    return includeSeparate ? "?include_separate=true" : "";
+/**
+ * Query string of the /subscriptions routes.
+ * @param {{account_ids?: number[], person_ids?: number[], tracked?: string}} choice the accounts looked at, as for netWorth
+ */
+function subscriptionQuery(choice) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(choice)) [value].flat().forEach((item) => query.append(key, item));
+    return query.size ? `?${query}` : "";
 }
 
 /**
  * Regular payments: followed, proposed, cancelled, dismissed, with their cost and alerts (GET /subscriptions).
  * Every write below returns this same overview.
- * @param {boolean} [includeSeparate=false]
- * @returns {Promise<{items: object[], proposals: object[], ended: object[], dismissed: object[], totals: object[], alerts: object[], has_separate: boolean}>}
+ * @param {object} [choice] see subscriptionQuery
+ * @returns {Promise<{items: object[], proposals: object[], ended: object[], dismissed: object[], totals: object[], alerts: object[], hidden: number}>}
  */
-async function listSubscriptions(includeSeparate = false) {
-    return request(`/subscriptions${subscriptionQuery(includeSeparate)}`);
+async function listSubscriptions(choice = {}) {
+    return request(`/subscriptions${subscriptionQuery(choice)}`);
 }
 
 /**
  * Follow or dismiss payments, all or nothing (POST /subscriptions).
  * @param {object[]} decisions {rhythm, status, name?, kind?, note?} with key and amount (a proposal) or transaction_id
- * @param {boolean} [includeSeparate=false]
+ * @param {object} [choice] see subscriptionQuery
  */
-async function decideSubscriptions(decisions, includeSeparate = false) {
-    return request(`/subscriptions${subscriptionQuery(includeSeparate)}`, { method: "POST", body: JSON.stringify({ decisions }) });
+async function decideSubscriptions(decisions, choice = {}) {
+    return request(`/subscriptions${subscriptionQuery(choice)}`, { method: "POST", body: JSON.stringify({ decisions }) });
 }
 
 /**
  * Change a followed payment (PATCH /subscriptions/{id}): name, kind, rhythm, note, status, ended_on, seen.
  * @param {number} id
  * @param {object} changes
- * @param {boolean} [includeSeparate=false]
+ * @param {object} [choice] see subscriptionQuery
  */
-async function updateSubscription(id, changes, includeSeparate = false) {
-    return request(`/subscriptions/${id}${subscriptionQuery(includeSeparate)}`, { method: "PATCH", body: JSON.stringify(changes) });
+async function updateSubscription(id, changes, choice = {}) {
+    return request(`/subscriptions/${id}${subscriptionQuery(choice)}`, { method: "PATCH", body: JSON.stringify(changes) });
 }
 
 /**
  * Names, operations and candidates of a followed payment (GET /subscriptions/{id}/links).
  * @param {number} id
- * @param {boolean} [includeSeparate]
  * @param {string} [text] look for the candidates by their label instead
  * @returns {Promise<{names: object[], operations: object[], detached: object[], candidates: object[]}>}
  */
-async function getSubscriptionLinks(id, includeSeparate = false, text = "") {
-    const query = new URLSearchParams({ include_separate: String(includeSeparate), text });
+async function getSubscriptionLinks(id, text = "") {
+    const query = new URLSearchParams({ text });
     return request(`/subscriptions/${id}/links?${query}`);
 }
 
@@ -425,32 +429,32 @@ async function getSubscriptionLinks(id, includeSeparate = false, text = "") {
  * @param {number} id
  * @param {number[]} transactionIds
  * @param {boolean} attached
- * @param {boolean} [includeSeparate]
+ * @param {object} [choice] see subscriptionQuery
  * @returns {Promise<object>} the whole overview
  */
-async function linkSubscription(id, transactionIds, attached, includeSeparate = false) {
+async function linkSubscription(id, transactionIds, attached, choice = {}) {
     const body = JSON.stringify({ transaction_ids: transactionIds, attached });
-    return request(`/subscriptions/${id}/links${subscriptionQuery(includeSeparate)}`, { method: "POST", body });
+    return request(`/subscriptions/${id}/links${subscriptionQuery(choice)}`, { method: "POST", body });
 }
 
 /**
  * Drop a name learned by attaching an operation (DELETE /subscriptions/{id}/names/{nameId}).
  * @param {number} id
  * @param {number} nameId
- * @param {boolean} [includeSeparate]
+ * @param {object} [choice] see subscriptionQuery
  * @returns {Promise<object>} the whole overview
  */
-async function forgetSubscriptionName(id, nameId, includeSeparate = false) {
-    return request(`/subscriptions/${id}/names/${nameId}${subscriptionQuery(includeSeparate)}`, { method: "DELETE" });
+async function forgetSubscriptionName(id, nameId, choice = {}) {
+    return request(`/subscriptions/${id}/names/${nameId}${subscriptionQuery(choice)}`, { method: "DELETE" });
 }
 
 /**
  * Drop a decision (DELETE /subscriptions/{id}): the payment is proposed again.
  * @param {number} id
- * @param {boolean} [includeSeparate=false]
+ * @param {object} [choice] see subscriptionQuery
  */
-async function forgetSubscription(id, includeSeparate = false) {
-    return request(`/subscriptions/${id}${subscriptionQuery(includeSeparate)}`, { method: "DELETE" });
+async function forgetSubscription(id, choice = {}) {
+    return request(`/subscriptions/${id}${subscriptionQuery(choice)}`, { method: "DELETE" });
 }
 
 /**

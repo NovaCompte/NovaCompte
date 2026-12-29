@@ -16,6 +16,7 @@ from sqlmodel import Session, select
 from backend.models import Account, Category, Subscription, SubscriptionLink, SubscriptionName, Transaction
 from backend.services import recurring
 from backend.services.errors import NotFoundError, ValidationError
+from backend.services.net_worth import OWN_ACCOUNTS, AccountChoice, chosen_accounts
 from backend.services.recurring import RHYTHMS, Payment, Stream, recurring_key, related
 from backend.services.suggestions_service import category_path
 
@@ -68,16 +69,16 @@ class _Context:
     categories: dict[int, Category]
 
 
-def _load(session: Session, today: date, include_separate: bool, account_ids: set[int] | None = None) -> _Context:
+def _load(session: Session, today: date, account_ids: set[int] | None = None) -> _Context:
     """Expenses of the last years, without transfers (savings, linked loan payments) nor generated loan lines.
 
-    Accounts tracked separately hold someone else's money: read only when include_separate is true.
-    account_ids, when given, says exactly which accounts are read.
+    Every account is read, whatever the user looks at: a decision must find its payments even when its account is
+    filtered out, or it would look unpaid. account_ids, when given, says exactly which accounts are read (review).
     """
     accounts = {
         account.id: account
         for account in session.exec(select(Account)).all()
-        if (account.id in account_ids if account_ids is not None else include_separate or not account.tracked_separately)
+        if account_ids is None or account.id in account_ids
     }
     rows = session.exec(
         select(
@@ -116,8 +117,8 @@ def _own_key(record: Subscription) -> str:
 
 
 def _named(key: str, name: str) -> bool:
-    """Whether a payment of this key bears this name: the same words, or more words after them."""
-    return key == name or key.startswith(f"{name} ")
+    """Whether a payment of this key bears this name: the same words, or more words after them, or a cut last word."""
+    return recurring.begins(key, name) or (len(key.split()) == len(name.split()) and recurring.begins(name, key))
 
 
 @dataclass
@@ -176,7 +177,11 @@ def _assign(session: Session, context: _Context) -> _Assigned:
     # A detached payment waits for the user: put back in the detection, it would return to the same line.
     out = set().union(*detached.values()) - attached.keys()
     pool = [item for item in renamed if item.ids[0] not in out]
-    found = recurring.find_streams(pool)
+    # Someone else's payments stay apart: the same merchant paid by both would give neither a regular pace.
+    groups: dict[bool, list[Payment]] = defaultdict(list)
+    for item in pool:
+        groups[context.accounts[item.account_id].tracked_separately].append(item)
+    found = [stream for group in groups.values() for stream in recurring.find_streams(group)]
     matched = _match(records, found)
     taken = {number for stream in found for item in stream.payments for number in item.ids}
 
@@ -206,7 +211,9 @@ def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stre
     """Stream of each decision, by its id. A stream belongs to one decision only.
 
     A stream that contains the amount kept with the decision comes first, then the same words,
-    then the closest price: two subscriptions of one merchant are told apart by their price.
+    then the closest price: two subscriptions of one merchant are told apart by their price. Between two streams
+    that suit as well, the latest wins: an old one of the same price would leave the current payments proposed for
+    ever, whatever the user answers.
     """
     pairs = []
     for record in records:
@@ -217,10 +224,10 @@ def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stre
             known = any(item.cents == cents for item in stream.payments)
             gap = min(abs(item.cents - cents) for item in stream.payments) / max(cents, 1)
             if known or gap <= recurring.SIMILAR - 1 or not stream.steady:
-                pairs.append((not known, _own_key(record) != stream.key, gap, record.id, number))
+                pairs.append((not known, _own_key(record) != stream.key, gap, -stream.last.day.toordinal(), record.id, number))
     found: dict[int, Stream] = {}
     used: set[int] = set()
-    for _, _, _, record_id, number in sorted(pairs):
+    for *_, record_id, number in sorted(pairs):
         if record_id not in found and number not in used:
             found[record_id] = streams[number]
             used.add(number)
@@ -416,28 +423,37 @@ def totals(items: list[dict]) -> list[dict]:
 
 def overview(
     session: Session,
-    include_separate: bool = False,
+    choice: AccountChoice = OWN_ACCOUNTS,
     today: date | None = None,
     account_ids: set[int] | None = None,
 ) -> dict:
     """Everything the tab shows.
 
     {"items": followed, "proposals": regular payments without a decision, still running, "ended", "dismissed",
-    "totals": cost by currency, "kinds": built-in kinds and those the user added, "alerts": [{subscription_id, name, type, date, ...}], "has_separate": whether some
-    accounts are left out}. Each list is sorted by cost over a year, the highest first.
+    "totals": cost by currency, "kinds": built-in kinds and those the user added, "alerts": [{subscription_id, name, type, date, ...}], "hidden": followed payments of
+    the other accounts}. Each list is sorted by cost over a year, the highest first.
 
+    choice filters the lines on the account of their last payment, once every payment is matched.
     today and account_ids serve the printable review: a past day, and exactly these accounts.
     """
-    context = _load(session, today or date.today(), include_separate, account_ids)
+    context = _load(session, today or date.today(), account_ids)
     assigned = _assign(session, context)
     records = assigned.records
+    shown = set(context.accounts) if account_ids is not None else {account.id for account in chosen_accounts(session, choice)}
+    named = bool(choice.account_ids or choice.person_ids or choice.account_types or choice.availabilities)
+    hidden = 0
     lists: dict[str, list[dict]] = {"active": [], "ended": [], "dismissed": []}
     for record in records:
-        item = _item(context, assigned.streams.get(record.id), record)
+        stream = assigned.streams.get(record.id)
+        # A decision without any payment belongs to no account: it is left out only when accounts were asked for.
+        if (stream.last.account_id not in shown) if stream else named:
+            hidden += record.status == "active"
+            continue
+        item = _item(context, stream, record)
         item["names"] = [name.payee_key for name in assigned.names[record.id]]
         item["near"] = len(_near(context, assigned, record)) if item["state"] in ("late", "stopped") else 0
         lists[record.status].append(item)
-    proposals = [_item(context, stream, None) for stream in assigned.proposals]
+    proposals = [_item(context, stream, None) for stream in assigned.proposals if stream.last.account_id in shown]
     proposals = [item for item in proposals if item["state"] != "stopped"]
     for group in (*lists.values(), proposals):
         group.sort(key=lambda item: (-item["yearly"], item["name"]))
@@ -455,7 +471,7 @@ def overview(
         "totals": totals(lists["active"]),
         "kinds": kind_order(record.kind for record in records),
         "alerts": alerts,
-        "has_separate": session.exec(select(Account.id).where(Account.tracked_separately.is_(True))).first() is not None,
+        "hidden": hidden,
     }
 
 
@@ -495,7 +511,7 @@ def _operation(context: _Context, item: Payment, holder: Subscription | None) ->
     }
 
 
-def links(session: Session, subscription_id: int, include_separate: bool = False, text: str = "", today: date | None = None) -> dict:
+def links(session: Session, subscription_id: int, text: str = "", today: date | None = None) -> dict:
     """What the window of one decision needs besides the overview.
 
     {"names": [{"id", "key"}], the first one (id null) being its own, the others learned, "operations": its payments, one
@@ -503,7 +519,7 @@ def links(session: Session, subscription_id: int, include_separate: bool = False
     prices, a common word first}. With a text, the candidates are the expenses whose label contains it, the latest first.
     """
     record = _get(session, subscription_id)
-    context = _load(session, today or date.today(), include_separate)
+    context = _load(session, today or date.today())
     assigned = _assign(session, context)
     stream = assigned.streams.get(record.id)
     taken = _taken(assigned)

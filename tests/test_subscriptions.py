@@ -10,10 +10,11 @@ from sqlmodel import Session, select
 import backend.database as db_module
 from backend.main import app
 from backend.mcp.server import mcp_server
-from backend.models import Account, Category, Subscription, SubscriptionLink, SubscriptionName, Transaction
+from backend.models import Account, Category, Person, Subscription, SubscriptionLink, SubscriptionName, Transaction
 from backend.services import subscriptions_service as service
 from backend.services import transactions_service
 from backend.services.errors import NotFoundError, ValidationError
+from backend.services.net_worth import AccountChoice
 from backend.services.recurring import RHYTHMS, add_period
 
 TODAY = date(2026, 7, 10)
@@ -160,8 +161,8 @@ def test_transfers_loan_lines_income_and_separate_accounts_are_left_out(session)
     add(session, "INTERETS PRET", [12.0] * 7, loan_part="interest")
     add(session, "SALAIRE", [-2000.0] * 7)
     add(session, "CANAL", [25.0] * 7, account=2)
-    assert view(session)["proposals"] == [] and view(session)["has_separate"] is True
-    assert [item["name"] for item in view(session, include_separate=True)["proposals"]] == ["Canal"]
+    assert view(session)["proposals"] == []
+    assert [item["name"] for item in view(session, choice=AccountChoice(tracked="with"))["proposals"]] == ["Canal"]
 
 
 def test_kind_comes_from_the_label_or_the_category(session):
@@ -437,3 +438,61 @@ def test_link_routes_and_errors(session):
     assert client.get("/subscriptions").json()["items"][0]["count"] == 4, "a refused request writes nothing"
     call("link_subscription_transactions", {"subscription_id": number, "transaction_ids": [row.id]})
     assert client.get("/subscriptions").json()["items"][0]["count"] == 5
+
+
+def test_contracts_of_one_insurer_are_whole_and_leave_the_proposals(session):
+    """The bank writes "ABC", then "ABC ASSURANCES" for three months, then "ABC" again, and cuts long names."""
+    for amount in (21.35, 7.35):
+        add(session, "PRLV SEPA ABC", [amount] * 4, date(2025, 11, 10))
+        add(session, "PRLV SEPA ABC ASSURANCES", [amount] * 3, date(2026, 3, 10))
+        add(session, "PRLV SEPA ABC", [amount], date(2026, 6, 10))
+    add(session, "PRLV SEPA ABC ASSURANCES VIE MUT", [9.64] * 7, date(2025, 11, 10))
+    add(session, "PRLV SEPA ABC ASSURANCES VIE MUTUELLE", [9.64], date(2026, 6, 10))
+    proposals = view(session, today=date(2026, 6, 20))["proposals"]
+    assert sorted((item["amount"], item["count"]) for item in proposals) == [(7.35, 8), (9.64, 8), (21.35, 8)]
+    for left, item in zip((2, 1, 0), proposals):
+        service.decide(session, [{"status": "active", **{key: item[key] for key in ("key", "amount", "rhythm")}}])
+        assert len(view(session, today=date(2026, 6, 20))["proposals"]) == left
+    assert {(item["state"], item["last_date"]) for item in view(session, today=date(2026, 6, 20))["items"]} == {("ok", date(2026, 6, 10))}
+
+
+def test_a_followed_payment_is_the_running_one_not_an_old_one_of_the_same_price(session):
+    add(session, "PRLV SEPA GYMCLUB", [30] * 5, date(2024, 1, 5))
+    add(session, "PRLV SEPA GYMCLUB", [30] * 5, date(2026, 3, 5))
+    fresh(session)
+    follow(session, "Gymclub")
+    data = view(session)
+    assert data["proposals"] == [] and (data["items"][0]["last_date"], data["items"][0]["state"]) == (date(2026, 7, 5), "ok")
+
+
+def test_lines_are_filtered_by_the_account_of_their_last_payment(session):
+    session.add(Person(id=7, name="Lou"))
+    session.add(Account(id=3, name="Livret Lou", type="courant", opening_date=date(2020, 1, 1), person_id=7))
+    session.commit()
+    add(session, "CANAL", [25] * 7, account=2)
+    add(session, "NETFLIX", [13.49] * 3)
+    add(session, "NETFLIX", [13.49] * 4, date(2026, 4, 5), account=3)
+    everything = AccountChoice(tracked="with")
+    for item in view(session, choice=everything)["proposals"]:
+        service.decide(session, [{"status": "active", **{key: item[key] for key in ("key", "amount", "rhythm")}}])
+
+    def names(**choice):
+        data = view(session, choice=AccountChoice(**choice))
+        assert data["proposals"] == [], "a payment followed on a hidden account is not proposed"
+        assert sum(total["count"] for total in data["totals"]) == len(data["items"]) and all(item["state"] == "ok" for item in data["items"])
+        return [item["name"] for item in data["items"]], data["hidden"]
+
+    assert names() == (["Netflix"], 1)
+    assert names(tracked="with") == (["Canal", "Netflix"], 0)
+    assert names(tracked="only") == (["Canal"], 1)
+    assert names(account_ids=[1]) == ([], 2), "Netflix has moved to another account"
+    assert names(person_ids=[7]) == (["Netflix"], 1)
+    assert view(session)["items"][0]["count"] == 7, "its history on the first account is kept"
+    with TestClient(app) as client:
+        assert [item["name"] for item in client.get("/subscriptions", params={"account_ids": [2]}).json()["items"]] == ["Canal"]
+
+
+def test_the_same_merchant_on_a_separate_account_stays_apart(session):
+    add(session, "ENERGIE SUD", [80, 95, 70, 88, 91, 77, 84])
+    add(session, "ENERGIE SUD", [140, 120, 155, 131, 149, 128, 137], date(2026, 1, 19), account=2)
+    assert [len(view(session, choice=AccountChoice(tracked=tracked))["proposals"]) for tracked in ("without", "only", "with")] == [1, 1, 2]

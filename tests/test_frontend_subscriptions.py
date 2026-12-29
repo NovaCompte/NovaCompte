@@ -6,15 +6,17 @@ SETUP = r"""
 const item = (more) => ({ id: 1, key: "NETFLIX", name: "Netflix", renamed: false, kind: "subscription", status: "active", rhythm: "monthly", currency: "EUR",
     amount: 13.49, yearly: 161.88, monthly: 13.49, steady: true, count: 7, last_date: "2026-07-05", next_date: "2026-08-05", state: "ok",
     changes: [], evolution: null, accounts: ["Courant"], category: null, payments: [{ date: "2026-07-05", amount: 13.49, payee: "NETFLIX" }], note: null, ended_on: null, alerts: [], ...more });
-const overview = (more) => ({ items: [], proposals: [], ended: [], dismissed: [], totals: [], kinds: ["subscription", "bill", "insurance", "loan", "other"], alerts: [], has_separate: false, ...more });
+const overview = (more) => ({ items: [], proposals: [], ended: [], dismissed: [], totals: [], kinds: ["subscription", "bill", "insurance", "loan", "other"], alerts: [], hidden: 0, ...more });
 let answer = overview({});
 const calls = [];
 const record = (name) => async (...args) => { calls.push([name, ...args]); return answer; };
 let shown = null;
+const accounts = [{ id: 1, name: "Courant", person_id: 5, is_closed: false, tracked_separately: false }, { id: 2, name: "Commun", person_id: 6, is_closed: false, tracked_separately: true }];
+const persons = [{ id: 5, name: "Alix" }, { id: 6, name: "Lou" }];
 const preferences = {};
 const page = makePage({
     onTabShown: (tab, handler) => { shown = handler; },
-    api: { loadPreference(key, apply) { preferences[key] = apply; }, savePreference: (...args) => { calls.push(["save", ...args]); }, listSubscriptions: record("list"), decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
+    api: { loadPreference(key, apply) { preferences[key] = apply; }, savePreference: (...args) => { calls.push(["save", ...args]); }, listSubscriptions: record("list"), listAccounts: async () => accounts, listPersons: async () => persons, decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
 });
 page.load(`${JS}/ui.js`);
 page.load(`${JS}/subscriptions.js`);
@@ -56,7 +58,7 @@ def test_alerts_have_no_amount_and_can_be_marked_as_seen():
     """)
     assert out["texts"] == ["Netflix a augmenté : +13 % le 05/07/2026.", "Sport : paiement attendu le 01/07/2026, pas encore vu.",
                             "Canal est noté résilié, mais un paiement est passé le 02/07/2026."]
-    assert out["sent"] == [["update", 1, {"seen": True}, False]]
+    assert out["sent"] == [["update", 1, {"seen": True}, {}]]
 
 
 def test_a_failed_load_is_shown_with_a_retry():
@@ -107,7 +109,7 @@ def test_the_kind_is_chosen_on_the_row():
     assert out["choices"] == ["Abonnement", "Facture", "Assurance", "Prêt", "Autre", "Nouveau type..."]
     assert out["kept"] == "loan"
     assert out["sent"][0][1][0]["kind"] == "loan", "the kind given to a proposal goes with the decision"
-    assert out["sent"][1] == ["update", 1, {"kind": "loan"}, False]
+    assert out["sent"][1] == ["update", 1, {"kind": "loan"}, {}]
 
 
 def test_a_payment_that_seems_late_opens_the_window_that_attaches():
@@ -126,7 +128,7 @@ def test_a_payment_that_seems_late_opens_the_window_that_attaches():
     return { text, sent: calls.filter((call) => call[0] === "link"), toasts: page.toasts.map((toast) => toast.message) };
     """)
     assert "Déjà dans Sport" in out["text"] and "FILMS SA" in out["text"] and "Opérations détachées (1)" in out["text"]
-    assert out["sent"] == [["link", 1, [7], True, False], ["link", 1, [5], False, False], ["link", 1, [6], True, False]]
+    assert out["sent"] == [["link", 1, [7], True, {}], ["link", 1, [5], False, {}], ["link", 1, [6], True, {}]]
     assert out["toasts"] == ["Opération rattachée.", "Opération détachée.", "Opération rattachée."]
 
 
@@ -190,3 +192,28 @@ def test_all_proposals_are_dismissed_after_a_question():
     """)
     assert out["refused"] == 0 and out["asked"] == "Écarter les 2 paiements trouvés ?"
     assert out["sent"] == [["Netflix", "dismissed"], ["EDF", "dismissed"]] and out["toasts"] == ["2 paiements écartés."]
+
+
+def test_accounts_are_filtered_and_remembered():
+    out = run_scenario(VIEW + r"""
+    await open({ items: three, hidden: 2 });
+    const bar = page.byId("subscriptions-filters");
+    const line = (label) => find(bar, (n) => n.tagName === "LABEL" && n.textContent === label)[0];
+    const tick = async (label, value) => { const box = line(label).children[0]; box.checked = value; box.fire("change"); await flush(); };
+    const tracked = find(bar, (n) => n.tagName === "SELECT")[0];
+    await tick("Courant", true);
+    const locked = tracked.disabled;
+    await tick("Lou", true);
+    const seen = [line("Courant").hidden, line("Commun").hidden];
+    buttons(body(), "Voir tous les comptes")[0].fire("click"); await flush();
+    const note = find(body(), (n) => (n.className ?? "").includes("subscription-hidden"))[0].textContent;
+    const all = tracked.value;
+    buttons(bar, "Tout effacer")[0].fire("click"); await flush();
+    preferences["ui.subscriptions_filter"]('{"accounts": [1, "x"], "persons": 3, "tracked": "nope"}'); await flush();
+    preferences["ui.subscriptions_filter"]("{broken"); await flush();
+    return { asked: calls.filter((call) => call[0] === "list").map((call) => call[1]), saved: calls.filter((call) => call[1] === "ui.subscriptions_filter").map((call) => JSON.parse(call[2])), locked, seen, note, all };
+    """)
+    assert out["asked"] == [{}, {"account_ids": [1]}, {"person_ids": [6]}, {"tracked": "with"}, {}, {"account_ids": [1]}, {}]
+    assert out["saved"][1] == {"accounts": [], "persons": [6], "tracked": "without"} and out["locked"] is True
+    assert out["seen"] == [True, False] and out["all"] == "with"
+    assert out["note"] == "2 paiements suivis sont sur d'autres comptes. Voir tous les comptes"
