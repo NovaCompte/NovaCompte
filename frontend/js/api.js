@@ -1284,6 +1284,14 @@ async function checkUpdates() {
 }
 
 /**
+ * What the menu announces about new versions ({choice, latest, newer, url}). The server reaches
+ * GitHub once a day at most, and only after the user agreed; read in the background at each load.
+ */
+async function getUpdateNotice() {
+    return request("/updates/notice", { background: true });
+}
+
+/**
  * Quote and curve of one security over a period (1J, 1S, 1M, 6M, 1A, 5A, Max).
  * The symbol goes in the query string: ^FCHI or EURUSD=X would not survive a path.
  */
@@ -1763,6 +1771,7 @@ window.api = {
     findIsin,
     getMarketChart,
     checkUpdates,
+    getUpdateNotice,
     getHealth,
     listPersons,
     createPerson,

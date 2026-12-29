@@ -67,7 +67,7 @@ NovaCompte connects to the internet only for the following features, and only if
 | --- | --- | --- |
 | Markets tab, investment prices | The symbols or ISIN codes of your securities, the text you search for. Never your quantities or your amounts. | Yahoo Finance |
 | Bank connection | Your read requests, with your own Enable Banking account | Enable Banking, then your bank |
-| Check for updates | Nothing but the request | GitHub |
+| Check for updates, when you click, or once a day if you agreed to be told | Nothing but the request | GitHub |
 
 **Beware, if you connect an online AI assistant, your data leaves your home**: it sends what it reads in your accounts to its publisher. This connection is off at first. A model installed on your computer keeps your data at home.
 
