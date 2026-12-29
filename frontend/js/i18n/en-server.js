@@ -452,6 +452,8 @@ window.I18N_SERVER = {
     "Valeur inconnue pour {1} : {2}.": "Unknown value for {1}: {2}.",
     "Opération introuvable (id {1}).": "Transaction not found (id {1}).",
     "Seule une dépense peut être suivie.": "Only an expense can be tracked.",
+    "Une ligne calculée d'un crédit ne peut pas être suivie : le crédit se suit dans l'onglet Crédits.": "A calculated line of a loan cannot be tracked: the loan is tracked in the Loans tab.",
+    "Cette opération a plus de cinq ans : elle ne peut pas être suivie.": "This transaction is more than five years old: it cannot be tracked.",
     "Indiquez l'opération, ou la clé et le montant de la proposition.": "Give the transaction, or the key and the amount of the suggestion.",
     "Le nom est obligatoire.": "The name is required.",
     "Transaction ventilée": "Split transaction",

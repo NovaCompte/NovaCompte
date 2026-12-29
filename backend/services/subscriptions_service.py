@@ -139,17 +139,20 @@ def _rename(payments: list[Payment], records: list[Subscription], names: dict[in
 
     The detection then sees one payee, and still checks the dates and the prices. The most precise name wins, so
     "AMAZON" learned for one decision does not take the payments of the decision "AMAZON MUSIC".
+    Each label is compared once with every name: a base has thousands of operations, but few distinct labels.
     """
     own = {record.id: _own_key(record) for record in records}
     known = [(own[record.id], True, record) for record in records]
     known += [(name.payee_key, False, record) for record in records for name in names[record.id]]
+    bearing: dict[str, list[tuple[int, bool, int, int]]] = {}
     result = []
     for item in payments:
         number = attached.get(item.ids[0])
         if number is None:
-            found = [(len(name), is_own, -abs(round(record.amount * 100) - item.cents), record.id)
-                     for name, is_own, record in known if _named(item.key, name)]
-            best = max(found, default=None)
+            if item.key not in bearing:
+                bearing[item.key] = [(len(name), is_own, round(record.amount * 100), record.id)
+                                     for name, is_own, record in known if _named(item.key, name)]
+            best = max(((length, is_own, -abs(cents - item.cents), owner) for length, is_own, cents, owner in bearing[item.key]), default=None)
             number = best[3] if best and not best[1] else None
         result.append(replace(item, key=own[number]) if number is not None else item)
     return result
@@ -618,12 +621,16 @@ def _get(session: Session, subscription_id: int) -> Subscription:
 
 
 def _expense(session: Session, transaction_id: int) -> Transaction:
-    """The operation, when it can be a payment."""
+    """The operation, when it can be a payment: an expense that _load reads, or its line would stay empty."""
     transaction = session.get(Transaction, transaction_id)
     if transaction is None:
         raise NotFoundError("Transaction not found", f"Opération introuvable (id {transaction_id}).")
     if transaction.amount >= 0 or transaction.is_transfer:
         raise ValidationError("Only an expense can be followed", "Seule une dépense peut être suivie.")
+    if transaction.loan_part is not None:
+        raise ValidationError("A generated loan line cannot be followed", "Une ligne calculée d'un crédit ne peut pas être suivie : le crédit se suit dans l'onglet Crédits.")
+    if transaction.date <= date.today() - timedelta(days=HISTORY_DAYS):
+        raise ValidationError("The operation is too old to be followed", "Cette opération a plus de cinq ans : elle ne peut pas être suivie.")
     return transaction
 
 

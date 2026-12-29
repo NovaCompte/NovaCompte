@@ -596,3 +596,24 @@ def test_equal_payments_of_the_user_are_followed_apart(session, account, day):
         assert sorted(item["amount"] for item in data["items"]) == [[10.0, 11.0], [11.0, 11.0]][step]
     assert {item["count"] for item in data["items"]} == {7}
     assert data["totals"][0]["yearly"] == 264.0
+
+
+@pytest.mark.parametrize("fields, day", [({"loan_part": "interest"}, date(2026, 3, 1)), ({}, date(2019, 3, 1))])
+def test_an_operation_the_tab_never_reads_cannot_be_followed(session, fields, day):
+    """A generated loan line or a very old operation would give a line with no payment, that nothing can fill."""
+    (row,) = add(session, "INTERETS PRET", [12.0], day, **fields)
+    with pytest.raises(ValidationError):
+        service.decide(session, [{"transaction_id": row.id, "rhythm": "monthly", "status": "active"}])
+    assert session.exec(select(Subscription)).all() == []
+
+
+def test_names_are_compared_once_per_label(session, monkeypatch):
+    """Compared again for every operation, the names made the tab wait several seconds on a large base."""
+    add(session, "SPOTIFY", [10.99] * 7)
+    follow(session, "Spotify")
+    for shop in range(20):
+        add(session, f"MAGASIN {chr(65 + shop) * 4}", [5.0 + step for step in range(6)], date(2026, 1, 2 + shop))
+    compared = []
+    monkeypatch.setattr(service, "_named", lambda key, name, real=service._named: compared.append((key, name)) or real(key, name))
+    assert view(session)["items"][0]["count"] == 7
+    assert compared and len(compared) == len(set(compared))
