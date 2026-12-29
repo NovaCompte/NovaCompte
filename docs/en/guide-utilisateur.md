@@ -1135,7 +1135,7 @@ This card is below the payments followed. Click its title to fold it or open it 
 
 The "Account" column says where the payment leaves from; if it has changed account, the last one used comes first.
 
-Two lines may have the same name, the same price and the same date: look at the "Account" column. A bank, for example, takes the same account fee on your account and on an account tracked separately. These are two payments: each line is followed, dismissed and renamed without touching the other.
+Two lines may have the same name, the same price and the same date: look at the "Account" column. A bank, for example, takes the same account fee on each of your accounts. These are two payments: each line is followed, dismissed and renamed without touching the other. In one account, two equal payments are told apart by their date: a phone plan taken on the 5th, another on the 19th. Taken on the same day from the same account, they are added up.
 
 1. Click the name of a payment to see the transactions found and their line.
 2. Click "Follow" to keep it, or "Dismiss" so that it is no longer offered.

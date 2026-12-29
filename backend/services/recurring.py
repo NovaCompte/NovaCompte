@@ -5,7 +5,8 @@ a subscription (a marketplace and its monthly membership). So payments are group
 their label (recurring_key), and a group gives streams in two passes:
 
 1. payments of the same amount at a regular pace: the subscription inside a busy merchant. The
-   stream is then continued across a price change (extend), which is how an increase is seen;
+   stream is then continued across a price change (extend), which is how an increase is seen. Payments of one
+   price that have no pace together are told apart by their account, then by their day of the month (_runs);
 2. what is left of the group, when all of it is regular: a bill whose amount changes each time.
 
 Nothing here decides for the user: a stream is only proposed (subscriptions_service).
@@ -14,7 +15,7 @@ Nothing here decides for the user: a stream is only proposed (subscriptions_serv
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from functools import lru_cache
 from statistics import median
@@ -50,6 +51,10 @@ JUMP = 3
 """The same, when several payments prove each of the two prices (end of a promotion)."""
 SKIPS = 3
 """Periods a stream may skip once in a while: a bill paid in ten months stops for two."""
+SAME_DATE = 4
+"""Days a payment may move around its usual date (a weekend and a holiday), to tell two equal payments of a month apart."""
+EQUAL_PAYMENTS = 3
+"""Payments of one price that one account may have side by side; more of them is a shop seen often."""
 
 # Words a bank adds around the name of the payee, and words that tell nothing about it.
 _NOISE = frozenset(
@@ -177,18 +182,77 @@ def _best_tail(payments: list[Payment]) -> tuple[Rhythm, list[Payment]] | None:
 
 
 def same_day(payments: list[Payment]) -> list[Payment]:
-    """Add up the payments of one day: two phone lines of the same price are one bill of two parts."""
-    days: dict[date, Payment] = {}
+    """Add up the payments of one day and one account: two phone lines of the same price are one bill of two parts.
+
+    Those of two accounts are not: a bank takes its fee on each.
+    """
+    days: dict[tuple[date, int], Payment] = {}
     for payment in payments:
-        known = days.get(payment.day)
+        place = (payment.day, payment.account_id)
+        known = days.get(place)
         if known is None:
-            days[payment.day] = payment
+            days[place] = payment
         else:
-            days[payment.day] = Payment(
-                known.day, known.cents + payment.cents, known.key, known.payee, known.account_id,
-                known.category_id, known.ids + payment.ids, known.currency,
-            )
-    return [days[day] for day in sorted(days)]
+            days[place] = replace(known, cents=known.cents + payment.cents, ids=known.ids + payment.ids)
+    return [days[place] for place in sorted(days)]
+
+
+def _by_account(payments: list[Payment]) -> list[list[Payment]]:
+    """The payments of each account."""
+    accounts: dict[int, list[Payment]] = defaultdict(list)
+    for payment in payments:
+        accounts[payment.account_id].append(payment)
+    return list(accounts.values())
+
+
+def _runs(payments: list[Payment]) -> list[tuple[Rhythm, list[Payment]]]:
+    """The regular runs among payments that may be one thing: together, else account by account.
+
+    Together comes first: a subscription may move to another account, or be paid by one then the other. Looking at each
+    account gives chance more tries, so a run must then prove more: three payments, and nearly all those of the
+    account or twice the usual proof.
+    """
+    found = _best_tail(same_day(payments)) if payments else None
+    if found:
+        return [found]
+    accounts = [same_day(account) for account in _by_account(payments)]
+    if len(accounts) < 2:
+        return []
+    found = [(_best_tail(account), account) for account in accounts]
+    return [
+        run for run, account in found
+        if run and len(run[1]) >= 3 and (len(run[1]) * 10 >= len(account) * 9 or len(run[1]) >= 2 * run[0].proofs)
+    ]
+
+
+def _by_date(payments: list[Payment]) -> list[tuple[Rhythm, list[Payment]]]:
+    """Several payments of one price and one account, told apart by their date: a plan paid on the 5th, another on the 19th.
+
+    Purchases of one price at a shop also fall near the same date now and then. So the dates must be close, no period
+    is skipped, and nearly all the payments must be explained (one in ten may stay alone); if not, nothing is found.
+    """
+    days = same_day(payments)
+    for rhythm in RHYTHMS.values():
+        if rhythm.code == "weekly":
+            continue
+        rest, runs, alone = days, [], 0
+        while rest and alone * 10 <= len(days) and len(runs) <= EQUAL_PAYMENTS:
+            run = [rest[-1]]
+            for payment in reversed(rest[:-1]):
+                due = add_period(run[-1].day, rhythm, -1)
+                if payment.day < due - timedelta(days=SAME_DATE):
+                    break
+                if payment.day <= due + timedelta(days=SAME_DATE):
+                    run.append(payment)
+            if len(run) >= 3:
+                runs.append((rhythm, run[::-1]))
+            else:
+                alone += len(run)
+            used = {item.ids for item in run}
+            rest = [item for item in rest if item.ids not in used]
+        if 0 < len(runs) <= EQUAL_PAYMENTS and alone * 10 <= len(days):
+            return runs
+    return []
 
 
 # ---- Streams ----
@@ -203,7 +267,7 @@ def similar(left: int, right: int) -> bool:
 def extend(stream: Stream, pool: list[Payment], taken: set[int], forward: bool) -> None:
     """Extend a steady stream across price changes, with payments of related labels at the expected dates.
 
-    Among the payments that fit the date, the closest amount wins, then the closest date.
+    Among the payments that fit the date, the closest amount wins, then the same account, then the closest date.
     """
     while True:
         end = stream.payments[-1] if forward else stream.payments[0]
@@ -214,10 +278,11 @@ def extend(stream: Stream, pool: list[Payment], taken: set[int], forward: bool) 
                 continue
             count = _periods(gap, stream.rhythm)
             if count:
-                choices.append((count, abs(payment.cents - end.cents), abs(gap - count * stream.rhythm.days), payment))
+                moved = payment.account_id != end.account_id
+                choices.append((count, abs(payment.cents - end.cents), moved, abs(gap - count * stream.rhythm.days), payment))
         if not choices:
             return
-        payment = min(choices, key=lambda item: item[:3])[3]
+        payment = min(choices, key=lambda item: item[:4])[4]
         taken.update(payment.ids)
         if forward:
             stream.payments.append(payment)
@@ -259,11 +324,12 @@ def _streams_of_family(groups: dict[str, list[Payment]]) -> list[Stream]:
             amounts[payment.cents].append(payment)
         # A monthly bill that goes 80, 81, 82, 80, 81... also shows 80 every three months: when the
         # whole label has a shorter pace, that pace is the true one.
-        whole = _best_tail(same_day(payments)) if len(amounts) > 1 else None
+        whole = _runs(payments) if len(amounts) > 1 else []
         for same in amounts.values():
-            found = _best_tail(same_day(same)) if len(same) > 1 else None
-            if found and not (whole and found[0].days > whole[0].days and found[1][-1].day >= whole[1][0].day):
-                seeds.append(Stream(found[0], found[1], steady=True))
+            if len(same) < 2:
+                continue
+            found = _runs(same) or [run for account in _by_account(same) for run in _by_date(account)]
+            seeds += [Stream(*run, steady=True) for run in found if not any(_is_part(run, other) for other in whole)]
 
     # Newest first: an old price is then taken by the stream that follows it, not kept apart.
     seeds.sort(key=lambda stream: (stream.last.day, len(stream.payments)), reverse=True)
@@ -285,11 +351,18 @@ def _streams_of_family(groups: dict[str, list[Payment]]) -> list[Stream]:
     streams = _join_jumps(streams)
 
     for payments in groups.values():
-        left = same_day([item for item in payments if not taken.intersection(item.ids)])
-        found = _best_tail(left) if len(left) > 2 else None
-        if found and found[0].code != "weekly" and _is_bill(*found):
-            streams.append(Stream(found[0], found[1], steady=False))
+        left = [item for item in payments if not taken.intersection(item.ids)]
+        streams += [
+            Stream(*run, steady=False) for run in _runs(left) if len(run[1]) > 2 and run[0].code != "weekly" and _is_bill(*run)
+        ]
     return streams
+
+
+def _is_part(run: tuple[Rhythm, list[Payment]], whole: tuple[Rhythm, list[Payment]]) -> bool:
+    """Whether a run of one amount only repeats, at a longer pace, the run of all the amounts of its label."""
+    (rhythm, payments), (short, everything) = run, whole
+    accounts = {item.account_id for item in everything}
+    return rhythm.days > short.days and payments[-1].day >= everything[0].day and payments[-1].account_id in accounts
 
 
 def _join_jumps(streams: list[Stream]) -> list[Stream]:
@@ -300,15 +373,17 @@ def _join_jumps(streams: list[Stream]) -> list[Stream]:
     """
     joined: list[Stream] = []
     for stream in sorted(streams, key=lambda item: item.payments[0].day):
-        previous = next(
+        first = stream.payments[0]
+        previous = min(
             (
                 item for item in joined
                 if item.rhythm is stream.rhythm
                 and related(item.key, stream.key)
-                and _periods((stream.payments[0].day - item.last.day).days, stream.rhythm) == 1
-                and max(item.last.cents, stream.payments[0].cents) <= JUMP * min(item.last.cents, stream.payments[0].cents)
+                and _periods((first.day - item.last.day).days, stream.rhythm) == 1
+                and max(item.last.cents, first.cents) <= JUMP * min(item.last.cents, first.cents)
             ),
-            None,
+            key=lambda item: (item.last.account_id != first.account_id, abs((first.day - item.last.day).days - stream.rhythm.days)),
+            default=None,
         )
         if previous is None:
             joined.append(stream)

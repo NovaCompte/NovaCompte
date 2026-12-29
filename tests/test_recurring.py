@@ -1,5 +1,6 @@
 """Finding regular payments among the expenses (backend/services/recurring.py)."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -174,3 +175,49 @@ def test_labels_cut_at_different_lengths_name_the_same_payee():
     assert related("ALMA ASSURANCES VIE MUT", "ALMA ASSURANCES VIE MUTUELLE") and related("ABC", "ABC ASSURANCES")
     assert not related("ALMA ASSURANCES VIE MUTUELLE", "ALMA ASSURANCES IARD MUTUELLE")
     assert not related("CARREFOUR MAR", "CARREFOUR MARKET"), "one whole word before a cut one proves nothing"
+
+
+def on(account, payments):
+    """The same payments, from another account."""
+    return [replace(item, account_id=account) for item in payments]
+
+
+def shape(payments):
+    """Account, day of the month, price and length of each stream."""
+    return sorted((stream.last.account_id, stream.last.day.day, stream.last.cents, len(stream.payments)) for stream in find_streams(payments))
+
+
+@pytest.mark.parametrize("day", [5, 6, 19])
+def test_the_same_price_on_two_accounts_makes_two_streams(day):
+    """The fee of a bank on two accounts, the same day or not, before and after a new price."""
+    fee = [2.20] * 6 + [2.25]
+    payments = monthly("F TENUE DE COMPTE", fee) + on(2, monthly("F TENUE DE COMPTE", fee, date(2026, 1, day)))
+    assert shape(payments) == [(1, 5, 225, 7), (2, day, 225, 7)]
+
+
+def test_bills_of_two_accounts_make_two_streams():
+    payments = monthly("ENERGIE SUD", [80, 95, 70, 88, 91]) + on(2, monthly("ENERGIE SUD", [140, 120, 155, 131, 149]))
+    assert shape(payments) == [(1, 5, 9100, 5), (2, 5, 14900, 5)]
+
+
+def test_a_payment_that_moves_or_alternates_between_accounts_is_one_stream():
+    moved = monthly("NETFLIX", [13.49] * 4) + on(2, monthly("NETFLIX", [13.49] * 3, date(2026, 5, 5)))
+    assert shape(moved) == [(2, 5, 1349, 7)]
+    alternated = [replace(item, account_id=1 + index % 2) for index, item in enumerate(monthly("NETFLIX", [13.49] * 8))]
+    assert [len(stream.payments) for stream in find_streams(alternated)] == [8]
+
+
+def test_two_payments_of_the_same_price_in_one_account_are_told_by_their_day():
+    first = monthly("FORFAIT MOBILE", [10] * 8 + [11] * 2, date(2025, 3, 5))
+    second = monthly("FORFAIT MOBILE", [10] * 8 + [11] * 2, date(2025, 3, 19))
+    assert shape(first + second) == [(1, 5, 1100, 10), (1, 19, 1100, 10)]
+    # The second one is recent, a weekend moves a date, and one more purchase has the same price.
+    recent = monthly("FORFAIT MOBILE", [10] * 9, date(2025, 3, 5)) + monthly("FORFAIT MOBILE", [10] * 4, date(2025, 8, 19))
+    recent[3] = replace(recent[3], day=date(2025, 6, 7))
+    assert shape(recent + [pay(date(2025, 4, 27), 10, "FORFAIT MOBILE")]) == [(1, 5, 1000, 9), (1, 19, 1000, 4)]
+
+
+def test_purchases_of_one_price_are_not_read_as_several_subscriptions():
+    ticket = [pay(date(2026, 1, 1) + timedelta(days=day), 1.9, "PARKING") for day in (2, 9, 13, 30, 44, 51, 66, 71, 88, 103, 121, 128)]
+    coffee = [pay(date(2026, 1, 1) + timedelta(days=step), 1.2, "CAFE DU COIN") for step in range(0, 180, 2) if step % 14 < 9]
+    assert find_streams(ticket + coffee) == []

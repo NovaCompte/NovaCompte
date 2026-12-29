@@ -573,3 +573,26 @@ def test_a_followed_payment_that_stops_then_starts_again_keeps_its_line(session)
     add(session, "PRLV SEPA GYMCLUB", [30] * 4, date(2026, 4, 5))
     data = view(session)
     assert data["proposals"] == [] and (data["items"][0]["last_date"], data["items"][0]["state"]) == (date(2026, 7, 5), "ok")
+
+
+@pytest.mark.parametrize(("account", "day"), [(3, 5), (3, 19), (1, 19)])
+def test_equal_payments_of_the_user_are_followed_apart(session, account, day):
+    """Two payments of one name and price, on two accounts of the user or at two dates of one account."""
+    session.add(Account(id=3, name="Joint", type="courant", opening_date=date(2020, 1, 1)))
+    session.commit()
+    add(session, "FORFAIT MOBILE", [10.0] * 6)
+    add(session, "FORFAIT MOBILE", [10.0] * 6, date(2026, 1, day), account=account)
+    kept = {}
+    for left in (1, 0):
+        proposal = view(session)["proposals"][0]
+        number = service.decide(session, [decision(proposal)])[0]
+        kept[number] = (proposal["accounts"], proposal["last_date"].day)
+        assert len(view(session)["proposals"]) == left
+    # The first line gets its new price before the second one is imported.
+    for step, (number, place) in enumerate(((1, 5), (account, day))):
+        add(session, "FORFAIT MOBILE", [11.0], date(2026, 7, place), account=number)
+        data = view(session, today=date(2026, 7, 25))
+        assert {item["id"]: (item["accounts"], item["last_date"].day) for item in data["items"]} == kept and data["proposals"] == []
+        assert sorted(item["amount"] for item in data["items"]) == [[10.0, 11.0], [11.0, 11.0]][step]
+    assert {item["count"] for item in data["items"]} == {7}
+    assert data["totals"][0]["yearly"] == 264.0

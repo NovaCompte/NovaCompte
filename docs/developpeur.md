@@ -347,6 +347,7 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 
 - Un libellé de banque n'est pas stable : `recurring_key` en garde les mots utiles (sans accents, références, dates, ni mots de banque). Deux clés sont parentes (`related`) si l'une commence par tous les mots de l'autre.
 - La détection se fait en deux passes par marchand : d'abord les paiements de même montant à rythme régulier (l'abonnement caché chez un marchand fréquent), prolongés à travers un changement de prix ; ensuite, si tout le reste est régulier, une facture à montant variable.
+- Des paiements de même prix qui n'ont pas de rythme ensemble sont séparés par compte (`_runs`), puis par jour du mois (`_by_date`). « Ensemble » passe d'abord : un abonnement peut changer de compte ou alterner. Chaque essai de plus donne une chance au hasard : la preuve demandée est alors plus forte (trois paiements, presque tous expliqués). Avant de l'assouplir, mesurer les fausses propositions sur des achats tirés au hasard.
 - `RHYTHMS` porte la tolérance en jours et le nombre de paiements exigés pour chaque rythme. Une facture d'un rythme de 6 mois ou plus doit avoir des montants proches (à 25 % de la médiane) : sinon les cadeaux de décembre deviennent une facture annuelle.
 - La table ne garde aucun chiffre calculé. Une nouvelle information à afficher se calcule dans `overview`, elle ne se stocke pas.
 - « En retard » compare la date attendue à la dernière opération du compte, pas à la date du jour.
