@@ -172,11 +172,28 @@ def test_columns_are_chosen_and_an_unknown_saved_view_is_ignored():
     preferences["ui.subscriptions_view"]("{broken");
     return { first, chosen, other, read, broken: heads("subscriptions-followed") };
     """)
-    default = ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Prix", "Par an", "Évolution", "Dernier", "Prochain", "État"]
+    default = ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Nb", "Prix", "Par an", "Évolution", "Dernier", "Prochain", "État"]
     assert out["first"] == default and out["broken"] == default
     assert out["chosen"] == ["Nom", *default[2:], "Note"]
-    assert out["other"] == out["read"][1] == ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Prix", "Par an", "Dernier", ""]
-    assert out["read"][0] == ["Nom", "Prix"]
+    assert out["other"] == out["read"][1] == ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Nb", "Prix", "Par an", "Dernier", ""]
+    assert out["read"][0] == ["Nom", "Nb", "Prix"], "a column added since the view was saved is shown"
+
+
+def test_the_payments_are_counted_sorted_and_the_column_stays_hidden():
+    out = run_scenario(VIEW + r"""
+    const times = (count) => Array.from({ length: count }, (_, index) => ({ date: `2026-0${9 - index}-05`, amount: 5, payee: "X", transaction_ids: [index + 1] }));
+    await open({ items: [item({ id: 1, name: "Bravo", payments: times(2) }), item({ id: 2, name: "Alpha", payments: times(8) }), item({ id: 3, name: "Vide", payments: [], state: "unknown" })] });
+    buttons(card("subscriptions-followed"), "Nb")[0].fire("click");
+    const order = names("subscriptions-followed");
+    const cells = find(card("subscriptions-followed"), (n) => n.className === "num").map((n) => n.textContent);
+    const box = find(card("subscriptions-followed"), (n) => n.tagName === "LABEL" && n.textContent === "Nombre de paiements")[0].children[0];
+    box.checked = false; box.fire("change");
+    const saved = calls.filter((call) => call[1] === "ui.subscriptions_view").pop()[2];
+    preferences["ui.subscriptions_view"](saved);
+    return { order, cells, heads: heads("subscriptions-followed") };
+    """)
+    assert out["order"] == ["Alpha", "Bravo", "Vide"] and out["cells"] == ["8", "2", "0"]
+    assert "Nb" not in out["heads"], "hidden by the user, it is not taken for a new column"
 
 
 def test_all_proposals_are_dismissed_after_a_question():

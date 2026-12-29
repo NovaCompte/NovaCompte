@@ -17,15 +17,15 @@
     const FILTER_SETTING = "ui.subscriptions_filter";
     /** Columns shown before the user chooses; the name is always there. */
     const DEFAULT_COLUMNS = {
-        followed: ["category", "account", "kind", "rhythm", "price", "yearly", "evolution", "last", "next", "state"],
-        proposals: ["category", "account", "kind", "rhythm", "price", "yearly", "last"],
-        ended: ["category", "account", "kind", "rhythm", "price", "last", "ended"],
-        dismissed: ["category", "account", "kind", "rhythm", "price", "last"],
+        followed: ["category", "account", "kind", "rhythm", "count", "price", "yearly", "evolution", "last", "next", "state"],
+        proposals: ["category", "account", "kind", "rhythm", "count", "price", "yearly", "last"],
+        ended: ["category", "account", "kind", "rhythm", "count", "price", "last", "ended"],
+        dismissed: ["category", "account", "kind", "rhythm", "count", "price", "last"],
     };
     /** Columns the user may show in each list, in their order. The two folded lists have no choice. */
     const CHOICES = {
-        followed: ["category", "account", "kind", "rhythm", "price", "monthly", "yearly", "evolution", "last", "next", "state", "label", "note"],
-        proposals: ["category", "account", "kind", "rhythm", "price", "monthly", "yearly", "evolution", "last", "next", "label"],
+        followed: ["category", "account", "kind", "rhythm", "count", "price", "monthly", "yearly", "evolution", "last", "next", "state", "label", "note"],
+        proposals: ["category", "account", "kind", "rhythm", "count", "price", "monthly", "yearly", "evolution", "last", "next", "label"],
     };
     const SEARCH_DELAY_MS = 300;
     const SEARCH_LIMIT = 20;
@@ -39,7 +39,8 @@
     }
 
     /**
-     * The saved view, without what this version does not know.
+     * The saved view, without what this version does not know. A column that did not exist when it was saved is
+     * shown if it is one of the first choices: the user never had the occasion to hide it.
      * @param {string} text JSON written by saveView
      */
     function readView(text) {
@@ -53,7 +54,10 @@
         if (typeof saved?.dense === "boolean") view.dense = saved.dense;
         for (const list of Object.keys(DEFAULT_COLUMNS)) {
             const { columns, by, order } = saved?.[list] ?? {};
-            if (Array.isArray(columns) && CHOICES[list]) view[list].columns = CHOICES[list].filter((id) => columns.includes(id));
+            // The first views did not say what was offered: everything but the count.
+            const offered = Array.isArray(saved?.offered) ? saved.offered : CHOICES.followed.filter((id) => id !== "count");
+            const isNew = (id) => !offered.includes(id) && DEFAULT_COLUMNS[list].includes(id);
+            if (Array.isArray(columns) && CHOICES[list]) view[list].columns = CHOICES[list].filter((id) => columns.includes(id) || isNew(id));
             if ((by === "name" || by in columnSet()) && ["asc", "desc"].includes(order)) Object.assign(view[list], { by, order });
         }
         return view;
@@ -61,7 +65,7 @@
 
     /** Keep the view in the base, for every device. */
     function saveView() {
-        window.api.savePreference(VIEW_SETTING, JSON.stringify(state.view));
+        window.api.savePreference(VIEW_SETTING, JSON.stringify({ ...state.view, offered: CHOICES.followed }));
     }
 
     /** Every kind, in the order of the filter and of the totals, with those just given to a proposal. */
@@ -400,6 +404,7 @@
             account: { label: t("Compte"), cell: (item) => textCell(item.accounts.join(", "), "subscription-account"), value: (item) => item.accounts.join(", ") || null },
             kind: { label: t("Type"), cell: kindCell, value: (item) => kindLabel(item.kind) },
             rhythm: { label: t("Rythme"), cell: (item) => h("td", {}, rhythmLabel(item.rhythm)), value: (item) => RHYTHMS.indexOf(item.rhythm) },
+            count: { label: t("Nombre de paiements"), short: t("Nb"), cell: countCell, value: (item) => item.payments.length, first: "desc", amount: true },
             price: { label: t("Prix"), cell: priceCell, value: (item) => item.amount, first: "desc", amount: true },
             monthly: { label: t("Par mois"), cell: money("monthly"), value: (item) => item.monthly, first: "desc", amount: true },
             yearly: { label: t("Par an"), cell: money("yearly"), value: (item) => item.yearly, first: "desc", amount: true },
@@ -438,7 +443,7 @@
             const known = columnSet();
             const headers = [["name", { label: t("Nom") }], ...view.columns.map((id) => [id, known[id]])].map(([id, column]) => {
                 const active = view.by === id;
-                const sort = h("button", { type: "button", class: "sort-btn", "data-order": active ? view.order : "", "data-column": id, onclick: () => {
+                const sort = h("button", { type: "button", class: "sort-btn", "data-order": active ? view.order : "", "data-column": id, title: column.short ? column.label : "", onclick: () => {
                     const first = column.first ?? "asc";
                     const order = active ? (view.order === "asc" ? "desc" : "asc") : first;
                     Object.assign(view, { by: id, order });
@@ -446,7 +451,7 @@
                     fill();
                     curves.sync();
                     node.querySelector(`[data-column="${id}"]`)?.focus();
-                } }, column.label);
+                } }, column.short ?? column.label);
                 return h("th", { class: column.amount ? "amount" : "", "aria-sort": active ? (view.order === "asc" ? "ascending" : "descending") : "none" }, sort);
             });
             const rows = sorted(items, view).map((item) => h("tr", {}, nameCell(item, view.columns), ...view.columns.map((id) => known[id].cell(item)),
@@ -545,6 +550,12 @@
             }
         });
         return h("td", { class: "subscription-kind" }, node);
+    }
+
+    /** How many payments are known, over the five years read; the first one is in the tooltip. Not an amount: never blurred. */
+    function countCell(item) {
+        const first = item.payments.at(-1);
+        return h("td", { class: "num", title: first ? t("Depuis le {date}", { date: window.ui.date(first.date) }) : "" }, String(item.payments.length));
     }
 
     /** Price of a payment; "environ" before the average of a bill. */

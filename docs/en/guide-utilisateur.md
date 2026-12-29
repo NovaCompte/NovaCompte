@@ -1157,6 +1157,7 @@ The "Payments followed" table gives for each one:
 | Name | Your name, then your note; the label of the last transaction is shown when the mouse is on the name |
 | Category | The category of the last transaction |
 | Account | The account that pays; if there are several, the last one used first |
+| No. | The number of payments found, over five years at most; the mouse over it gives the date of the first |
 | Price | The last price paid, or the average of the last year for a bill ("approx.") |
 | Per year | The price brought to one year |
 | Change | The last price change and its date; for a bill, the last year compared with the one before |

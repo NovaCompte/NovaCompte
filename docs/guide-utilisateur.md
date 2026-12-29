@@ -1157,6 +1157,7 @@ Le tableau "Paiements suivis" donne pour chacun :
 | Nom | Votre nom, puis votre note ; le libellé de la dernière opération s'affiche quand la souris est sur le nom |
 | Catégorie | La catégorie de la dernière opération |
 | Compte | Le compte qui paie ; s'il y en a plusieurs, le dernier utilisé en premier |
+| Nb | Le nombre de paiements trouvés, sur cinq ans au plus ; la souris dessus donne la date du premier |
 | Prix | Le dernier prix payé, ou la moyenne de la dernière année pour une facture ("env.") |
 | Par an | Le prix ramené à une année |
 | Évolution | Le dernier changement de prix et sa date ; pour une facture, la dernière année comparée à la précédente |
