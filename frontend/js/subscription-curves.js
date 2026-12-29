@@ -1,9 +1,9 @@
 /**
- * "Courbes" card of the Abonnements tab: what the followed payments cost over time (window.subscriptionCurves).
+ * Curves of the Abonnements tab: what the followed payments cost over time (window.subscriptionCurves).
  *
  * The figures come from the payments already sent with the overview (five years at most), so nothing is asked to the
  * server. One point a month: the price in force, brought back to a month to compare a yearly payment with a monthly
- * one, or as paid. With nothing ticked, the card shows the total, cancelled payments included: without them, the past
+ * one, or as paid. With no payment chosen, the curve is the total, cancelled payments included: without them, the past
  * would look cheaper than it was.
  */
 (function (root) {
@@ -91,7 +91,7 @@
     /**
      * The saved choices, without what this version does not know.
      * @param {string} text JSON
-     * @returns {{open: boolean, period: string, from: string, to: string, mode: "cost"|"paid", shown: (number|null)[]}}
+     * @returns {{period: string, from: string, to: string, mode: "cost"|"paid", shown: (number|null)[]}}
      *     shown: the ticked payments; the place of each is its colour and its line, kept when another one is unticked
      */
     function readView(text) {
@@ -104,7 +104,7 @@
         const day = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "");
         const shown = Array.isArray(saved?.shown) ? saved.shown.slice(0, MOST_CURVES).map((id) => (Number.isInteger(id) ? id : null)) : [];
         return {
-            open: saved?.open === true, period: PERIODS.includes(saved?.period) ? saved.period : "12",
+            period: PERIODS.includes(saved?.period) ? saved.period : "36",
             from: day(saved?.from), to: day(saved?.to), mode: saved?.mode === "paid" ? "paid" : "cost", shown,
         };
     }
@@ -113,15 +113,14 @@
      * What the chart draws.
      * @param {{items: object[], ended: object[], totals: object[]}} data the overview
      * @param {object} view see readView
-     * @param {object|null} preview a payment that is not followed, shown alone
+     * @param {[object, number][]} chosen payments to draw, each with the place of its colour; empty for the total
      * @param {string} today ISO date
      * @returns {{months: number[], curves: {label: string, currency: string, color: number, values: (number|null)[]}[], total: boolean, left: string[]}}
      *     left: currencies that the total leaves out, since amounts of two currencies are never added up
      */
-    function curvesOf(data, view, preview, today) {
+    function curvesOf(data, view, chosen, today) {
         const months = monthsShown(view, today);
         const valueAt = view.mode === "paid" ? priceAt : costAt;
-        const chosen = preview ? [[preview, 0]] : view.shown.map((id, color) => [data.items.find((item) => item.id === id), color]).filter(([item]) => item?.payments.length);
         if (chosen.length) {
             const curves = chosen.map(([item, color]) => ({ label: item.name, currency: item.currency, color, values: months.map((month) => valueAt(item, month)) }));
             return { months, curves, total: false, left: [] };
@@ -134,19 +133,20 @@
         return { months, curves: [{ label: t("Total"), currency, color: 0, values }], total: true, left: [...new Set(all.map((item) => item.currency))].filter((other) => other !== currency) };
     }
 
-    // ---- Card ----
+    // ---- On the page ----
 
     /**
-     * The card and what the rows of the lists need from it.
-     * @param {{h: function, button: function, idOf: function(object): string, redraw: function(): void}} tools the
-     *     builders of subscriptions.js, what tells a payment that is not followed, and what draws the page again
+     * The block of the panel that draws the curves, and the boxes of the list that choose them. There is one block at a
+     * time: a new one replaces the last.
+     * @param {{h: function, button: function}} tools the builders of subscriptions.js
      */
-    function create({ h, button, idOf, redraw }) {
+    function create({ h, button }) {
         let view = readView("{}");
         let data = null;
-        let preview = null;
         let chart = null;
-        /** Nodes of the card on the page, null without one. */
+        /** What the block shows: a payment, "ticked" for those of the boxes, null for the total. */
+        let what = null;
+        /** Nodes of the block, null without one. */
         let nodes = null;
         /** Box of each followed payment. */
         const boxes = new Map();
@@ -156,63 +156,66 @@
             const now = new Date();
             return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
         };
-        const isDrawn = (id) => id !== null && data.items.some((item) => item.id === id);
+        const followed = (id) => (id === null ? undefined : data.items.find((item) => item.id === id));
+        /** The payments to draw, each with the place of its colour. */
+        function chosen() {
+            if (what === "ticked") return view.shown.map((id, color) => [followed(id), color]).filter(([item]) => item?.payments.length);
+            return what ? [[what, 0]] : [];
+        }
 
         /** Put the boxes, the fields and the chart in line with the choices. */
-        function refresh() {
-            const count = view.shown.filter(isDrawn).length;
+        function sync() {
+            const count = view.shown.filter(followed).length;
             for (const [id, box] of boxes) {
                 box.checked = view.shown.includes(id);
                 box.disabled = !box.checked && count >= MOST_CURVES;
                 box.title = box.disabled ? t("Seize courbes au plus : décochez-en une.") : "";
             }
             if (!nodes) return;
-            nodes.node.open = view.open;
-            const months = monthsShown(view, today());
-            nodes.period.value = view.period;
-            nodes.from.value = view.period === "custom" ? view.from : dayOf(months[0]);
-            nodes.to.value = view.period === "custom" ? view.to : dayOf(months.at(-1), true);
-            for (const [mode, node] of Object.entries(nodes.modes)) {
-                node.className = mode === view.mode ? "active" : "";
-                node.setAttribute("aria-pressed", String(mode === view.mode));
+            nodes.mode.value = view.mode;
+            for (const [period, node] of nodes.periods) {
+                node.className = period === view.period ? "active" : "";
+                node.setAttribute("aria-pressed", String(period === view.period));
             }
-            nodes.clear.hidden = !preview && !count;
+            nodes.dates.hidden = view.period !== "custom";
+            nodes.from.value = view.from;
+            nodes.to.value = view.to;
+            nodes.clear.hidden = what !== "ticked" || !count;
             draw();
         }
 
-        /** One sentence that says what the lines are. */
+        /** One sentence that says what the lines are, "" when they speak for themselves. */
         function captionOf({ months, curves, total, left }) {
             if (!months.length) return t("Choisissez une date de début avant la date de fin.");
             if (!curves.length) return "";
-            const parts = [];
-            if (total) {
-                parts.push(view.mode === "paid" ? t("Total payé chaque mois, paiements suivis et résiliés.") : t("Total des paiements suivis et résiliés, ramené au mois."));
-                if (view.mode === "paid" && months.at(-1) === monthOf(today())) parts.push(t("Le mois en cours n'est pas terminé."));
-                if (left.length) parts.push(t("Les paiements en {currencies} n'y sont pas.", { currencies: left.join(", ") }));
-                if (data.items.length) parts.push(t("Cochez des paiements suivis pour voir leur courbe."));
-            } else {
-                parts.push(view.mode === "paid" ? t("Dernier prix payé.") : t("Prix ramené au mois : un paiement annuel compte pour un douzième."));
-                if (preview) parts.push(t("{name} n'est pas suivi : sa courbe s'affiche seule.", { name: preview.name }));
+            const paid = view.mode === "paid";
+            if (!total) {
+                if (paid) return what === "ticked" ? t("Dernier prix payé.") : "";
+                return what === "ticked" || what.rhythm !== "monthly" ? t("Prix ramené au mois : un paiement annuel compte pour un douzième.") : "";
             }
-            return parts.join(" ");
+            return [
+                paid ? t("Total payé chaque mois, paiements suivis et résiliés.") : t("Total des paiements suivis et résiliés, ramené au mois."),
+                paid && months.at(-1) === monthOf(today()) && t("Le mois en cours n'est pas terminé."),
+                left.length > 0 && t("Les paiements en {currencies} n'y sont pas.", { currencies: left.join(", ") }),
+            ].filter(Boolean).join(" ");
         }
 
-        /** Draw the chart, only when the card is open: a folded card has no size. */
+        /** Draw the chart; the block must be on the page, since the chart takes its size from it. */
         function draw() {
             chart?.destroy();
             chart = null;
-            if (!view.open) return;
-            const drawn = curvesOf(data, view, preview, today());
+            const drawn = curvesOf(data, view, chosen(), today());
             const caption = captionOf(drawn);
             nodes.caption.textContent = caption;
+            nodes.caption.hidden = !caption;
             const { months, curves } = drawn;
             nodes.plot.hidden = !months.length || !curves.length;
             // A long legend and a long tooltip need more room.
             nodes.plot.className = curves.length > COLOURS ? "curves-plot tall" : "curves-plot";
             if (nodes.plot.hidden || typeof Chart === "undefined") return;
-            nodes.canvas.setAttribute("aria-label", `${curves.map((curve) => curve.label).join(", ")}. ${caption}`);
+            nodes.canvas.setAttribute("aria-label", `${curves.map((curve) => curve.label).join(", ")}. ${caption}`.trim());
             const theme = root.ui.chartTheme();
-            const options = root.ui.chartOptions(theme, { legend: curves.length > 1 || !drawn.total });
+            const options = root.ui.chartOptions(theme, { legend: what === "ticked" && !drawn.total });
             options.scales.y.beginAtZero = true;
             const dashed = curves.some((curve) => curve.color >= COLOURS);
             if (dashed) Object.assign(options.plugins.legend.labels, { usePointStyle: false, boxWidth: LEGEND_LINE, boxHeight: 0 });
@@ -243,87 +246,83 @@
         function change(changes) {
             Object.assign(view, changes);
             save();
-            refresh();
+            sync();
         }
 
-        /** A labelled field on one line. */
-        const field = (label, input) => h("label", { class: "curves-field" }, h("span", {}, label), input);
+        /** Choose a period; free dates start from those on the screen. */
+        function choosePeriod(period) {
+            const months = monthsShown(view, today());
+            const dates = period === "custom" && view.period !== "custom" ? { from: dayOf(months[0]), to: dayOf(months.at(-1), true) } : {};
+            change({ period, ...dates });
+        }
 
         /**
-         * Build the card for a new overview; null when nothing is followed, cancelled or looked at.
-         * Called before the lists, which then register their boxes: sync() ends the drawing.
+         * Build the block. sync() draws it, once it is on the page.
+         * @param {object|"ticked"|null} shown a payment, those of the boxes, or null for the total
+         * @returns {HTMLElement}
          */
-        function card(overview) {
-            data = overview;
-            boxes.clear();
-            nodes = null;
-            if (preview) preview = [...data.proposals, ...data.ended, ...data.dismissed].find((item) => idOf(item) === idOf(preview)) ?? null;
-            if (!preview && !data.items.length && !data.ended.length) return null;
-            const period = h("select", { onchange: () => {
-                // Free dates start from those on the screen.
-                change({ period: period.value, from: from.value, to: to.value });
-            } }, h("option", { value: "12" }, t("12 mois")), h("option", { value: "36" }, t("3 ans")), h("option", { value: "60" }, t("5 ans")), h("option", { value: "custom" }, t("Dates libres")));
-            const dates = () => change({ period: "custom", from: from.value, to: to.value });
+        function block(shown) {
+            what = shown;
+            const mode = h("select", { "aria-label": t("Montants de la courbe"), onchange: () => change({ mode: mode.value }) },
+                h("option", { value: "cost" }, t("Par mois")), h("option", { value: "paid" }, t("Prix payé")));
+            const labels = { 12: t("1 an"), 36: t("3 ans"), 60: t("5 ans"), custom: t("Dates") };
+            const periods = PERIODS.map((period) => [period, h("button", { type: "button", onclick: () => choosePeriod(period) }, labels[period])]);
             const limits = { min: dayOf(monthOf(today()) - MOST_MONTHS + 1), max: dayOf(monthOf(today()), true) };
-            const from = h("input", { type: "date", ...limits, onchange: dates });
-            const to = h("input", { type: "date", ...limits, onchange: dates });
-            const mode = (key, label) => h("button", { type: "button", onclick: () => change({ mode: key }) }, label);
-            const modes = { cost: mode("cost", t("Par mois")), paid: mode("paid", t("Prix payé")) };
-            const clear = button(t("Tout décocher"), () => {
-                preview = null;
-                change({ shown: [] });
-            }, { class: "small" });
+            const pickDates = () => change({ from: from.value, to: to.value });
+            const from = h("input", { type: "date", ...limits, onchange: pickDates });
+            const to = h("input", { type: "date", ...limits, onchange: pickDates });
+            const field = (label, input) => h("label", { class: "curves-field" }, h("span", {}, label), input);
+            const dates = h("div", { class: "curves-tools" }, field(t("Du"), from), field(t("Au"), to));
+            const clear = button(t("Tout décocher"), () => change({ shown: [] }), { class: "small" });
             const canvas = h("canvas", { role: "img" });
             const plot = h("div", { class: "curves-plot" }, canvas);
             const caption = h("p", { class: "hint curves-caption" });
-            const node = h("details", { class: "card", id: "subscriptions-curves", open: view.open }, h("summary", {}, t("Courbes")),
-                h("div", { class: "curves-tools" }, field(t("Période"), period), field(t("Du"), from), field(t("Au"), to),
-                    h("div", { class: "view-switch", role: "group", "aria-label": t("Montants de la courbe") }, modes.cost, modes.paid), clear),
-                plot, caption);
-            node.addEventListener("toggle", () => {
-                if (node.open === view.open) return; // also fired when the card is drawn open
-                change({ open: node.open });
-            });
-            nodes = { node, period, from, to, modes, clear, canvas, plot, caption };
-            return node;
+            nodes = { mode, periods, dates, from, to, clear, canvas, plot, caption };
+            return h("div", { class: "curves", id: "subscriptions-curves" },
+                h("div", { class: "curves-tools" }, mode, h("div", { class: "view-switch", role: "group", "aria-label": t("Période") }, ...periods.map(([, node]) => node)), clear),
+                dates, plot, caption);
         }
 
-        /** Box that shows the curve of a followed payment with the others. */
+        /** The block leaves the page. */
+        function release() {
+            chart?.destroy();
+            chart = null;
+            nodes = null;
+        }
+
+        /** Take a new overview; the lists then register their boxes again. */
+        function setData(overview) {
+            data = overview;
+            boxes.clear();
+        }
+
+        /** Add the curve of a followed payment to the others, or take it away. */
+        function toggle(item) {
+            if (!item.payments.length || boxes.get(item.id)?.disabled) return;
+            const added = !view.shown.includes(item.id);
+            const shown = view.shown.map((id) => (id === item.id ? null : id));
+            if (added) {
+                // The first free colour, or the one of a payment that the page no longer shows.
+                const free = shown.findIndex((id) => !followed(id));
+                shown[free < 0 ? shown.length : free] = item.id;
+            }
+            while (shown.length && shown.at(-1) === null) shown.pop();
+            change({ shown });
+        }
+
+        /** Box of a followed payment: its curve with the others. */
         function box(item) {
-            const input = h("input", { type: "checkbox", class: "curves-box", "aria-label": t("Ajouter {name} aux courbes", { name: item.name }), disabled: !item.payments.length });
-            input.addEventListener("change", () => {
-                preview = null;
-                const shown = view.shown.map((id) => (id === item.id ? null : id));
-                if (input.checked) {
-                    // The first free colour, or the one of a payment that the page no longer shows.
-                    const free = shown.findIndex((id) => !isDrawn(id));
-                    shown[free < 0 ? shown.length : free] = item.id;
-                }
-                while (shown.length && shown.at(-1) === null) shown.pop();
-                change({ shown, ...(input.checked && { open: true }) });
-            });
+            const input = h("input", { type: "checkbox", class: "curves-box", "aria-label": t("Ajouter {name} aux courbes", { name: item.name }), disabled: !item.payments.length, onchange: () => toggle(item) });
             if (item.payments.length) boxes.set(item.id, input);
             return input;
         }
 
-        /** Button of a row: the curve of this payment alone. */
-        function show(item) {
-            const followed = item.status === "active";
-            preview = followed ? null : item;
-            change({ open: true, ...(followed && { shown: [item.id] }) });
-            if (!nodes) redraw();
-            nodes.node.scrollIntoView?.({ block: "nearest" });
-        }
-
-        /** Take the choices read from the base. */
-        function restore(text) {
+        root.api.loadPreference(SETTING, (text) => {
             view = readView(text);
-            if (data) refresh();
-        }
-
-        root.api.loadPreference(SETTING, restore);
+            if (data) sync();
+        });
         document.addEventListener("theme:changed", () => { if (nodes) draw(); });
-        return { card, box, show, sync: refresh };
+        return { setData, block, release, box, toggle, sync };
     }
 
     root.subscriptionCurves = { create, readView, curvesOf, dayOf };

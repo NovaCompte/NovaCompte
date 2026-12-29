@@ -24,100 +24,119 @@ def subscriptions(page, server):
     clean()
 
 
+def tab(subscriptions, name):
+    """Tab of a list: "Suivis", "À trier", "Résiliés" or "Écartés"."""
+    return subscriptions.locator(".subscription-tabs button", has_text=name)
+
+
+def follow(subscriptions, name):
+    """Follow a proposal from its row and open the list of the followed ones."""
+    subscriptions.locator("#subscriptions-proposals tr", has_text=name).get_by_role("button", name="Suivre").click()
+    tab(subscriptions, "Suivis").click()
+    row = subscriptions.locator("#subscriptions-followed tr", has_text=name)
+    row.wait_for()
+    return row
+
+
 def test_follow_dismiss_change_and_cancel(page, server, subscriptions):
     proposals = subscriptions.locator("#subscriptions-proposals")
+    panel = subscriptions.locator("#subscriptions-panel")
     row = proposals.locator("tr", has_text="Streamflix")
-    assert "13,49" in row.inner_text() and "161,88" in row.inner_text()
+    assert "13,49" in row.inner_text() and "/ mois" in row.inner_text() and "161,88" in row.inner_text()
     assert subscriptions.locator("#subscriptions-totals").count() == 0
-
-    row.get_by_role("button", name="Suivre").click()
-    followed = subscriptions.locator("#subscriptions-followed")
-    followed.locator("tr", has_text="Streamflix").wait_for()
-    assert "161,88" in subscriptions.locator("#subscriptions-totals").inner_text()
 
     first = proposals.locator("tbody tr").first
     name = first.locator(".subscription-name").inner_text()
-    first.get_by_role("button", name="Écarter").click()
-    subscriptions.locator("#subscriptions-dismissed").wait_for()
-    assert proposals.locator(".subscription-name", has_text=name).count() == 0
+    second = proposals.locator("tbody tr").nth(1).locator(".subscription-name").inner_text()
+    first.click()
+    panel.get_by_role("heading", name=name).wait_for()
+    panel.get_by_role("button", name="Écarter").click()
+    panel.get_by_role("heading", name=second).wait_for()  # the next one takes its place
+    assert proposals.locator(".subscription-name", has_text=name).count() == 0 and tab(subscriptions, "Écartés").is_visible()
 
-    followed.locator(".subscription-name", has_text="Streamflix").click()
+    followed = follow(subscriptions, "Streamflix")
+    assert "161,88" in subscriptions.locator("#subscriptions-totals").inner_text()
+    followed.click()
+    assert panel.locator("canvas").is_visible() and panel.locator("tbody tr").count() == 6
+    panel.get_by_role("button", name="Modifier...").click()
     dialog = page.locator("#subscription-dialog")
     dialog.get_by_label("Nom", exact=True).fill("Films du soir")
-    assert dialog.locator("canvas").is_visible() and dialog.locator("tbody tr").count() > 6
     dialog.get_by_role("button", name="Enregistrer").click()
-    followed.locator("tr", has_text="Films du soir").wait_for()
+    panel.get_by_role("heading", name="Films du soir").wait_for()
 
-    followed.locator(".subscription-name", has_text="Films du soir").click()
-    dialog.get_by_role("button", name="Résilié...").click()
+    panel.get_by_role("button", name="Résilié...").click()
     dialog.get_by_label("Résilié le").wait_for()
     dialog.get_by_role("button", name="Enregistrer").click()
-    subscriptions.locator("#subscriptions-ended").wait_for()
-    assert followed.count() == 0
+    tab(subscriptions, "Résiliés").wait_for()
+    assert tab(subscriptions, "Suivis").count() == 0
 
 
 def test_a_proposal_is_renamed_while_it_is_followed(page, server, subscriptions):
-    row = subscriptions.locator("#subscriptions-proposals tr", has_text="Streamflix")
-    account = row.locator(".subscription-account").inner_text()
+    panel = subscriptions.locator("#subscriptions-panel")
+    subscriptions.locator("#subscriptions-proposals tr", has_text="Streamflix").click()
+    account = panel.locator("dl div", has_text="Compte").locator("dd").inner_text()
     assert account in [item["name"] for item in server["client"].get("/accounts").json()]
-    row.get_by_role("button", name="Renommer").click()
+    panel.get_by_role("button", name="Modifier...").click()
     dialog = page.locator("#subscription-dialog")
     assert dialog.get_by_label("Nom", exact=True).evaluate("(node) => node === document.activeElement")
     page.keyboard.type("Films des enfants")  # the old name is selected: typing replaces it
     dialog.get_by_label("Note").fill("partagé avec Lou")
     dialog.get_by_role("button", name="Suivre").click()
+    tab(subscriptions, "Suivis").click()
     row = subscriptions.locator("#subscriptions-followed tr", has_text="Films des enfants")
     row.wait_for()
-    text = row.inner_text()
-    assert "partagé avec Lou" in text and account in text
+    assert "partagé avec Lou" in row.inner_text()
     assert row.locator(".subscription-name").get_attribute("title").startswith("Libellé : ")
-    row.get_by_role("button", name="Renommer").click()
-    dialog.get_by_label("Nom", exact=True).fill("Films du soir")
-    dialog.get_by_role("button", name="Enregistrer").click()
-    subscriptions.locator("#subscriptions-followed tr", has_text="Films du soir").wait_for()
 
 
-def test_a_kind_is_added_and_the_proposals_are_folded(page, server, subscriptions):
-    proposals = subscriptions.locator("#subscriptions-proposals")
-    row = proposals.locator("tr", has_text="Streamflix")
-    row.get_by_label("Type de").select_option(label="Nouveau type...")
+def test_a_kind_is_added_from_the_panel(page, server, subscriptions):
+    panel = subscriptions.locator("#subscriptions-panel")
+    subscriptions.locator("#subscriptions-proposals tr", has_text="Streamflix").click()
+    panel.get_by_label("Type de").select_option(label="Nouveau type...")
     dialog = page.locator("#subscription-dialog")
     dialog.get_by_label("Nom", exact=True).fill("Loisirs")
     dialog.get_by_role("button", name="Enregistrer").click()
-    assert row.get_by_label("Type de").input_value() == "Loisirs"
-    row.get_by_role("button", name="Suivre").click()
-    followed = subscriptions.locator("#subscriptions-followed tr", has_text="Streamflix")
-    followed.wait_for()
-    assert followed.get_by_label("Type de").input_value() == "Loisirs"
+    assert panel.get_by_label("Type de").input_value() == "Loisirs"
+    follow(subscriptions, "Streamflix").click()
+    assert panel.get_by_label("Type de").input_value() == "Loisirs"
     with page.expect_response(lambda answer: answer.request.method == "PATCH"):
-        followed.get_by_label("Type de").select_option(label="Prêt")
+        panel.get_by_label("Type de").select_option(label="Prêt")
     assert server["client"].get("/subscriptions").json()["items"][0]["kind"] == "loan"
 
+
+def test_the_panel_stays_in_view_and_takes_the_place_of_the_list_on_a_phone(page, server, subscriptions):
+    panel = subscriptions.locator("#subscriptions-panel")
+    listed = subscriptions.locator("#subscriptions-proposals")
+    first = listed.locator("tbody tr").first
+    settled(page)
+    before = first.bounding_box()["y"]
+    first.click()
+    assert abs(first.bounding_box()["y"] - before) < 1, "a click does not move the list"
+    assert panel.bounding_box()["x"] > listed.bounding_box()["x"] + listed.bounding_box()["width"]
+    page.keyboard.press("Escape")
+    page.set_viewport_size({"width": 390, "height": 800})
     try:
-        with page.expect_response(lambda answer: "subscriptions_proposals_open" in answer.url and answer.request.method == "PUT"):
-            proposals.locator("> summary").click()
-        page.reload()
-        page.wait_for_selector("#app-main")
-        open_tab(page, "abonnements")
-        proposals.locator("> summary").wait_for()
-        settled(page)
-        assert not proposals.locator("table").is_visible()
+        assert panel.is_visible() and not listed.is_visible()
+        panel.get_by_role("button", name="Retour à la liste").click()
+        assert listed.is_visible() and first.locator(".subscription-name").evaluate("(node) => node === document.activeElement")
+        price = first.locator("td.amount").first.bounding_box()
+        assert price["x"] + price["width"] <= 390, "the price shows without scrolling"
+        page.keyboard.press("Enter")
+        panel.get_by_role("button", name="Retour à la liste").wait_for()
     finally:
-        server["client"].put("/settings/ui.subscriptions_proposals_open", json={"value": "true"})
+        page.set_viewport_size({"width": 1366, "height": 900})
 
 
 def test_operations_are_attached_and_taken_out(page, server, subscriptions):
     client = server["client"]
-    subscriptions.locator("#subscriptions-proposals tr", has_text="Streamflix").get_by_role("button", name="Suivre").click()
-    row = subscriptions.locator("#subscriptions-followed tr", has_text="Streamflix")
-    row.wait_for()
+    follow(subscriptions, "Streamflix").click()
     item = client.get("/subscriptions").json()["items"][0]
     account = next(known["id"] for known in client.get("/accounts").json() if known["name"] == item["accounts"][0])
     created = client.post("/transactions", json={"account_id": account, "date": (date.fromisoformat(item["last_date"]) + timedelta(days=2)).isoformat(), "amount": -item["amount"], "payee": "E2E GROUPE SOLARIS"})
     created.raise_for_status()
     dialog = page.locator("#subscription-dialog")
     try:
-        row.get_by_role("button", name="Rapprocher les opérations").click()
+        subscriptions.locator("#subscriptions-panel").get_by_role("button", name="Rapprocher...").click()
         dialog.get_by_label("Chercher une dépense").fill("solaris")
         found = dialog.locator("tr", has_text="E2E GROUPE SOLARIS")
         found.get_by_role("button", name="Rattacher").click()
@@ -136,28 +155,28 @@ def test_sort_columns_and_density(page, server, subscriptions):
     proposals = subscriptions.locator("#subscriptions-proposals")
     names = proposals.locator(".subscription-name")
     try:
-        with page.expect_response(lambda answer: "subscriptions_view" in answer.url and answer.request.method == "PUT"):
+        with page.expect_response(lambda answer: "subscriptions_list" in answer.url and answer.request.method == "PUT"):
             proposals.get_by_role("button", name="Nom", exact=True).click()
         found = [text.casefold() for text in names.all_inner_texts()]
         assert found == sorted(found)
-        proposals.locator("summary", has_text="Colonnes").click()
+        subscriptions.locator("summary", has_text="Colonnes").click()
         height = proposals.locator("tbody tr").first.bounding_box()["height"]
         assert height < 32
-        proposals.get_by_label("Lignes serrées").uncheck()
+        subscriptions.get_by_label("Lignes serrées").uncheck()
         assert proposals.locator("tbody tr").first.bounding_box()["height"] > height
-        with page.expect_response(lambda answer: "subscriptions_view" in answer.url and answer.request.method == "PUT"):
-            proposals.get_by_label("Catégorie", exact=True).uncheck()
-        assert proposals.get_by_role("button", name="Catégorie", exact=True).count() == 0
-        assert proposals.locator(".pivot-checks").is_visible(), "the menu stays open while columns are chosen"
+        with page.expect_response(lambda answer: "subscriptions_list" in answer.url and answer.request.method == "PUT"):
+            subscriptions.get_by_label("Catégorie", exact=True).check()
+        assert proposals.get_by_role("button", name="Catégorie", exact=True).count() == 1
+        assert subscriptions.locator(".subscription-columns .pivot-checks").is_visible(), "the menu stays open while columns are chosen"
         page.reload()
         page.wait_for_selector("#app-main")
         open_tab(page, "abonnements")
         names.first.wait_for()
         settled(page)
         assert [text.casefold() for text in names.all_inner_texts()] == found
-        assert proposals.locator("th", has_text="Catégorie").count() == 0
+        assert proposals.locator("th", has_text="Catégorie").count() == 1
     finally:
-        server["client"].put("/settings/ui.subscriptions_view", json={"value": "{}"})
+        server["client"].put("/settings/ui.subscriptions_list", json={"value": "{}"})
 
 
 def test_payments_are_filtered_by_account_and_separate_ones_are_announced(page, server, subscriptions):
@@ -178,7 +197,6 @@ def test_payments_are_filtered_by_account_and_separate_ones_are_announced(page, 
         subscriptions.get_by_role("button", name="Voir tous les comptes").click()
         line = subscriptions.locator("#subscriptions-followed tr", has_text=moved["name"])
         line.first.wait_for()
-        assert "À jour" in line.first.inner_text()
         # The choice is remembered, even when the page opens on this tab and the list without it answers last.
         late = []
         page.route("**/subscriptions", lambda route: late.append(route))
@@ -196,12 +214,17 @@ def test_payments_are_filtered_by_account_and_separate_ones_are_announced(page, 
         bar.get_by_label(name, exact=True).check()
         settled(page)
         assert bar.locator(".pivot-checks").first.is_visible(), "the list stays open while accounts are chosen"
+        bar.locator("summary", has_text="Comptes").click()
+        tab(subscriptions, "À trier").click()
+        subscriptions.locator("summary", has_text="Colonnes").click()
+        subscriptions.locator(".subscription-columns").get_by_label("Compte", exact=True).check()
         assert set(subscriptions.locator("#subscriptions-proposals .subscription-account").all_inner_texts()) <= {name}
         bar.get_by_role("button", name="Tout effacer").click()
         subscriptions.get_by_text("1 paiement suivi est sur un autre compte.").wait_for()
     finally:
         client.put(f"/accounts/{account['id']}", json=account).raise_for_status()
         client.put("/settings/ui.subscriptions_filter", json={"value": "{}"})
+        client.put("/settings/ui.subscriptions_list", json={"value": "{}"})
 
 
 def test_every_proposal_is_dismissed_at_once(page, server, subscriptions):
@@ -224,12 +247,12 @@ def test_a_payment_is_added_by_hand(page, server, subscriptions):
     dialog.get_by_role("button", name="Suivre").click()
     row = page.locator("#subscriptions-followed tr", has_text="Nom Domaine")
     row.wait_for()
-    assert "Chaque année" in row.inner_text() and "02/10/2027" in row.inner_text()
+    assert "/ an" in row.inner_text() and "02/10/2027" in row.inner_text()
+    subscriptions.locator("#subscriptions-panel").get_by_role("heading", name="Nom Domaine").wait_for()  # shown at once
 
 
 def test_the_dashboard_tells_what_waits(page, server, subscriptions):
-    subscriptions.locator("tr", has_text="Streamflix").get_by_role("button", name="Suivre").click()
-    subscriptions.locator("#subscriptions-followed").wait_for()
+    follow(subscriptions, "Streamflix")
     page.reload()
     page.wait_for_selector("#app-main")
     open_tab(page, "summary")
@@ -240,8 +263,8 @@ def test_the_dashboard_tells_what_waits(page, server, subscriptions):
     assert page.locator("#tab-abonnements").is_visible()
 
 
-def test_curves_are_ticked_and_kept(page, server, subscriptions):
-    """The card opens on the total, a box adds a curve, a button shows one alone, and the choices survive a reload."""
+def test_payments_are_compared_and_the_choices_are_kept(page, server, subscriptions):
+    """The panel opens on the total, "Comparer" shows the boxes, and the choices survive a reload."""
     saved = lambda answer: "subscriptions_curves" in answer.url and answer.request.method == "PUT"  # noqa: E731
     try:
         subscriptions.get_by_role("button", name="Tout suivre").click()
@@ -249,29 +272,33 @@ def test_curves_are_ticked_and_kept(page, server, subscriptions):
         followed.wait_for()
         curves = subscriptions.locator("#subscriptions-curves")
         labels = "() => Chart.getChart(document.querySelector('#subscriptions-curves canvas')).data.datasets.map((set) => set.label)"
-        assert not curves.locator("canvas").is_visible(), "folded at first"
-        with page.expect_response(saved):
-            curves.locator("summary").click()
         curves.locator("canvas").wait_for()
         assert page.evaluate(labels) == ["Total"] and curves.locator("canvas").bounding_box()["height"] > 150
-
         names = followed.locator(".subscription-name").all_inner_texts()[:3]
+        followed.locator("tbody tr").nth(2).click()
+        assert page.evaluate(labels) == [names[2]]
+
+        compare = subscriptions.get_by_role("button", name="Comparer")
+        assert followed.locator(".curves-box").count() == 0
+        compare.click()
         followed.locator(".curves-box").nth(0).check()
-        followed.locator(".curves-box").nth(1).check()
-        assert page.evaluate(labels) == names[:2]
-        curves.get_by_label("Du", exact=True).fill("2026-03-10")
-        curves.get_by_label("Du", exact=True).dispatch_event("change")
-        assert curves.get_by_label("Période").input_value() == "custom"
+        followed.locator("tbody tr").nth(1).click()
+        assert page.evaluate(labels) == names[:2] and followed.locator(".curves-box").nth(1).is_checked()
+        curves.get_by_role("button", name="Dates").click()
         with page.expect_response(saved):
-            followed.locator("tbody tr").nth(2).get_by_role("button", name="Voir la courbe").click()
-        assert page.evaluate(labels) == [names[2]] and not followed.locator(".curves-box").nth(0).is_checked()
+            curves.get_by_label("Du", exact=True).fill("2026-03-10")
+            curves.get_by_label("Du", exact=True).dispatch_event("change")
 
         page.reload()
         page.wait_for_selector("#app-main")
         open_tab(page, "abonnements")
         curves.locator("canvas").wait_for()
         settled(page)
-        assert page.evaluate(labels) == [names[2]] and followed.locator(".curves-box").nth(2).is_checked()
+        assert page.evaluate(labels) == ["Total"]
+        compare.click()
+        assert page.evaluate(labels) == names[:2]
         assert curves.get_by_label("Du", exact=True).input_value() == "2026-03-10"
+        curves.get_by_role("button", name="Tout décocher").click()
+        assert page.evaluate(labels) == ["Total"]
     finally:
         server["client"].put("/settings/ui.subscriptions_curves", json={"value": "{}"})

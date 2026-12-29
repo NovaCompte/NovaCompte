@@ -5812,6 +5812,255 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     display: flex;
     flex-direction: column;
     gap: var(--gap);
+    container: subscriptions / inline-size;
+}
+
+/* What the followed payments cost: one sentence, the monthly figure first. */
+.subscription-cost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    margin: 0;
+    color: var(--muted);
+}
+
+.subscription-cost strong {
+    color: var(--fg);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.subscription-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.subscription-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+.subscription-tabs button {
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.subscription-tabs button:hover {
+    color: var(--fg);
+}
+
+.subscription-tabs button.active {
+    border-color: var(--accent);
+    color: var(--fg);
+    font-weight: 600;
+}
+
+.subscription-tab-count {
+    margin-left: 2px;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* Payments wait for a decision in this list. */
+.subscription-tabs button[data-list="proposals"] .subscription-tab-count {
+    padding: 1px 6px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.subscription-toolbar button.active[aria-pressed="true"]:not([data-list]) {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* The list, and the panel of the payment that was clicked. */
+.subscription-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+    gap: var(--gap);
+    scroll-margin-top: 60px;
+}
+
+.subscription-kinds {
+    margin: 0;
+    padding: 10px var(--card-pad) 6px;
+}
+
+.subscription-kinds .view-switch {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.subscription-row {
+    cursor: pointer;
+}
+
+.subscription-soft {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.subscription-increase {
+    margin-right: 8px;
+}
+
+/* The panel stays in view beside a long list; the header of the page is above it. */
+.subscription-panel {
+    position: sticky;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+}
+
+.subscription-panel > p {
+    margin: 0;
+}
+
+.subscription-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.subscription-heading h2 {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.subscription-panel > .subscription-price {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.subscription-panel > .subscription-price + p {
+    margin-top: -8px;
+}
+
+.subscription-facts {
+    margin: 0;
+}
+
+.subscription-facts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 26px;
+}
+
+.subscription-facts dt {
+    flex: none;
+    color: var(--muted);
+}
+
+.subscription-facts dd {
+    margin: 0;
+    text-align: right;
+}
+
+.subscription-facts select {
+    width: auto;
+    max-width: 100%;
+    height: var(--cell-control-h);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.subscription-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.subscriptions-body .subscription-panel .subscription-payments .subscription-text {
+    width: 70%;
+    min-width: 0;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.subscription-panel td {
+    white-space: nowrap;
+}
+
+.subscription-return {
+    display: none;
+    align-self: flex-start;
+}
+
+/* Room for the curves of a comparison. */
+@container subscriptions (min-width: 1240px) {
+    .subscription-split.comparing {
+        grid-template-columns: minmax(0, 1fr) minmax(400px, 45%);
+    }
+}
+
+/* No room for two columns: the payment takes the place of the list, the curves go above it. */
+@container subscriptions (max-width: 900px) {
+    .subscription-split,
+    .subscription-split.comparing {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .subscription-panel {
+        position: static;
+        max-height: none;
+    }
+
+    .subscription-split.comparing .subscription-panel {
+        order: -1;
+    }
+
+    .subscription-split.picked .subscription-list {
+        display: none;
+    }
+
+    .subscription-return {
+        display: inline-flex;
+    }
+
+    .subscription-heading .icon-btn {
+        display: none;
+    }
+}
+
+/* A phone shows the name, the number of payments and the price without scrolling. */
+@container subscriptions (max-width: 480px) {
+    .subscriptions-body.dense .subscriptions-table .subscription-name {
+        max-width: 15ch;
+    }
+
+    .subscriptions-table :is(.subscription-note, .subscription-increase) {
+        display: none;
+    }
+
+    /* The rhythm under the price: rows are also easier to touch. */
+    .subscriptions-table .subscription-soft {
+        display: block;
+    }
 }
 
 /* A button that reads as the title of its row. */
@@ -5869,13 +6118,7 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     gap: 8px;
 }
 
-/* The menu of the columns leaves the card, which must not cut it. */
-#subscriptions-followed {
-    overflow: visible;
-}
-
 .subscription-columns > summary {
-    height: var(--control-h-sm);
     white-space: nowrap;
 }
 
@@ -5912,7 +6155,7 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 }
 
 .subscriptions-body.dense .subscription-name {
-    max-width: 20ch;
+    max-width: 28ch;
 }
 
 /* Category, account, label and note share the room left by the others, down to a readable width. */
@@ -5936,12 +6179,7 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 }
 
 .subscriptions-body.dense .subscription-title {
-    gap: 2px;
-}
-
-.subscriptions-body.dense .subscription-title .icon-btn {
-    width: 20px;
-    height: 20px;
+    gap: 6px;
 }
 
 .subscriptions-body.dense .subscription-title .subscription-note {
@@ -5957,6 +6195,10 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 .subscriptions-table td {
     white-space: nowrap;
+}
+
+.subscriptions-table tbody tr.on > td {
+    background-color: var(--accent-soft-solid);
 }
 
 .subscriptions-table .subscription-text {
@@ -5983,6 +6225,10 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
     .subscriptions-table tbody tr:hover > td:first-child {
         background-color: var(--panel3);
+    }
+
+    .subscriptions-table tbody tr.on > td:first-child {
+        background-color: var(--accent-soft-solid);
     }
 
     .subscriptions-table th {
@@ -6018,23 +6264,26 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     white-space: nowrap;
 }
 
-.subscription-intro {
+/* Curves of the panel: choices, then the chart. */
+.curves {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 10px;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.subscription-intro p {
-    margin: 0;
+.curves-tools > select {
+    width: auto;
 }
 
-.subscription-intro button {
-    flex: none;
+.curves-tools .view-switch button {
+    height: 24px;
+    padding: 0 9px;
 }
 
-/* Curves of the payments: choices on one line, then the chart. */
+.curves-tools[hidden] {
+    display: none;
+}
+
 .curves-tools {
     display: flex;
     flex-wrap: wrap;
@@ -6057,16 +6306,19 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 .curves-plot {
     position: relative;
-    height: 240px;
-    margin-top: 12px;
+    height: 200px;
 }
 
-.curves-plot.tall {
+.subscription-split.comparing .curves-plot {
+    height: 320px;
+}
+
+.subscription-split.comparing .curves-plot.tall {
     height: 400px;
 }
 
 .curves-caption {
-    margin: 8px 0 0;
+    margin: 0;
 }
 
 .subscription-title .curves-box {
@@ -6117,12 +6369,6 @@ tr:hover .subscription-kind select {
     gap: 6px;
 }
 
-.subscription-chart {
-    position: relative;
-    height: 180px;
-    margin: 12px 0;
-}
-
 .subscription-payments {
     max-height: 260px;
     overflow: auto;
@@ -6164,7 +6410,7 @@ tr:hover .subscription-kind select {
     overflow: auto;
 }
 
-:root[data-privacy="on"] :is([id="tab-abonnements"] span.amount, .subscription-dialog span.amount, .subscription-dialog canvas, .curves-plot canvas) {
+:root[data-privacy="on"] :is([id="tab-abonnements"] span.amount, .subscription-dialog span.amount, .curves-plot canvas) {
     filter: blur(0.45em);
     user-select: none;
 }

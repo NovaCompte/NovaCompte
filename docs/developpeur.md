@@ -343,7 +343,7 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 
 ### Abonnements
 
-`services/recurring.py` (détection, sans base) et `services/subscriptions_service.py` (décisions, coûts, alertes), routes `/subscriptions`, outils `backend/mcp/subscription_tools.py`, onglet `frontend/js/subscriptions.js`, carte « Courbes » `frontend/js/subscription-curves.js` (calculée dans le navigateur, depuis les paiements déjà reçus ; choix retenus dans le réglage `ui.subscriptions_curves`).
+`services/recurring.py` (détection, sans base) et `services/subscriptions_service.py` (décisions, coûts, alertes), routes `/subscriptions`, outils `backend/mcp/subscription_tools.py`, onglet `frontend/js/subscriptions.js`, courbes du panneau `frontend/js/subscription-curves.js` (calculées dans le navigateur, depuis les paiements déjà reçus ; choix retenus dans le réglage `ui.subscriptions_curves`).
 
 - Un libellé de banque n'est pas stable : `recurring_key` en garde les mots utiles (sans accents, références, dates, ni mots de banque). Deux clés sont parentes (`related`) si l'une commence par tous les mots de l'autre.
 - La détection se fait en deux passes par marchand : d'abord les paiements de même montant à rythme régulier (l'abonnement caché chez un marchand fréquent), prolongés à travers un changement de prix ; ensuite, si tout le reste est régulier, une facture à montant variable.
@@ -358,7 +358,8 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 - `_load` lit tous les comptes : le filtre (`AccountChoice`, comme le patrimoine) s'applique à la fin, sur le compte du dernier paiement. Filtrer avant ferait passer un paiement suivi pour absent. Les comptes suivis à part sont détectés à part des autres.
 - `begins` accepte un dernier mot coupé (« VIE MUT » pour « VIE MUTUELLE ») après deux mots entiers. Dans `_match`, à égalité, le flux le plus récent gagne : sinon la proposition en cours ne part jamais.
 - Même nom, même prix, même jour sur deux comptes (frais de banque) : ce sont deux décisions. `decide` reconnaît la proposition par une de ses opérations (`transaction_id`) et crée une décision à part si celle du même nom a déjà ses paiements. `_anchor` attache à chacune sa dernière opération : c'est ce qui les distingue ensuite dans `_match`. Un flux qui commence après la fin du flux ancré reste la suite du même paiement.
-- Les quatre listes de l'onglet passent par `paymentsTable` : `columnSet` décrit chaque colonne (titre, case, valeur de tri), `CHOICES` celles que l'utilisateur peut montrer. Colonnes, tri et lignes serrées sont gardés dans le réglage `ui.subscriptions_view` ; `readView` ignore ce qu'il ne connaît pas.
+- L'écran montre une liste à la fois et un panneau. `draw` refait tout depuis `state.data` ; `drawPanel` ne refait que le panneau (paiement choisi, total ou comparaison), pour que la liste garde sa place. `state.wanted` est la liste demandée, `state.list` celle à l'écran : la première n'a parfois plus de paiement. `leaving` met le paiement suivant dans le panneau quand celui qu'on vient de trier quitte la liste. La mise en page suit la largeur de l'onglet (requêtes `@container`), pas celle de la fenêtre.
+- Les quatre listes de l'onglet passent par `paymentsTable` : `columnSet` décrit chaque colonne (titre, case, valeur de tri), `CHOICES` celles que l'utilisateur peut montrer. Colonnes, tri et lignes serrées sont gardés dans le réglage `ui.subscriptions_list` (`ui.subscriptions_view` est celui de l'ancien écran, ignoré) ; `readView` ignore ce qu'il ne connaît pas.
 - Essais : `tests/test_recurring.py`, `tests/test_subscriptions.py`, `tests/test_frontend_subscriptions.py`, `tests/e2e/test_e2e_abonnements.py`.
 
 ### Portefeuille de titres

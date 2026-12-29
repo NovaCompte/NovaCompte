@@ -1124,81 +1124,93 @@ L'onglet "Abonnements" répond à trois questions : combien coûtent vos paiemen
 
 ### Les paiements réguliers trouvés
 
-La carte "Paiements réguliers trouvés" liste les dépenses qui reviennent au même rythme : chaque semaine, chaque mois, tous les 2 mois, chaque trimestre, tous les 6 mois ou chaque année. Deux sortes de paiements sont reconnues :
+L'onglet "À trier" liste les dépenses qui reviennent au même rythme : chaque semaine, chaque mois, tous les 2 mois, chaque trimestre, tous les 6 mois ou chaque année. Deux sortes de paiements sont reconnues :
 
 - les paiements **au même prix** : une plateforme de films, une assurance, un forfait. Un changement de prix ne coupe pas la série, il est noté comme une augmentation ou une baisse ;
 - les **factures dont le montant change** à chaque fois : l'énergie, l'eau, la cantine. Le prix affiché est alors une moyenne de la dernière année, écrite "env.".
 
 Il faut en général trois paiements au même rythme ; deux suffisent pour un paiement annuel, six sont demandés pour un paiement hebdomadaire. Les virements entre vos comptes et les lignes produites par l'onglet Crédits ne sont pas comptés.
 
-Cette carte est sous les paiements suivis. Cliquez sur son titre pour la replier ou la rouvrir : NovaCompte s'en souvient.
+Deux lignes peuvent avoir le même nom, le même prix et la même date : le compte est alors écrit après le nom. Une banque prend par exemple les mêmes frais de tenue de compte sur chacun de vos comptes. Ce sont deux paiements : chaque ligne se suit, s'écarte et se renomme sans toucher à l'autre. Sur un même compte, deux paiements égaux sont séparés par leur date : un forfait pris le 5, un autre le 19. Pris le même jour sur le même compte, ils sont additionnés.
 
-La colonne "Compte" dit d'où part le paiement ; s'il a changé de compte, le dernier utilisé vient en premier.
+1. Cliquez sur une ligne pour voir à droite les opérations trouvées et leur courbe.
+2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé. Le paiement suivant s'affiche à sa place : vous pouvez trier toute la liste sans quitter le panneau.
+3. Si le nom ne vous dit rien, cliquez sur "Modifier..." : donnez le vôtre, ajoutez une note si besoin, puis cliquez sur "Suivre".
+4. "Tout suivre" garde toute la liste d'un coup. "Tout écarter" l'écarte, après une question : les paiements passent dans l'onglet "Écartés".
 
-Deux lignes peuvent avoir le même nom, le même prix et la même date : regardez la colonne "Compte". Une banque prend par exemple les mêmes frais de tenue de compte sur chacun de vos comptes. Ce sont deux paiements : chaque ligne se suit, s'écarte et se renomme sans toucher à l'autre. Sur un même compte, deux paiements égaux sont séparés par leur date : un forfait pris le 5, un autre le 19. Pris le même jour sur le même compte, ils sont additionnés.
-
-1. Cliquez sur le nom d'un paiement pour voir les opérations trouvées et leur courbe.
-2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé.
-3. Si le nom ne vous dit rien, cliquez sur le crayon : donnez le vôtre, ajoutez une note si besoin, puis cliquez sur "Suivre".
-4. "Tout suivre" garde toute la liste d'un coup. "Tout écarter" l'écarte, après une question : les paiements passent dans la carte "Écartés".
-
-Le type proposé se change dans la liste, avant de cliquer sur "Suivre" : voir [Choisir ou ajouter un type](#choisir-ou-ajouter-un-type).
+Le type proposé se change dans le détail, avant de cliquer sur "Suivre" : voir [Choisir ou ajouter un type](#choisir-ou-ajouter-un-type).
 
 Un magasin où vous allez souvent peut être proposé par erreur : écartez-le.
 
 ### Les paiements suivis
 
-En haut, les totaux des paiements suivis : par an, par mois en moyenne, puis par type (abonnements, factures, assurances, prêts, vos types, autres). Les montants de devises différentes ne sont jamais additionnés : chaque devise a sa ligne.
+En haut, une phrase donne le coût des paiements suivis : par mois en moyenne, puis par an. Les montants de devises différentes ne sont jamais additionnés : chaque devise a sa ligne.
 
-Le tableau "Paiements suivis" donne pour chacun :
+Dessous, l'écran a deux parties : la liste à gauche, le détail à droite. Quatre onglets choisissent la liste ; un onglet vide ne s'affiche pas.
+
+| Onglet | Ce qu'il contient |
+| --- | --- |
+| Suivis | Les paiements que vous suivez |
+| À trier | Ceux que NovaCompte a trouvés et qui attendent votre choix |
+| Résiliés | Ceux que vous avez arrêtés |
+| Écartés | Ceux que vous ne voulez pas suivre |
+
+La liste des paiements suivis donne pour chacun :
 
 | Colonne | Ce qu'elle dit |
 | --- | --- |
-| Nom | Votre nom, puis votre note ; le libellé de la dernière opération s'affiche quand la souris est sur le nom |
-| Catégorie | La catégorie de la dernière opération |
-| Compte | Le compte qui paie ; s'il y en a plusieurs, le dernier utilisé en premier |
+| Nom | Votre nom, puis votre note ; le compte, si deux paiements ont le même nom ; le libellé de la dernière opération s'affiche quand la souris est sur le nom |
 | Nb | Le nombre de paiements trouvés, sur cinq ans au plus ; la souris dessus donne la date du premier |
-| Prix | Le dernier prix payé, ou la moyenne de la dernière année pour une facture ("env.") |
+| Prix | Le dernier prix payé et son rythme, ou la moyenne de la dernière année pour une facture ("env.") ; une hausse de moins d'un an est écrite devant |
 | Par an | Le prix ramené à une année |
-| Évolution | Le dernier changement de prix et sa date ; pour une facture, la dernière année comparée à la précédente |
-| Prochain | La date attendue du prochain paiement |
-| État | "À jour", "En retard" (paiement attendu, pas vu), "Arrêté ?" (plusieurs paiements manqués) ou "Aucun paiement" |
+| Prochain | La date attendue du prochain paiement, ou "En retard" (paiement attendu, pas vu), "Arrêté ?" (plusieurs paiements manqués), "Aucun paiement" |
+
+Au-dessus, des boutons montrent un seul type de paiement : abonnements, factures, assurances...
 
 "En retard" ne s'affiche que si le compte a des opérations plus récentes que la date attendue : un relevé pas encore importé n'est pas un paiement manqué.
 
-### Voir les courbes
+### Le détail d'un paiement
 
-La carte "Courbes", au-dessus des paiements suivis, montre l'évolution des prix. Elle est repliée au départ : cliquez sur son titre pour l'ouvrir.
+Cliquez sur une ligne : le panneau de droite montre ce paiement, et la ligne reste marquée. Vous y trouvez son prix, son dernier changement de prix, son type, sa catégorie, son compte, le nombre de paiements et la date du prochain, puis sa courbe, les boutons pour agir et ses dernières opérations. "Voir les ... paiements" les affiche toutes.
 
-- **Rien de coché** : la courbe est le total des paiements suivis. Les paiements résiliés y comptent jusqu'à leur dernier paiement, sinon le passé paraîtrait moins cher qu'il ne l'était.
-- **La case devant un nom** ajoute la courbe de ce paiement, ou la retire. Seize courbes au plus s'affichent ensemble. À partir de la neuvième, les couleurs reviennent, en pointillés.
-- **Le bouton courbe**, après le nom, montre ce paiement seul. Il est aussi sur les paiements trouvés, résiliés et écartés.
-- **"Tout décocher"** revient au total.
+La croix ferme le détail. Le panneau montre alors le total suivi et sa part par type : abonnements, factures, assurances, prêts, vos types.
 
-Choisissez la période dans la liste (12 mois, 3 ans, 5 ans), ou donnez vos dates dans "Du" et "Au". La courbe compte en mois entiers et remonte à cinq ans au plus.
+Sur un petit écran, le détail prend la place de la liste ; "Retour à la liste" y revient.
+
+### Voir et comparer les courbes
+
+La courbe du panneau est celle du paiement choisi, suivi ou non. Sans paiement choisi, c'est le total des paiements suivis. Les paiements résiliés y comptent jusqu'à leur dernier paiement, sinon le passé paraîtrait moins cher qu'il ne l'était.
+
+Pour comparer plusieurs paiements suivis :
+
+1. Cliquez sur "Comparer", au-dessus du panneau : une case s'affiche devant chaque nom.
+2. Cliquez sur les lignes voulues. Seize courbes au plus s'affichent ensemble ; à partir de la neuvième, les couleurs reviennent, en pointillés.
+3. "Tout décocher" revient au total. Cliquez de nouveau sur "Comparer" pour revenir au détail ; vos cases sont gardées.
+
+Choisissez la période au-dessus de la courbe : 1 an, 3 ans, 5 ans, ou "Dates" pour donner les vôtres. La courbe compte en mois entiers et remonte à cinq ans au plus.
 
 | Choix | Pour un paiement | Pour le total |
 |---|---|---|
 | Par mois | Son prix ramené à un mois : 60 € par an comptent pour 5 € | Le coût mensuel de tous les paiements |
 | Prix payé | Le dernier prix payé, tel quel | La somme vraiment payée chaque mois |
 
-"Par mois" permet de comparer un paiement annuel et un paiement mensuel. Une facture dont le montant change y compte pour son montant du mois : la fin de la courbe peut donc différer un peu de "Par mois, en moyenne", en haut de l'onglet. Un paiement n'a pas de courbe avant sa première opération connue : le total des mois les plus anciens peut être incomplet.
+"Par mois" permet de comparer un paiement annuel et un paiement mensuel. Une facture dont le montant change y compte pour son montant du mois : la fin de la courbe peut donc différer un peu de la moyenne écrite en haut de l'onglet. Un paiement n'a pas de courbe avant sa première opération connue : le total des mois les plus anciens peut être incomplet.
 
 Des montants de deux devises ne s'additionnent pas : le total garde la devise principale et dit laquelle il laisse de côté.
 
-NovaCompte se souvient de la période, du choix des montants, des cases cochées, et si la carte est ouverte.
+NovaCompte se souvient de la période, du choix des montants et des cases cochées.
 
 ### Trier, choisir les colonnes, serrer les lignes
 
 - Cliquez sur le titre d'une colonne pour trier la liste ; cliquez encore pour inverser l'ordre. Une petite flèche montre la colonne du tri.
-- Le bouton "Colonnes", en haut de chaque liste, choisit celles à afficher. "Par mois", "Libellé" et "Note" sont masquées au départ. "Colonnes d'origine" revient au choix de départ.
+- Le bouton "Colonnes", au-dessus du détail, choisit celles à afficher dans "Suivis" et dans "À trier". Vous pouvez y ajouter "Catégorie", "Compte", "Type", "Rythme", "Par mois", "Évolution", "Dernier", "État", "Libellé" et "Note", que le détail donne aussi. "Colonnes d'origine" revient au choix de départ.
 - "Lignes serrées", en haut du même menu, tient chaque paiement sur une ligne. Un texte coupé s'affiche en entier quand la souris est dessus. Décochez-la pour des lignes plus aérées.
 
 NovaCompte se souvient de ces choix, liste par liste.
 
 ### Choisir ou ajouter un type
 
-La colonne "Type" est une liste : cliquez dessus pour changer le type d'un paiement. NovaCompte connaît Abonnement, Facture, Assurance, Prêt et Autre.
+Le type est une liste, dans le détail d'un paiement et dans la colonne "Type" si vous l'affichez : cliquez dessus pour le changer. NovaCompte connaît Abonnement, Facture, Assurance, Prêt et Autre.
 
 Pour ajouter le vôtre, choisissez "Nouveau type...", donnez son nom (par exemple "Dons" ou "École"), puis enregistrez. Il est ensuite proposé pour tous les paiements, avec son total et son filtre. Un type que plus aucun paiement ne porte disparaît de la liste.
 
@@ -1206,9 +1218,9 @@ Un prêt déjà suivi dans l'[onglet Crédits](#onglet-credits) n'apparaît pas 
 
 ### Rapprocher les opérations d'un paiement
 
-Une banque change parfois le libellé d'un prélèvement, et le même paiement n'a pas toujours le même nom selon la façon de l'importer. NovaCompte reconnaît seul la plupart de ces changements. Quand il n'y arrive pas, le paiement passe "En retard" alors qu'il a bien été prélevé. Si des opérations du même prix sont passées aux dates attendues, l'état affiche alors "1 opération proche" : cliquez dessus.
+Une banque change parfois le libellé d'un prélèvement, et le même paiement n'a pas toujours le même nom selon la façon de l'importer. NovaCompte reconnaît seul la plupart de ces changements. Quand il n'y arrive pas, le paiement passe "En retard" alors qu'il a bien été prélevé. Si des opérations du même prix sont passées aux dates attendues, le détail affiche alors "1 opération proche" : cliquez dessus.
 
-Cette fenêtre s'ouvre aussi par le bouton "Rapprocher les opérations", à côté du crayon, sur chaque ligne :
+Cette fenêtre s'ouvre aussi par le bouton "Rapprocher..." du détail :
 
 - **Rattacher une opération** : les opérations qui ressemblent au paiement sont proposées, les plus probables en premier. Vous pouvez aussi en chercher une par son nom. Cliquez sur "Rattacher".
 - **Noms reconnus** : le nom d'une opération rattachée est retenu, et les paiements suivants sous ce nom sont reconnus seuls. La croix oublie un nom, avec les opérations rattachées sous ce nom.
@@ -1217,19 +1229,19 @@ Cette fenêtre s'ouvre aussi par le bouton "Rapprocher les opérations", à côt
 
 Une opération n'appartient qu'à un seul paiement : la rattacher ici la retire de l'autre. Le rapprochement ne modifie jamais l'opération elle-même.
 
-Si un paiement proposé est en fait un paiement déjà suivi sous un autre libellé, le même bouton sur sa ligne permet de choisir lequel : toutes ses opérations y sont rattachées.
+Si un paiement proposé est en fait un paiement déjà suivi sous un autre libellé, le même bouton de son détail permet de choisir lequel : toutes ses opérations y sont rattachées.
 
 ### Modifier, résilier, ne plus suivre
 
-Cliquez sur le crayon ou sur le nom d'un paiement suivi. Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple). Le nom et la note s'affichent dans la liste ; ils ne changent ni vos opérations ni la reconnaissance des paiements suivants.
+Cliquez sur la ligne d'un paiement suivi, puis sur "Modifier...". Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple). Le nom et la note s'affichent dans la liste ; ils ne changent ni vos opérations ni la reconnaissance des paiements suivants.
 
-- **"Résilié..."** demande la date de résiliation. NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Le paiement sort des totaux et passe dans la carte "Résiliés". Si un paiement passe quand même après cette date, une alerte vous prévient.
+- **"Résilié..."** demande la date de résiliation. NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Le paiement sort des totaux et passe dans l'onglet "Résiliés". Si un paiement passe quand même après cette date, une alerte vous prévient.
 - **"Ne plus suivre"** oublie votre choix : le paiement est de nouveau proposé s'il est toujours régulier.
-- Les cartes repliées "Résiliés" et "Écartés" ont un bouton "Suivre de nouveau".
+- Les onglets "Résiliés" et "Écartés" ont un bouton "Suivre de nouveau".
 
 ### Les alertes
 
-Trois alertes s'affichent en haut de l'onglet et dans le bloc "À faire" du tableau de bord : un prix a augmenté (dans les 100 derniers jours), un paiement attendu n'est pas venu, un paiement est passé après une résiliation. "Vu" efface l'alerte ; une nouvelle augmentation en crée une autre. Les alertes ne citent aucun montant : elles restent lisibles quand les montants sont masqués.
+Trois alertes s'affichent en haut de l'onglet et dans le bloc "À faire" du tableau de bord : un prix a augmenté (dans les 100 derniers jours), un paiement attendu n'est pas venu, un paiement est passé après une résiliation. "Voir" affiche le paiement ; "Vu" efface l'alerte ; une nouvelle augmentation en crée une autre. Les alertes ne citent aucun montant : elles restent lisibles quand les montants sont masqués.
 
 ### Ajouter un paiement à la main
 

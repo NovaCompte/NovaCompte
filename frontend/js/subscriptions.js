@@ -2,6 +2,10 @@
  * Abonnements tab: the regular payments found among the operations (GET /subscriptions), those the user
  * follows, what they cost over a year, what changed, and the windows to follow, change or add one.
  *
+ * One list at a time (followed, to sort, cancelled, dismissed) on the left, and on the right a panel with the payment
+ * that was clicked: its price, its curve, its operations and what can be done with it. Without one, the panel shows
+ * the total; in comparison, the curves of the ticked payments.
+ *
  * The server computes everything from the operations and sends the whole overview back after each write, so the
  * page is simply drawn again. Nothing here touches an operation. Written with t() from the start.
  */
@@ -11,26 +15,35 @@
 
     /** Value of the "Nouveau type..." choice; no kind can have it, the server trims the names. */
     const NEW_KIND = " new";
-    const PROPOSALS_OPEN_SETTING = "ui.subscriptions_proposals_open";
     const RHYTHMS = ["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "yearly"];
-    const VIEW_SETTING = "ui.subscriptions_view";
+    const VIEW_SETTING = "ui.subscriptions_list";
     const FILTER_SETTING = "ui.subscriptions_filter";
-    /** Columns shown before the user chooses; the name is always there. */
+    /** The four lists, in the order of their tabs. */
+    const LISTS = ["followed", "proposals", "ended", "dismissed"];
+    /** Columns shown before the user chooses; the name is always there, the rest is in the panel. */
     const DEFAULT_COLUMNS = {
-        followed: ["category", "account", "kind", "rhythm", "count", "price", "yearly", "evolution", "last", "next", "state"],
-        proposals: ["category", "account", "kind", "rhythm", "count", "price", "yearly", "last"],
-        ended: ["category", "account", "kind", "rhythm", "count", "price", "last", "ended"],
-        dismissed: ["category", "account", "kind", "rhythm", "count", "price", "last"],
+        followed: ["count", "price", "yearly", "next"],
+        proposals: ["count", "price", "yearly"],
+        ended: ["count", "price", "ended"],
+        dismissed: ["count", "price", "last"],
     };
-    /** Columns the user may show in each list, in their order. The two folded lists have no choice. */
+    /** Columns the user may show in each list, in their order. The last two lists have no choice. */
     const CHOICES = {
         followed: ["category", "account", "kind", "rhythm", "count", "price", "monthly", "yearly", "evolution", "last", "next", "state", "label", "note"],
         proposals: ["category", "account", "kind", "rhythm", "count", "price", "monthly", "yearly", "evolution", "last", "next", "label"],
     };
+    /** Operations of a payment shown in the panel before "Voir tous les paiements". */
+    const FIRST_PAYMENTS = 6;
+    /** An increase older than this many days is no news: it stays in the panel. */
+    const RECENT_DAYS = 366;
     const SEARCH_DELAY_MS = 300;
     const SEARCH_LIMIT = 20;
 
-    const state = { data: null, kind: "all", filter: readFilter("{}"), accounts: [], persons: [], seq: 0, chart: null, picked: new Map(), proposalsOpen: true, view: defaultView() };
+    const state = { data: null, kind: "all", filter: readFilter("{}"), accounts: [], persons: [], seq: 0, picked: new Map(), view: defaultView(),
+        /** List on the screen, and the one the user asked for: it comes back once it has payments again. */
+        list: null, wanted: null, selected: null, comparing: false };
+    /** What draw() put on the page: the split, its panel and the table of the list. */
+    const page = { split: null, panel: null, table: null };
 
     /** How the lists are shown until the user changes it: tight rows, the most expensive first. */
     function defaultView() {
@@ -39,8 +52,7 @@
     }
 
     /**
-     * The saved view, without what this version does not know. A column that did not exist when it was saved is
-     * shown if it is one of the first choices: the user never had the occasion to hide it.
+     * The saved view, without what this version does not know.
      * @param {string} text JSON written by saveView
      */
     function readView(text) {
@@ -54,10 +66,7 @@
         if (typeof saved?.dense === "boolean") view.dense = saved.dense;
         for (const list of Object.keys(DEFAULT_COLUMNS)) {
             const { columns, by, order } = saved?.[list] ?? {};
-            // The first views did not say what was offered: everything but the count.
-            const offered = Array.isArray(saved?.offered) ? saved.offered : CHOICES.followed.filter((id) => id !== "count");
-            const isNew = (id) => !offered.includes(id) && DEFAULT_COLUMNS[list].includes(id);
-            if (Array.isArray(columns) && CHOICES[list]) view[list].columns = CHOICES[list].filter((id) => columns.includes(id) || isNew(id));
+            if (Array.isArray(columns) && CHOICES[list]) view[list].columns = CHOICES[list].filter((id) => columns.includes(id));
             if ((by === "name" || by in columnSet()) && ["asc", "desc"].includes(order)) Object.assign(view[list], { by, order });
         }
         return view;
@@ -65,7 +74,7 @@
 
     /** Keep the view in the base, for every device. */
     function saveView() {
-        window.api.savePreference(VIEW_SETTING, JSON.stringify({ ...state.view, offered: CHOICES.followed }));
+        window.api.savePreference(VIEW_SETTING, JSON.stringify(state.view));
     }
 
     /** Every kind, in the order of the filter and of the totals, with those just given to a proposal. */
@@ -90,6 +99,14 @@
         return {
             weekly: t("Chaque semaine"), monthly: t("Chaque mois"), bimonthly: t("Tous les 2 mois"),
             quarterly: t("Chaque trimestre"), semiannual: t("Tous les 6 mois"), yearly: t("Chaque année"),
+        }[rhythm];
+    }
+
+    /** After a price: "/ mois", "/ an"... */
+    function perRhythm(rhythm) {
+        return {
+            weekly: t("/ semaine"), monthly: t("/ mois"), bimonthly: t("/ 2 mois"),
+            quarterly: t("/ trimestre"), semiannual: t("/ 6 mois"), yearly: t("/ an"),
         }[rhythm];
     }
 
@@ -124,6 +141,12 @@
     /** An amount in a sentence, blurred in discreet mode. */
     function amount(value, currency) {
         return h("span", { class: "amount" }, window.ui.money(value, currency));
+    }
+
+    /** A translated sentence with a node in place of its {node}. */
+    function sentence(text, node) {
+        const [before, after] = text.split("{node}");
+        return [before, node, after];
     }
 
     /** Whole percentage with its sign: "+13 %". */
@@ -242,7 +265,10 @@
     function hiddenNote(count) {
         if (!count) return null;
         return h("p", { class: "hint subscription-hidden" }, tn(count, "{count} paiement suivi est sur un autre compte.", "{count} paiements suivis sont sur d'autres comptes."), " ",
-            h("button", { type: "button", class: "link-button", onclick: () => setFilter({ accounts: [], persons: [], tracked: "with" }) }, t("Voir tous les comptes")));
+            h("button", { type: "button", class: "link-button", onclick: () => {
+                state.wanted = "followed";
+                setFilter({ accounts: [], persons: [], tracked: "with" });
+            } }, t("Voir tous les comptes")));
     }
 
     // ---- Server ----
@@ -307,42 +333,89 @@
 
     // ---- Page ----
 
-    /** Draw every card from state.data. */
+    /** What tells a payment from the others: the id of its decision, or its last operation while it has none. */
+    function idOf(item) {
+        return item.id ?? proposalId(item);
+    }
+
+    /** Payments of a list, as last sent by the server. */
+    function itemsOf(list) {
+        const { items, proposals, ended, dismissed } = state.data;
+        return { followed: items, proposals, ended, dismissed }[list];
+    }
+
+    /** Draw the page from state.data: the cost, the alerts, then the list and its panel. */
     function draw() {
         const { data } = state;
         const body = document.getElementById("subscriptions-body");
-        const nothing = !data.items.length && !data.proposals.length && !data.ended.length && !data.dismissed.length;
-        if (nothing) {
+        const lists = LISTS.filter((list) => itemsOf(list).length);
+        if (!lists.length) {
+            curves.release();
             body.replaceChildren(...[h("div", { class: "card" }, h("p", { class: "empty" },
                 h("strong", {}, t("Aucun paiement régulier trouvé.")),
                 t("Il faut en général trois paiements au même rythme. Importez quelques mois de relevés, ou ajoutez un paiement à la main."))), hiddenNote(data.hidden)].filter(Boolean));
             return;
         }
         for (const item of data.proposals) item.kind = state.picked.get(proposalId(item)) ?? item.kind;
-        body.replaceChildren(...[
-            totalsCard(data), alertsStack(data), curves.card(data), followedCard(data), hiddenNote(data.hidden), proposalsCard(data),
-            foldedCard("ended", t("Résiliés"), data.ended), foldedCard("dismissed", t("Écartés"), data.dismissed),
-        ].filter(Boolean));
+        state.list = lists.includes(state.wanted) ? state.wanted : lists[0];
+        if (state.list !== "followed") state.comparing = false;
+        curves.setData(data);
+        const card = listCard();
+        page.panel = h("aside", { class: "card subscription-panel", id: "subscriptions-panel", "aria-label": t("Détail") });
+        page.split = h("div", { id: "subscriptions-split" }, card, page.panel);
+        body.replaceChildren(...[costLine(data), alertsStack(data), toolbar(lists), page.split, hiddenNote(data.hidden)].filter(Boolean));
         applyDensity();
-        curves.sync();
+        drawPanel();
     }
 
-    /** One figure of the totals. */
-    function stat(label, value, currency) {
-        return h("div", { class: "stat" }, h("span", { class: "stat-label" }, label),
-            h("span", { class: "stat-value" }, currency ? amount(value, currency) : String(value)));
+    /** Show another list. */
+    function showList(list) {
+        Object.assign(state, { wanted: list, selected: null, comparing: false });
+        draw();
+    }
+
+    /** Put a payment in the panel, without drawing the list again: it keeps its place. */
+    function choose(id) {
+        state.selected = id;
+        page.table.mark();
+        drawPanel();
+        bringPanel();
+    }
+
+    /** On a narrow screen the panel takes the place of the list: show its top. Beside the list, nothing moves. */
+    function bringPanel() {
+        if (page.split.offsetWidth && page.panel.offsetWidth === page.split.offsetWidth) page.split.scrollIntoView({ block: "start" });
+    }
+
+    /** Go to a payment, whatever the list it is in. */
+    function reveal(item) {
+        const list = LISTS.find((name) => itemsOf(name).includes(item));
+        Object.assign(state, { wanted: list, selected: idOf(item), comparing: false, kind: "all" });
+        draw();
+        bringPanel();
     }
 
     /** Cost of the followed payments, one line per currency; null while nothing is followed. */
-    function totalsCard(data) {
+    function costLine(data) {
         if (!data.totals.length) return null;
-        return h("div", { class: "card", id: "subscriptions-totals" }, ...data.totals.map((total) => h("div", { class: "stat-row" },
-            stat(t("Par an"), total.yearly, total.currency),
-            stat(t("Par mois, en moyenne"), total.monthly, total.currency),
-            stat(t("Paiements suivis"), total.count),
-            ...(Object.keys(total.by_kind).length > 1
-                ? kinds().filter((kind) => total.by_kind[kind]).map((kind) => stat(t("{kind} par an", { kind: kindGroupLabel(kind) }), total.by_kind[kind], total.currency))
-                : []))));
+        return h("div", { id: "subscriptions-totals" }, ...data.totals.map((total) => h("p", { class: "subscription-cost" },
+            h("strong", {}, amount(total.monthly, total.currency)),
+            h("span", {}, ...sentence(tn(total.count, "par mois en moyenne, soit {node} par an pour {count} paiement", "par mois en moyenne, soit {node} par an pour {count} paiements"), amount(total.yearly, total.currency))))));
+    }
+
+    /** The tabs of the lists, and what applies to the whole list on the screen. */
+    function toolbar(lists) {
+        const names = { followed: t("Suivis"), proposals: t("À trier"), ended: t("Résiliés"), dismissed: t("Écartés") };
+        const tabs = lists.map((list) => h("button", {
+            type: "button", class: list === state.list ? "active" : "", "data-list": list, "aria-pressed": String(list === state.list), onclick: () => showList(list),
+        }, names[list], " ", h("span", { class: "subscription-tab-count" }, String(itemsOf(list).length))));
+        const compare = state.list === "followed" && button(t("Comparer"), () => {
+            state.comparing = !state.comparing;
+            draw();
+        }, { icon: "chart-line", class: state.comparing ? "active" : "" });
+        if (compare) compare.setAttribute("aria-pressed", String(state.comparing));
+        return h("div", { class: "subscription-toolbar" }, h("div", { class: "subscription-tabs", role: "group", "aria-label": t("Listes de paiements") }, ...tabs),
+            h("div", { class: "subscription-tools" }, compare, ...(state.list === "proposals" ? allButtons() : []), CHOICES[state.list] && columnsMenu(state.list, page.table.fill)));
     }
 
     /** The alerts, each with "Vu" and, for a payment that did not come, "Résilié". */
@@ -350,29 +423,24 @@
         if (!data.alerts.length) return null;
         return h("div", { class: "notice-stack", id: "subscriptions-alerts" }, ...data.alerts.map((alert) => {
             const seen = button(t("Vu"), () => run(seen, () => window.api.updateSubscription(alert.subscription_id, { seen: true }, choice())), { class: "small" });
+            const item = findItem(alert.subscription_id);
+            const see = item && button(t("Voir"), () => reveal(item), { class: "small" });
             const ended = alert.type === "missing" && button(t("Résilié"), () => openEnd(alert.subscription_id, alert.name), { class: "small" });
-            return h("div", { class: "notice warn" }, window.ui.icon("triangle-alert"), h("div", { class: "notice-text" }, alertText(alert)), ended, seen);
+            return h("div", { class: "notice warn" }, window.ui.icon("triangle-alert"), h("div", { class: "notice-text" }, alertText(alert)), see, ended, seen);
         }));
     }
 
     /**
-     * Name of a payment, a button that opens its detail, a pencil that opens it ready to be renamed and the button that
-     * matches its operations. A followed payment starts with the box of its curve, and each has the button that shows its
-     * curve alone. The user's note follows, unless it has its own column; the bank label is in the tooltip.
+     * Name of a payment, a button that shows it in the panel. In comparison, the box of its curve comes first. Two
+     * payments of the same name are told apart by their account. The user's note follows, unless it has its own column;
+     * the bank label is in the tooltip.
      */
-    function nameCell(item, columns) {
-        const rename = window.ui.iconButton("pencil", t("Renommer \"{name}\"", { name: item.name }), "subscription-rename");
-        rename.addEventListener("click", () => openDetail(item, true));
-        const link = window.ui.iconButton("merge", t("Rapprocher les opérations de {name}", { name: item.name }), "subscription-link");
-        link.addEventListener("click", () => (item.id === null ? openJoin(item) : openLinks(item.id)));
-        const curve = window.ui.iconButton("chart-line", t("Voir la courbe de {name}", { name: item.name }), "subscription-curve");
-        curve.addEventListener("click", () => curves.show(item));
-        return h("td", {}, h("div", { class: "subscription-title" }, item.status === "active" && curves.box(item),
-            h("button", {
-                type: "button", class: "link-button subscription-name", title: t("Libellé : {label}", { label: bankLabel(item) }), onclick: () => openDetail(item),
-            }, item.name),
-            item.note && !columns.includes("note") ? h("span", { class: "subscription-note", title: item.note }, item.note) : null,
-            item.payments.length > 0 && curve, rename, item.id !== null || state.data.items.length ? link : null));
+    function nameCell(item, columns, twin) {
+        const note = !columns.includes("note") && item.note;
+        return h("td", {}, h("div", { class: "subscription-title" }, state.comparing && curves.box(item),
+            h("button", { type: "button", class: "link-button subscription-name", title: t("Libellé : {label}", { label: bankLabel(item) }) }, item.name),
+            twin && !columns.includes("account") && h("span", { class: "subscription-note" }, item.accounts.join(", ")),
+            note && h("span", { class: "subscription-note", title: note }, note)));
     }
 
     /** Label of the last operation, as the bank wrote it. */
@@ -393,8 +461,9 @@
 
     /**
      * Every column but the name, by id: its label, its cell, the value it sorts by (null comes last) and "desc" when the
-     * first click shows the largest or the latest first. Built at each use, since the labels follow the language.
-     * @returns {Object<string, {label: string, cell: function(object): HTMLElement, value: function(object): (string|number|null), first?: string, amount?: boolean}>}
+     * first click shows the largest or the latest first. Built at each use, since the labels follow the language. A cell
+     * gets the columns shown: the price tells the rhythm and the increase that have no column, the next date the state.
+     * @returns {Object<string, {label: string, cell: function(object, string[]): HTMLElement, value: function(object): (string|number|null), first?: string, amount?: boolean}>}
      */
     function columnSet() {
         const day = (value) => h("td", {}, value ? window.ui.date(value) : "");
@@ -410,7 +479,7 @@
             yearly: { label: t("Par an"), cell: money("yearly"), value: (item) => item.yearly, first: "desc", amount: true },
             evolution: { label: t("Évolution"), cell: evolutionCell, value: evolutionValue, first: "desc" },
             last: { label: t("Dernier"), cell: (item) => day(item.last_date), value: (item) => item.last_date, first: "desc" },
-            next: { label: t("Prochain"), cell: (item) => day(item.next_date), value: (item) => item.next_date },
+            next: { label: t("Prochain"), cell: nextCell, value: (item) => item.next_date },
             state: { label: t("État"), cell: stateCell, value: (item) => ["late", "stopped", "unknown", "ok", "ended"].indexOf(item.state) },
             label: { label: t("Libellé"), cell: (item) => textCell(bankLabel(item)), value: bankLabel },
             note: { label: t("Note"), cell: (item) => textCell(item.note ?? ""), value: (item) => item.note },
@@ -430,14 +499,36 @@
     }
 
     /**
-     * The table of a list, with the columns and the order the user chose. A click on a header sorts.
+     * The table of a list, with the columns and the order the user chose. A click on a header sorts, a click on a row
+     * shows the payment in the panel, or ticks it in comparison.
      * @param {"followed"|"proposals"|"ended"|"dismissed"} list
      * @param {object[]} items
      * @param {function(object): HTMLElement[]} [actions] buttons at the end of a row
-     * @returns {{node: HTMLElement, fill: function(): void}} fill draws the table again after a change of view
+     * @returns {{node: HTMLElement, fill: function(): void, mark: function(): void, focus: function(string|number): void, neighbour: function(string|number): (string|number|null)}}
+     *     fill draws the table again after a change of view, mark shows which row is in the panel, focus goes back to
+     *     the name of a payment, neighbour gives the payment that follows another one on the screen, or the one before the last
      */
     function paymentsTable(list, items, actions) {
         const node = h("div", { class: "table-scroll" });
+        const names = items.map((item) => item.name);
+        const twins = new Set(names.filter((name, index) => names.indexOf(name) !== index));
+        /** Row of each payment, in the order of the screen. */
+        const rows = new Map();
+        const mark = () => {
+            for (const [id, row] of rows) {
+                const on = id === state.selected && !state.comparing;
+                row.className = on ? "subscription-row on" : "subscription-row";
+                row.setAttribute("aria-current", String(on));
+            }
+        };
+        const rowOf = (item, view, known) => h("tr", {
+            onclick: (event) => {
+                if (event.target.closest("button:not(.subscription-name), input, select, a")) return;
+                if (state.comparing) curves.toggle(item);
+                else choose(idOf(item));
+            },
+        }, nameCell(item, view.columns, twins.has(item.name)), ...view.columns.map((id) => known[id].cell(item, view.columns)),
+        actions && h("td", { class: "actions" }, h("div", { class: "row-actions subscription-choice" }, ...actions(item))));
         const fill = () => {
             const view = state.view[list];
             const known = columnSet();
@@ -454,13 +545,20 @@
                 } }, column.short ?? column.label);
                 return h("th", { class: column.amount ? "amount" : "", "aria-sort": active ? (view.order === "asc" ? "ascending" : "descending") : "none" }, sort);
             });
-            const rows = sorted(items, view).map((item) => h("tr", {}, nameCell(item, view.columns), ...view.columns.map((id) => known[id].cell(item)),
-                actions && h("td", { class: "actions" }, h("div", { class: "row-actions subscription-choice" }, ...actions(item)))));
+            rows.clear();
+            for (const item of sorted(items, view)) rows.set(idOf(item), rowOf(item, view, known));
             node.replaceChildren(h("table", { class: "full-width subscriptions-table" },
-                h("thead", {}, h("tr", {}, ...headers, actions && h("th", {}))), h("tbody", {}, ...rows)));
+                h("thead", {}, h("tr", {}, ...headers, actions && h("th", {}))), h("tbody", {}, ...rows.values())));
+            mark();
         };
+        const neighbour = (id) => {
+            const ids = [...rows.keys()];
+            const index = ids.indexOf(id);
+            return ids[index + 1] ?? ids[index - 1] ?? null;
+        };
+        const focus = (id) => rows.get(id)?.querySelector(".subscription-name")?.focus();
         fill();
-        return { node, fill };
+        return { node, fill, mark, focus, neighbour };
     }
 
     /**
@@ -532,8 +630,8 @@
         draw();
     }
 
-    /** Kind of a payment, changed on the spot. */
-    function kindCell(item) {
+    /** List of the kinds that changes the one of a payment on the spot. */
+    function kindChoice(item) {
         const node = kindSelect(item.kind);
         node.setAttribute("aria-label", t("Type de {name}", { name: item.name }));
         node.addEventListener("change", async () => {
@@ -549,7 +647,7 @@
                 draw();
             }
         });
-        return h("td", { class: "subscription-kind" }, node);
+        return node;
     }
 
     /** How many payments are known, over the five years read; the first one is in the tooltip. Not an amount: never blurred. */
@@ -558,10 +656,37 @@
         return h("td", { class: "num", title: first ? t("Depuis le {date}", { date: window.ui.date(first.date) }) : "" }, String(item.payments.length));
     }
 
-    /** Price of a payment; "environ" before the average of a bill. */
-    function priceCell(item) {
+    /** Cell of the kind. */
+    function kindCell(item) {
+        return h("td", { class: "subscription-kind" }, kindChoice(item));
+    }
+
+    /** Price as text; "environ" before the average of a bill. */
+    function priceText(item) {
         const text = window.ui.money(item.amount, item.currency);
-        return h("td", { class: "amount" }, item.steady ? text : t("env. {amount}", { amount: text }));
+        return item.steady ? text : t("env. {amount}", { amount: text });
+    }
+
+    /** Percentage of an increase worth showing in the list, null without one. */
+    function recentIncrease(item) {
+        const change = item.changes[item.changes.length - 1];
+        if (change && (Date.now() - Date.parse(change.date)) / 86400000 > RECENT_DAYS) return null;
+        const value = evolutionValue(item);
+        return value >= 0.5 ? value : null;
+    }
+
+    /** Price of a payment, with its rhythm and a recent increase unless they have their own column. */
+    function priceCell(item, columns) {
+        const increase = columns.includes("evolution") ? null : recentIncrease(item);
+        return h("td", { class: "amount" }, increase !== null && h("span", { class: "subscription-up subscription-increase", title: evolutionOf(item) }, percent(increase)),
+            priceText(item), !columns.includes("rhythm") && h("span", { class: "subscription-soft" }, ` ${perRhythm(item.rhythm)}`));
+    }
+
+    /** Date of the next payment; for a followed one that did not come as expected, its state and the date it was due. */
+    function nextCell(item, columns) {
+        const day = item.next_date ? window.ui.date(item.next_date) : "";
+        if (columns.includes("state") || item.status !== "active" || item.state === "ok") return h("td", {}, day);
+        return h("td", { title: day ? t("Attendu le {date}", { date: day }) : "" }, h("div", { class: "subscription-state" }, statePill(item), item.state === "late" && h("span", { class: "subscription-soft" }, day)));
     }
 
     /** Table head. */
@@ -569,35 +694,155 @@
         return h("thead", {}, h("tr", {}, ...columns.map(([label, numeric]) => h("th", numeric ? { class: "amount" } : {}, label))));
     }
 
-    /** Regular payments found, waiting for the user; folded or not, as the user left them. */
-    function proposalsCard(data) {
-        if (!data.proposals.length) return null;
-        const count = data.proposals.length;
-        const all = button(t("Tout suivre"), () => run(all, () => decide(data.proposals, "active"), tn(count, "{count} paiement suivi.", "{count} paiements suivis.")), { class: "small" });
+    /**
+     * A change that takes a payment out of its list: the next one takes its place in the panel, so that a whole list
+     * can be sorted without coming back to it. The list stays, even when another one gets its first payment.
+     * @param {object} item
+     * @param {Promise<object>} request
+     */
+    async function leaving(item, request) {
+        const id = idOf(item);
+        const next = page.table.neighbour(id);
+        const data = await request;
+        state.wanted = state.list;
+        if (state.selected === id) state.selected = next;
+        return data;
+    }
+
+    /** Buttons "Suivre" and "Écarter" of a proposal, for its row and for the panel. */
+    function decisionButtons(item, size = "") {
+        const follow = button(t("Suivre"), () => run(follow, () => leaving(item, decide([item], "active")), t("{name} est suivi.", { name: item.name })), { class: `${size} primary`.trim() });
+        const dismiss = button(t("Écarter"), () => run(dismiss, () => leaving(item, decide([item], "dismissed")), t("{name} est écarté.", { name: item.name })), { class: size });
+        return [follow, dismiss];
+    }
+
+    /** Button that follows a cancelled or dismissed payment again. */
+    function backButton(item, size = "") {
+        const back = button(t("Suivre de nouveau"), () => run(back, () => leaving(item, window.api.updateSubscription(item.id, { status: "active" }, choice())), t("{name} est suivi.", { name: item.name })), { class: size });
+        return back;
+    }
+
+    /** Buttons that follow or dismiss every proposal. */
+    function allButtons() {
+        const { proposals } = state.data;
+        const count = proposals.length;
+        const all = button(t("Tout suivre"), () => run(all, () => decide(proposals, "active"), tn(count, "{count} paiement suivi.", "{count} paiements suivis.")));
         const none = button(t("Tout écarter"), async () => {
             const sure = await window.ui.confirm({
                 title: tn(count, "Écarter {count} paiement trouvé ?", "Écarter les {count} paiements trouvés ?"),
-                message: t("Ils ne seront plus proposés. Vous les retrouverez dans la carte « Écartés », en bas de la page, où vous pourrez les suivre. Vos opérations ne changent pas."),
+                message: t("Ils ne seront plus proposés. Vous les retrouverez dans la liste « Écartés », où vous pourrez les suivre. Vos opérations ne changent pas."),
                 confirmLabel: t("Tout écarter"),
             });
-            if (sure) await run(none, () => decide(data.proposals, "dismissed"), tn(count, "{count} paiement écarté.", "{count} paiements écartés."));
-        }, { class: "small" });
-        const table = paymentsTable("proposals", data.proposals, (item) => {
-            const follow = button(t("Suivre"), () => run(follow, () => decide([item], "active")), { class: "small primary" });
-            const dismiss = button(t("Écarter"), () => run(dismiss, () => decide([item], "dismissed")), { class: "small" });
-            return [follow, dismiss];
+            if (sure) await run(none, () => decide(proposals, "dismissed"), tn(count, "{count} paiement écarté.", "{count} paiements écartés."));
         });
-        const card = h("details", { class: "card", id: "subscriptions-proposals", open: state.proposalsOpen },
-            h("summary", {}, t("Paiements réguliers trouvés ({count})", { count })),
-            h("div", { class: "subscription-intro" }, h("p", { class: "hint" }, t("NovaCompte les a repérés dans vos opérations. Suivez ceux qui vous intéressent, écartez les autres : ils ne seront plus proposés.")),
-                h("div", { class: "subscription-tools" }, columnsMenu("proposals", table.fill), all, none)),
-            table.node);
-        card.addEventListener("toggle", () => {
-            if (card.open === state.proposalsOpen) return; // also fired when the card is drawn open
-            state.proposalsOpen = card.open;
-            window.api.savePreference(PROPOSALS_OPEN_SETTING, String(card.open));
-        });
-        return card;
+        return [all, none];
+    }
+
+    /** The card of the list on the screen. */
+    function listCard() {
+        const { list } = state;
+        const items = itemsOf(list);
+        const used = list === "followed" ? kinds().filter((kind) => items.some((item) => item.kind === kind)) : [];
+        if (state.kind !== "all" && !used.includes(state.kind)) state.kind = "all";
+        const filter = used.length > 1 && h("div", { class: "view-switch", id: "subscriptions-filter", role: "group", "aria-label": t("Type de paiement") },
+            ...["all", ...used].map((kind) => h("button", {
+                type: "button", class: kind === state.kind ? "active" : "", "aria-pressed": String(kind === state.kind),
+                onclick: () => { state.kind = kind; draw(); },
+            }, kind === "all" ? t("Tous") : kindGroupLabel(kind))));
+        const actions = { proposals: (item) => decisionButtons(item, "small"), ended: (item) => [backButton(item, "small")], dismissed: (item) => [backButton(item, "small")] }[list];
+        page.table = paymentsTable(list, items.filter((item) => state.kind === "all" || item.kind === state.kind), actions);
+        return h("div", { class: "card flush subscription-list", id: `subscriptions-${list}` },
+            filter && h("div", { class: "subscription-kinds" }, filter),
+            list === "proposals" && h("p", { class: "hint subscription-kinds" }, t("NovaCompte les a repérés dans vos opérations. Suivez ceux qui vous intéressent, écartez les autres : ils ne seront plus proposés.")),
+            page.table.node);
+    }
+
+    // ---- Panel ----
+
+    /** Draw the panel: the payment that was clicked, the comparison, or the total. */
+    function drawPanel() {
+        const item = state.comparing ? undefined : itemsOf(state.list).find((known) => idOf(known) === state.selected);
+        if (!item) state.selected = null;
+        page.split.className = ["subscription-split", state.comparing && "comparing", item && "picked"].filter(Boolean).join(" ");
+        curves.release();
+        const content = item ? detail(item) : state.comparing ? comparison() : overall();
+        page.panel.replaceChildren(...content.filter(Boolean));
+        curves.sync(); // the chart takes its size from the page
+    }
+
+    /** The panel without a payment: the total over time, and its share by kind. */
+    function overall() {
+        const { data } = state;
+        const hint = h("p", { class: "hint" }, t("Cliquez sur un paiement pour voir ici son prix, sa courbe et ses opérations."));
+        if (!data.items.length && !data.ended.length) return [hint];
+        const shares = data.totals.flatMap((total) => kinds().filter((kind) => total.by_kind[kind]).map((kind) =>
+            h("div", {}, h("dt", {}, kindGroupLabel(kind)), h("dd", {}, ...sentence(t("{node} par an"), amount(total.by_kind[kind], total.currency))))));
+        return [h("h2", {}, t("Total suivi")), curves.block(null), shares.length > 0 && h("dl", { class: "subscription-facts" }, ...shares), hint];
+    }
+
+    /** The panel in comparison. */
+    function comparison() {
+        return [h("h2", {}, t("Comparer")), curves.block("ticked"), h("p", { class: "hint" }, t("Cochez des paiements dans la liste. Sans case cochée, la courbe est le total."))];
+    }
+
+    /** The panel of a payment: price, state, facts, curve, actions and last operations. */
+    function detail(item) {
+        const close = () => {
+            const id = state.selected;
+            state.selected = null;
+            page.table.mark();
+            drawPanel();
+            page.table.focus(id);
+        };
+        const cross = window.ui.iconButton("x", t("Fermer le détail"));
+        cross.addEventListener("click", close);
+        const change = evolutionOf(item);
+        const first = item.payments.at(-1);
+        const fact = (label, value) => value && h("div", {}, h("dt", {}, label), h("dd", {}, value));
+        const day = (value) => value && window.ui.date(value);
+        return [
+            button(t("Retour à la liste"), close, { class: "small subscription-return", icon: "chevron-left" }),
+            h("div", { class: "subscription-heading" }, h("h2", {}, item.name), cross),
+            item.note && h("p", { class: "subscription-comment" }, item.note),
+            h("p", { class: "subscription-price" }, h("span", { class: "amount" }, priceText(item)), h("span", { class: "subscription-soft" }, ` ${perRhythm(item.rhythm)}`)),
+            item.rhythm !== "yearly" && h("p", { class: "subscription-soft" }, ...sentence(t("soit {node} par an"), amount(item.yearly, item.currency))),
+            change && h("p", { class: evolutionValue(item) > 0 ? "subscription-up" : "subscription-soft" }, change),
+            item.status === "active" && item.state !== "ok" && stateLine(item),
+            h("dl", { class: "subscription-facts" }, ...[
+                fact(t("Type"), kindChoice(item)),
+                fact(t("Catégorie"), item.category),
+                fact(t("Compte"), item.accounts.join(", ")),
+                fact(t("Paiements"), first ? t("{count}, depuis le {date}", { count: item.payments.length, date: day(first.date) }) : t("Aucun paiement trouvé dans vos opérations")),
+                fact(t("Prochain"), item.status === "active" || item.id === null ? day(item.next_date) : null),
+                fact(t("Résilié le"), day(item.ended_on)),
+            ].filter(Boolean)),
+            item.payments.length > 1 && curves.block(item),
+            h("div", { class: "subscription-actions" }, ...detailActions(item)),
+            item.payments.length > 0 && lastPayments(item),
+        ];
+    }
+
+    /** What can be done with the payment of the panel. */
+    function detailActions(item) {
+        const edit = button(t("Modifier..."), () => openEdit(item), { icon: "pencil" });
+        const link = (item.id !== null || state.data.items.length > 0) && button(t("Rapprocher..."), () => (item.id === null ? openJoin(item) : openLinks(item.id)), { icon: "merge" });
+        if (item.id === null) return [...decisionButtons(item), edit, link];
+        const forget = button(t("Ne plus suivre"), () => run(forget, () => leaving(item, window.api.forgetSubscription(item.id, choice())), t("{name} n'est plus suivi.", { name: item.name })));
+        if (item.status !== "active") return [backButton(item), edit, link];
+        return [edit, link, button(t("Résilié..."), () => openEnd(item.id, item.name)), forget];
+    }
+
+    /** The last operations of a payment, then all of them on request. */
+    function lastPayments(item) {
+        const node = h("div", { class: "subscription-payments" });
+        const fill = (count) => {
+            const rows = item.payments.slice(0, count).map((payment) => h("tr", {}, h("td", {}, window.ui.date(payment.date)),
+                h("td", { class: "subscription-text", title: payment.payee }, payment.payee), h("td", { class: "amount" }, window.ui.money(payment.amount, item.currency))));
+            const more = item.payments.length > count && button(t("Voir les {count} paiements", { count: item.payments.length }), () => fill(item.payments.length), { class: "link-button" });
+            node.replaceChildren(...[h("table", { class: "full-width" }, head([t("Date")], [t("Libellé")], [t("Montant"), true]), h("tbody", {}, ...rows)), more].filter(Boolean));
+        };
+        fill(FIRST_PAYMENTS);
+        return node;
     }
 
     /**
@@ -609,11 +854,14 @@
         return evolution === null ? "" : t("{percent} sur un an", { percent: percent(evolution) });
     }
 
+    /** evolutionText of a payment of the overview. */
+    function evolutionOf(item) {
+        return evolutionText({ change: item.changes[item.changes.length - 1] ?? null, evolution: item.evolution });
+    }
+
     /** The change shown in the list, colored when it is an increase. */
     function evolutionCell(item) {
-        const change = item.changes[item.changes.length - 1] ?? null;
-        const up = change ? change.after > change.before : item.evolution > 0;
-        return h("td", { class: `subscription-change ${up ? "subscription-up" : ""}` }, evolutionText({ change, evolution: item.evolution }));
+        return h("td", { class: `subscription-change ${evolutionValue(item) > 0 ? "subscription-up" : ""}`.trim() }, evolutionOf(item));
     }
 
     /** Pill of the state of a followed payment. */
@@ -626,38 +874,15 @@
     }
 
     /** State of a followed payment, and the way to the operations that may be the missing one. */
-    function stateCell(item) {
-        return h("td", {}, h("div", { class: "subscription-state" }, statePill(item),
+    function stateLine(item) {
+        return h("div", { class: "subscription-state" }, statePill(item),
             item.near > 0 && h("button", { type: "button", class: "link-button subscription-near", onclick: () => openLinks(item.id) },
-                tn(item.near, "{count} opération proche", "{count} opérations proches"))));
+                tn(item.near, "{count} opération proche", "{count} opérations proches")));
     }
 
-    /** Followed payments, with the filter by kind. */
-    function followedCard(data) {
-        if (!data.items.length) return null;
-        const used = kinds().filter((kind) => data.items.some((item) => item.kind === kind));
-        if (state.kind !== "all" && !used.includes(state.kind)) state.kind = "all";
-        const filter = used.length > 1 && h("div", { class: "view-switch", id: "subscriptions-filter", role: "group", "aria-label": t("Type de paiement") },
-            ...["all", ...used].map((kind) => h("button", {
-                type: "button", class: kind === state.kind ? "active" : "", "aria-pressed": String(kind === state.kind),
-                onclick: () => { state.kind = kind; draw(); },
-            }, kind === "all" ? t("Tous") : kindGroupLabel(kind))));
-        const shown = data.items.filter((item) => state.kind === "all" || item.kind === state.kind);
-        const table = paymentsTable("followed", shown);
-        return h("div", { class: "card flush", id: "subscriptions-followed" },
-            h("div", { class: "card-head" }, h("h2", {}, t("Paiements suivis")), h("div", { class: "subscription-tools" }, filter, columnsMenu("followed", table.fill))),
-            table.node);
-    }
-
-    /** Cancelled or dismissed payments, folded; "Suivre de nouveau" puts one back. */
-    function foldedCard(list, title, items) {
-        if (!items.length) return null;
-        const id = `subscriptions-${list}`;
-        const table = paymentsTable(list, items, (item) => {
-            const back = button(t("Suivre de nouveau"), () => run(back, () => window.api.updateSubscription(item.id, { status: "active" }, choice())), { class: "small" });
-            return [back];
-        });
-        return h("details", { class: "card", id, open: document.getElementById(id)?.open ?? false }, h("summary", {}, `${title} (${items.length})`), table.node);
+    /** Cell of the state. */
+    function stateCell(item) {
+        return h("td", {}, stateLine(item));
     }
 
     // ---- Windows ----
@@ -737,87 +962,32 @@
         return dialog;
     }
 
-    /** Price of each payment over time, as steps for a fixed price and points for a bill. */
-    function drawChart(canvas, item) {
-        state.chart?.destroy();
-        state.chart = null;
-        if (typeof Chart === "undefined") return;
-        const theme = window.ui.chartTheme();
-        const payments = [...item.payments].reverse();
-        const options = window.ui.chartOptions(theme, { legend: false });
-        options.scales.y.beginAtZero = true;
-        state.chart = new Chart(canvas, {
-            type: item.steady ? "line" : "bar",
-            data: {
-                labels: payments.map((payment) => window.ui.date(payment.date)),
-                datasets: [{ label: t("Montant"), data: payments.map((payment) => payment.amount), stepped: item.steady, borderColor: theme.series[0], backgroundColor: theme.series[0], pointRadius: 2, borderWidth: 2 }],
-            },
-            options,
-        });
-    }
-
     /**
-     * Detail of a payment: its settings, its prices and its operations. Saving a proposal follows it, with the name
-     * and the note given here.
+     * Settings of a payment: name, kind, rhythm and note, the cursor in the name. Saving a proposal follows it.
      * @param {object} item
-     * @param {boolean} [rename] put the cursor in the name, selected
      */
-    function openDetail(item, rename = false) {
-        const followed = item.id !== null;
+    function openEdit(item) {
+        const known = item.id !== null;
         const name = h("input", { type: "text", value: item.name, maxLength: 200, required: true });
         const kind = kindField(item.kind);
         const rhythm = rhythmSelect(item.rhythm);
         const note = h("input", { type: "text", value: item.note ?? "", maxLength: 2000, placeholder: t("Exemple : engagement jusqu'en mars") });
-        const canvas = h("canvas", { role: "img", "aria-label": t("Montant de chaque paiement") });
-        const facts = h("p", { class: "hint" }, item.accounts.length ? `${t("Payé depuis : {accounts}", { accounts: item.accounts.join(", ") })}. ` : "", [
-            item.count ? tn(item.count, "{count} paiement trouvé", "{count} paiements trouvés") : t("Aucun paiement trouvé dans vos opérations"),
-            item.next_date ? t("prochain vers le {date}", { date: window.ui.date(item.next_date) }) : "",
-        ].filter(Boolean).join(", "));
-        const payments = item.payments.length > 0 && h("div", { class: "table-scroll subscription-payments" }, h("table", { class: "full-width" },
-            head([t("Date")], [t("Libellé")], [t("Montant"), true]),
-            h("tbody", {}, ...item.payments.map((payment) => h("tr", {}, h("td", {}, window.ui.date(payment.date)), h("td", {}, payment.payee),
-                h("td", { class: "amount" }, window.ui.money(payment.amount, item.currency)))))));
-        const actions = [];
-        if (item.status === "active") {
-            actions.push(button(t("Résilié..."), () => openEnd(item.id, item.name)));
-        }
-        if (followed) {
-            actions.push(button(t("Rapprocher..."), () => openLinks(item.id)));
-            const forget = button(t("Ne plus suivre"), () => run(forget, async () => {
-                const data = await window.api.forgetSubscription(item.id, choice());
-                document.getElementById("subscription-dialog").close();
-                return data;
-            }));
-            actions.push(forget);
-        }
         const settings = () => ({ name: name.value, kind: kind.value(), rhythm: rhythm.value, note: note.value });
-        const choose = (status) => window.api.decideSubscriptions([{ ...decision(item, status), ...settings() }], choice());
-        if (!followed) {
-            const dismiss = button(t("Écarter"), () => run(dismiss, async () => {
-                const data = await choose("dismissed");
-                document.getElementById("subscription-dialog").close();
-                return data;
-            }));
-            actions.push(dismiss);
-        }
         openWindow({
             title: item.name,
             content: [
-                !followed && h("p", { class: "hint" }, t("Donnez à ce paiement le nom qui vous parle, puis suivez-le. Vos opérations ne changent pas.")),
+                !known && h("p", { class: "hint" }, t("Donnez à ce paiement le nom qui vous parle, puis suivez-le. Vos opérations ne changent pas.")),
                 h("div", { class: "form-grid" }, field(t("Nom"), name), kind.node, field(t("Rythme"), rhythm), field(t("Note"), note)),
-                facts,
-                item.payments.length > 1 && h("div", { class: "subscription-chart" }, canvas),
-                payments,
             ],
-            actions,
-            submitLabel: followed ? undefined : t("Suivre"),
-            onSubmit: () => apply(followed ? window.api.updateSubscription(item.id, settings(), choice()) : choose("active")),
+            submitLabel: known ? undefined : t("Suivre"),
+            onSubmit: () => {
+                const values = settings();
+                if (known) return apply(window.api.updateSubscription(item.id, values, choice()));
+                return apply(leaving(item, window.api.decideSubscriptions([{ ...decision(item, "active"), ...values }], choice())), t("{name} est suivi.", { name: values.name }));
+            },
         });
-        if (rename) {
-            name.focus();
-            name.select();
-        }
-        if (item.payments.length > 1) drawChart(canvas, item);
+        name.focus();
+        name.select();
     }
 
     /** The followed, cancelled or dismissed payment of an id, as last sent by the server. */
@@ -924,7 +1094,7 @@
                 h("div", { class: "form-grid" }, field(t("Paiement suivi"), target, true)),
             ],
             submitLabel: t("Rattacher"),
-            onSubmit: () => apply(window.api.linkSubscription(Number(target.value), item.payments.flatMap((payment) => payment.transaction_ids), true, choice()),
+            onSubmit: () => apply(leaving(item, window.api.linkSubscription(Number(target.value), item.payments.flatMap((payment) => payment.transaction_ids), true, choice())),
                 tn(item.count, "{count} opération rattachée.", "{count} opérations rattachées.")),
         });
     }
@@ -958,7 +1128,7 @@
                 h("p", {}, t("NovaCompte ne résilie rien à votre place : faites la démarche auprès du fournisseur. Ici, le paiement sort de vos totaux, et vous êtes prévenu si un paiement passe quand même après cette date.")),
                 h("div", { class: "form-grid" }, field(t("Résilié le"), day)),
             ],
-            onSubmit: () => apply(window.api.updateSubscription(id, { status: "ended", ended_on: day.value }, choice())),
+            onSubmit: () => apply(leaving(findItem(id), window.api.updateSubscription(id, { status: "ended", ended_on: day.value }, choice())), t("{name} passe dans « Résiliés ».", { name })),
         });
     }
 
@@ -1002,27 +1172,20 @@
             onSubmit: async () => {
                 if (chosen === null) throw new Error(t("Choisissez une opération dans la liste."));
                 await apply(window.api.decideSubscriptions([{ transaction_id: chosen, rhythm: rhythm.value, kind: kind.value(), name: name.value || null, status: "active" }], choice()));
+                const added = state.data.items.find((item) => item.payments.some((payment) => payment.transaction_ids.includes(chosen)));
+                if (added) reveal(added);
             },
         });
         search.focus();
     }
 
-    /** The "Courbes" card and its boxes (subscription-curves.js), made by init. */
+    /** The curves of the panel and their boxes (subscription-curves.js), made by init. */
     let curves = null;
 
     /** Wire the page. */
     function init() {
-        curves = window.subscriptionCurves.create({ h, button, idOf: (item) => item.id ?? proposalId(item), redraw: draw });
+        curves = window.subscriptionCurves.create({ h, button });
         document.getElementById("subscriptions-add").addEventListener("click", openAdd);
-        document.getElementById("subscription-dialog").addEventListener("close", () => {
-            state.chart?.destroy();
-            state.chart = null;
-        });
-        window.api.loadPreference(PROPOSALS_OPEN_SETTING, (value) => {
-            state.proposalsOpen = value !== "false";
-            const card = document.getElementById("subscriptions-proposals");
-            if (card) card.open = state.proposalsOpen;
-        });
         window.api.loadPreference(VIEW_SETTING, (value) => {
             state.view = readView(value);
             if (state.data) draw();

@@ -1124,81 +1124,93 @@ The "Subscriptions" tab answers three questions: how much your regular payments 
 
 ### The regular payments found
 
-The "Regular payments found" card lists the expenses that come back at the same pace: every week, every month, every 2 months, every quarter, every 6 months or every year. Two kinds of payments are recognised:
+The "To sort" tab lists the expenses that come back at the same pace: every week, every month, every 2 months, every quarter, every 6 months or every year. Two kinds of payments are recognised:
 
 - payments **at the same price**: a film platform, an insurance, a phone plan. A change of price does not break the series, it is noted as an increase or a decrease;
 - **bills whose amount changes** every time: energy, water, school canteen. The price shown is then an average of the last year, written "approx.".
 
 In general three payments at the same pace are needed; two are enough for a yearly payment, six are required for a weekly payment. Transfers between your accounts and the rows produced by the Loans tab are not counted.
 
-This card is below the payments followed. Click its title to fold it or open it again: NovaCompte remembers it.
+Two lines may have the same name, the same price and the same date: the account is then written after the name. A bank, for example, takes the same account fee on each of your accounts. These are two payments: each line is followed, dismissed and renamed without touching the other. In one account, two equal payments are told apart by their date: a phone plan taken on the 5th, another on the 19th. Taken on the same day from the same account, they are added up.
 
-The "Account" column says where the payment leaves from; if it has changed account, the last one used comes first.
+1. Click a row to see on the right the transactions found and their curve.
+2. Click "Follow" to keep it, or "Dismiss" so that it is no longer offered. The next payment takes its place: you can sort the whole list without leaving the panel.
+3. If the name means nothing to you, click "Edit...": give your own, add a note if needed, then click "Follow".
+4. "Follow all" keeps the whole list at once. "Dismiss all" dismisses it, after a question: the payments move to the "Dismissed" tab.
 
-Two lines may have the same name, the same price and the same date: look at the "Account" column. A bank, for example, takes the same account fee on each of your accounts. These are two payments: each line is followed, dismissed and renamed without touching the other. In one account, two equal payments are told apart by their date: a phone plan taken on the 5th, another on the 19th. Taken on the same day from the same account, they are added up.
-
-1. Click the name of a payment to see the transactions found and their line.
-2. Click "Follow" to keep it, or "Dismiss" so that it is no longer offered.
-3. If the name means nothing to you, click the pencil: give your own, add a note if needed, then click "Follow".
-4. "Follow all" keeps the whole list at once. "Dismiss all" dismisses it, after a question: the payments move to the "Dismissed" card.
-
-The type offered can be changed in the list, before you click "Follow": see [Choose or add a type](#choose-or-add-a-type).
+The type offered can be changed in the detail, before you click "Follow": see [Choose or add a type](#choose-or-add-a-type).
 
 A shop you go to often may be offered by mistake: dismiss it.
 
 ### The payments followed
 
-At the top, the totals of the payments followed: per year, per month on average, then by type (subscriptions, bills, insurance, loans, your types, other). Amounts in different currencies are never added together: each currency has its own row.
+At the top, a sentence gives the cost of the payments followed: per month on average, then per year. Amounts in different currencies are never added together: each currency has its own row.
 
-The "Payments followed" table gives for each one:
+Below, the screen has two parts: the list on the left, the detail on the right. Four tabs choose the list; an empty tab is not shown.
+
+| Tab | What it holds |
+| --- | --- |
+| Followed | The payments you follow |
+| To sort | Those NovaCompte found, waiting for your choice |
+| Cancelled | Those you have stopped |
+| Dismissed | Those you do not want to follow |
+
+The list of the payments followed gives for each one:
 
 | Column | What it says |
 | --- | --- |
-| Name | Your name, then your note; the label of the last transaction is shown when the mouse is on the name |
-| Category | The category of the last transaction |
-| Account | The account that pays; if there are several, the last one used first |
+| Name | Your name, then your note; the account, if two payments have the same name; the label of the last transaction is shown when the mouse is on the name |
 | No. | The number of payments found, over five years at most; the mouse over it gives the date of the first |
-| Price | The last price paid, or the average of the last year for a bill ("approx.") |
+| Price | The last price paid and its pace, or the average of the last year for a bill ("approx."); an increase of less than a year is written before it |
 | Per year | The price brought to one year |
-| Change | The last price change and its date; for a bill, the last year compared with the one before |
-| Next | The expected date of the next payment |
-| Status | "Up to date", "Late" (payment expected, not seen), "Stopped?" (several payments missed) or "No payment" |
+| Next | The expected date of the next payment, or "Late" (payment expected, not seen), "Stopped?" (several payments missed), "No payment" |
+
+Above it, buttons show a single type of payment: subscriptions, bills, insurance...
 
 "Late" is shown only if the account has transactions more recent than the expected date: a statement not yet imported is not a missed payment.
 
-### See the charts
+### The detail of a payment
 
-The "Charts" card, above the followed payments, shows how prices change. It is folded at first: click its title to open it.
+Click a row: the panel on the right shows this payment, and the row stays marked. You find there its price, its last price change, its type, its category, its account, the number of payments and the date of the next one, then its curve, the buttons to act and its last transactions. "See the ... payments" shows them all.
 
-- **Nothing ticked**: the curve is the total of the followed payments. Cancelled payments count in it until their last payment, otherwise the past would look cheaper than it was.
-- **The box before a name** adds the curve of this payment, or removes it. Sixteen curves at most are shown together. From the ninth on, the colours come back, dashed.
-- **The curve button**, after the name, shows this payment alone. It is also on the payments found, cancelled and dismissed.
-- **"Untick all"** goes back to the total.
+The cross closes the detail. The panel then shows the total followed and its share by type: subscriptions, bills, insurance, loans, your types.
 
-Choose the period in the list (12 months, 3 years, 5 years), or give your dates in "From" and "To". The chart counts whole months and goes back five years at most.
+On a small screen, the detail takes the place of the list; "Back to the list" returns to it.
+
+### See and compare the curves
+
+The curve of the panel is the one of the payment chosen, followed or not. With no payment chosen, it is the total of the followed payments. Cancelled payments count in it until their last payment, otherwise the past would look cheaper than it was.
+
+To compare several followed payments:
+
+1. Click "Compare", above the panel: a box appears before each name.
+2. Click the rows you want. Sixteen curves at most are shown together; from the ninth on, the colours come back, dashed.
+3. "Untick all" goes back to the total. Click "Compare" again to return to the detail; your boxes are kept.
+
+Choose the period above the curve: 1 year, 3 years, 5 years, or "Dates" to give your own. The curve counts whole months and goes back five years at most.
 
 | Choice | For one payment | For the total |
 |---|---|---|
 | Per month | Its price brought back to a month: €60 a year counts for €5 | The monthly cost of all the payments |
 | Price paid | The last price paid, as it is | The sum really paid each month |
 
-"Per month" lets you compare a yearly payment and a monthly one. A bill whose amount changes counts for its amount of the month: the end of the curve can thus differ a little from "Per month, on average", at the top of the tab. A payment has no curve before its first known transaction: the total of the oldest months can be incomplete.
+"Per month" lets you compare a yearly payment and a monthly one. A bill whose amount changes counts for its amount of the month: the end of the curve can thus differ a little from the average written at the top of the tab. A payment has no curve before its first known transaction: the total of the oldest months can be incomplete.
 
 Amounts in two currencies are never added up: the total keeps the main currency and says which one it leaves out.
 
-NovaCompte remembers the period, the choice of amounts, the ticked boxes, and whether the card is open.
+NovaCompte remembers the period, the choice of amounts and the ticked boxes.
 
 ### Sort, choose the columns, tighten the rows
 
 - Click the title of a column to sort the list; click again to reverse the order. A small arrow shows the column of the sort.
-- The "Columns" button, at the top of each list, chooses which ones to show. "Per month", "Description" and "Note" are hidden at first. "Default columns" goes back to the first choice.
+- The "Columns" button, above the detail, chooses which ones to show in "Followed" and in "To sort". You can add "Category", "Account", "Type", "Pace", "Per month", "Change", "Last", "Status", "Description" and "Note", which the detail gives too. "Default columns" goes back to the first choice.
 - "Tight rows", at the top of the same menu, keeps each payment on one line. A text that is cut is shown whole when the mouse is on it. Untick it for airier rows.
 
 NovaCompte remembers these choices, list by list.
 
 ### Choose or add a type
 
-The "Type" column is a list: click it to change the type of a payment. NovaCompte knows Subscription, Bill, Insurance, Loan and Other.
+The type is a list, in the detail of a payment and in the "Type" column if you show it: click it to change it. NovaCompte knows Subscription, Bill, Insurance, Loan and Other.
 
 To add your own, choose "New type...", give its name (for example "Donations" or "School"), then save. It is then offered for every payment, with its total and its filter. A type that no payment has any more goes away from the list.
 
@@ -1206,9 +1218,9 @@ A loan already followed in the [Loans tab](#loans-tab) does not appear here if i
 
 ### Match the transactions of a payment
 
-A bank sometimes changes the label of a direct debit, and the same payment does not always have the same name depending on how it is imported. NovaCompte recognises most of these changes by itself. When it cannot, the payment turns "Late" although it was taken. If transactions of the same price went through on the expected dates, the status then shows "1 similar transaction": click it.
+A bank sometimes changes the label of a direct debit, and the same payment does not always have the same name depending on how it is imported. NovaCompte recognises most of these changes by itself. When it cannot, the payment turns "Late" although it was taken. If transactions of the same price went through on the expected dates, the detail then shows "1 similar transaction": click it.
 
-This window also opens with the "Match the transactions" button, next to the pencil, on every row:
+This window also opens with the "Match..." button of the detail:
 
 - **Link a transaction**: the transactions that look like the payment are offered, the most likely first. You can also search for one by name. Click "Link".
 - **Names recognised**: the name of a linked transaction is remembered, and the next payments under this name are recognised by themselves. The cross forgets a name, with the transactions linked under it.
@@ -1217,19 +1229,19 @@ This window also opens with the "Match the transactions" button, next to the pen
 
 A transaction belongs to one payment only: linking it here takes it out of the other. Matching never changes the transaction itself.
 
-If a payment offered is in fact one you already follow under another label, the same button on its row lets you choose which: all its transactions are linked to it.
+If a payment offered is in fact one you already follow under another label, the same button of its detail lets you choose which: all its transactions are linked to it.
 
 ### Edit, cancel, stop following
 
-Click the pencil or the name of a followed payment. You can change its name, its type, its pace and write a note (an end of commitment date, for example). The name and the note are shown in the list; they change neither your transactions nor the recognition of the next payments.
+Click the row of a followed payment, then "Edit...". You can change its name, its type, its pace and write a note (an end of commitment date, for example). The name and the note are shown in the list; they change neither your transactions nor the recognition of the next payments.
 
-- **"Cancelled..."** asks for the cancellation date. NovaCompte cancels nothing for you: do it with the supplier. The payment leaves the totals and moves to the "Cancelled" card. If a payment still goes through after this date, an alert warns you.
+- **"Cancelled..."** asks for the cancellation date. NovaCompte cancels nothing for you: do it with the supplier. The payment leaves the totals and moves to the "Cancelled" tab. If a payment still goes through after this date, an alert warns you.
 - **"Stop following"** forgets your choice: the payment is offered again if it is still regular.
-- The folded "Cancelled" and "Dismissed" cards have a "Follow again" button.
+- The "Cancelled" and "Dismissed" tabs have a "Follow again" button.
 
 ### The alerts
 
-Three alerts appear at the top of the tab and in the "To do" block of the dashboard: a price has gone up (in the last 100 days), an expected payment has not come, a payment went through after a cancellation. "Seen" erases the alert; a new increase creates another. The alerts quote no amount: they stay readable when the amounts are hidden.
+Three alerts appear at the top of the tab and in the "To do" block of the dashboard: a price has gone up (in the last 100 days), an expected payment has not come, a payment went through after a cancellation. "See" shows the payment; "Seen" erases the alert; a new increase creates another. The alerts quote no amount: they stay readable when the amounts are hidden.
 
 ### Add a payment by hand
 

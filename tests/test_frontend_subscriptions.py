@@ -25,6 +25,15 @@ page.start();
 const open = async (data) => { answer = overview(data); shown(); await flush(); };
 const body = () => page.byId("subscriptions-body");
 const buttons = (node, text) => { const found = []; const walk = (n) => { if (n.tagName === "BUTTON" && n.textContent === text) found.push(n); (n.children ?? []).forEach(walk); }; walk(node); return found; };
+const find = (node, test) => { const found = []; const walk = (n) => { if (test(n)) found.push(n); (n.children ?? []).forEach(walk); }; walk(node); return found; };
+const card = (id) => find(body(), (node) => node.id === id)[0];
+const names = (id) => find(card(id), (n) => (n.className ?? "").includes("subscription-name")).map((n) => n.textContent);
+const heads = (id) => find(card(id), (n) => n.tagName === "TH").map((n) => n.textContent);
+const tab = (list) => find(body(), (n) => n.attributes?.["data-list"] === list)[0];
+const row = (name) => find(body(), (n) => n.tagName === "TR" && find(n, (m) => (m.className ?? "").includes("subscription-name") && m.textContent === name).length)[0];
+/** Click a row, as a click anywhere but on a button of the row. */
+const click = (name) => row(name).fire("click", { target: { closest: () => null } });
+const panel = () => card("subscriptions-panel");
 """
 
 
@@ -41,10 +50,10 @@ def test_proposals_are_followed_or_dismissed():
     buttons(body(), "Tout suivre")[0].fire("click"); await flush();
     return { text, sent: calls.filter((call) => call[0] === "decide"), toasts: page.toasts.map((toast) => toast.message) };
     """)
-    assert "Paiements réguliers trouvés (2)" in out["text"] and "env. 13,49" in out["text"]
+    assert "À trier 2" in out["text"] and "env. 13,49" in out["text"] and "/ mois" in out["text"]
     assert out["sent"][0][1] == [{"key": "NETFLIX", "amount": 13.49, "transaction_id": 70, "rhythm": "monthly", "kind": "subscription", "name": "Netflix", "status": "dismissed"}]
     assert [row["status"] for row in out["sent"][1][1]] == ["active", "active"]
-    assert out["toasts"] == ["2 paiements suivis."]
+    assert out["toasts"] == ["Netflix est écarté.", "2 paiements suivis."]
 
 
 def test_alerts_have_no_amount_and_can_be_marked_as_seen():
@@ -71,40 +80,96 @@ def test_a_failed_load_is_shown_with_a_retry():
     assert "Impossible de charger les abonnements" in out and "coupure" in out and "essayer" in out
 
 
-def test_the_list_shows_the_account_and_the_note():
+def test_a_click_on_a_row_shows_the_payment_in_the_panel():
     out = run_scenario(SETUP + r"""
-    await open({ items: [item({ name: "Films du soir", renamed: true, note: "compte de Lou", accounts: ["Joint", "Courant"] })], proposals: [item({ id: null })] });
-    return body().textContent;
+    const more = Array.from({ length: 8 }, (_, index) => ({ date: `2026-0${8 - index}-05`, amount: 13.49, payee: `FILMS ${index}`, transaction_ids: [index + 1] }));
+    await open({ items: [item({ name: "Films du soir", note: "compte de Lou", category: "Loisirs", accounts: ["Joint", "Courant"], payments: more }), item({ id: 2, name: "Eau" })],
+        totals: [{ currency: "EUR", yearly: 323.76, monthly: 26.98, count: 2, by_kind: { subscription: 323.76 } }] });
+    const total = panel().textContent;
+    const cost = card("subscriptions-totals").textContent;
+    click("Films du soir");
+    const seen = panel().textContent;
+    const lines = () => find(panel(), (n) => n.tagName === "TR").length - 1;
+    const first = lines();
+    buttons(panel(), "Voir les 8 paiements")[0].fire("click");
+    const every = lines();
+    const marked = [row("Films du soir").className, row("Eau").className, card("subscriptions-split").className];
+    buttons(panel(), "Retour à la liste")[0].fire("click");
+    return { total, cost, seen, first, every, marked, list: card("subscriptions-followed").textContent, back: panel().textContent, split: card("subscriptions-split").className };
     """)
-    assert "Joint, Courant" in out and "compte de Lou" in out
+    text = {key: value.replace("\u202f", " ").replace("\xa0", " ") for key, value in out.items() if isinstance(value, str)}
+    assert text["cost"] == "26,98 €par mois en moyenne, soit 323,76 € par an pour 2 paiements"
+    assert "Total suivi" in text["total"] and "323,76 € par an" in text["total"] and text["back"] == text["total"]
+    for part in ("Films du soir", "compte de Lou", "13,49 € / mois", "soit 161,88 € par an", "Loisirs", "Joint, Courant", "8, depuis le 05/01/2026", "05/08/2026", "Résilié...", "Ne plus suivre"):
+        assert part in text["seen"], part
+    assert (out["first"], out["every"]) == (6, 8)
+    assert out["marked"] == ["subscription-row on", "subscription-row", "subscription-split picked"] and out["split"] == "subscription-split"
+    assert "compte de Lou" in out["list"] and "Joint" not in out["list"], "the account is in the panel, unless its column is asked for"
 
 
-def test_followed_payments_come_first_and_the_proposals_can_be_folded():
+def test_the_list_tells_an_increase_and_a_late_payment():
     out = run_scenario(SETUP + r"""
-    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
-    const order = body().children.map((node) => node.id);
-    const card = () => body().children[2];
-    const before = card().open;
-    card().open = false; card().fire("toggle");
-    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
-    const after = card().open;
-    preferences["ui.subscriptions_proposals_open"]("true");
-    return { order, before, after, saved: calls.filter((call) => call[0] === "save") };
+    const recent = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    await open({ items: [item({ name: "Monte", changes: [{ date: recent, before: 10, after: 12 }] }), item({ id: 2, name: "Ancien", changes: [{ date: "2020-01-05", before: 10, after: 15 }] }),
+        item({ id: 3, name: "Retard", state: "late", near: 0 }), item({ id: 4, name: "Baisse", evolution: -4 })] });
+    const list = ["Monte", "Ancien", "Retard", "Baisse"].map((name) => row(name).textContent);
+    click("Ancien");
+    return { list, panel: panel().textContent };
     """)
-    assert out["order"] == ["subscriptions-curves", "subscriptions-followed", "subscriptions-proposals"]
-    assert (out["before"], out["after"]) == (True, False)
-    assert out["saved"] == [["save", "ui.subscriptions_proposals_open", "false"]]
+    assert "+20" in out["list"][0] and not any("%" in text for text in out["list"][1:]), "only recent increases"
+    assert "En retard05/08/2026" in out["list"][2] and "En retard" not in out["list"][0]
+    assert "+50" in out["panel"], "the panel tells any change"
 
 
-def test_the_kind_is_chosen_on_the_row():
+def test_one_list_at_a_time_and_the_next_payment_takes_the_place():
     out = run_scenario(SETUP + r"""
-    const selects = () => { const found = []; const walk = (n) => { if (n.tagName === "SELECT") found.push(n); if (n.id !== "subscriptions-curves") (n.children ?? []).forEach(walk); }; walk(body()); return found; };
-    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
-    const choices = selects()[0].children.map((node) => node.textContent);
-    selects()[1].value = "loan"; selects()[1].fire("change"); await flush();
-    const kept = selects()[1].value;
+    const found = (key) => item({ id: null, key, name: key, status: "proposed", payments: [{ date: "2026-07-05", amount: 13.49, payee: key, transaction_ids: [key.length] }] });
+    const data = { items: [item()], proposals: [found("A"), found("BB"), found("CCC")], dismissed: [item({ id: 9, name: "Vieux", status: "dismissed" })] };
+    await open(data);
+    const tabs = find(body(), (n) => n.attributes?.["data-list"]).map((n) => n.textContent);
+    const first = names("subscriptions-followed");
+    tab("proposals").fire("click");
+    const second = [names("subscriptions-proposals"), card("subscriptions-followed") === undefined, buttons(body(), "Comparer").length];
+    click("A");
+    answer = overview({ ...data, proposals: data.proposals.slice(1) });
+    buttons(panel(), "Suivre")[0].fire("click"); await flush();
+    const next = find(panel(), (n) => n.tagName === "H2")[0].textContent;
+    answer = overview({ ...data, proposals: [] });
+    buttons(body(), "Tout suivre")[0].fire("click"); await flush();
+    const emptied = names("subscriptions-followed");
+    tab("dismissed").fire("click"); click("Vieux");
+    return { tabs, first, second, next, emptied, back: buttons(panel(), "Suivre de nouveau").length, end: buttons(panel(), "Résilié...").length };
+    """)
+    assert out["tabs"] == ["Suivis 1", "À trier 3", "Écartés 1"], "no tab for an empty list"
+    assert out["first"] == out["emptied"] == ["Netflix"] and out["second"] == [["A", "BB", "CCC"], True, 0]
+    assert out["next"] == "BB" and (out["back"], out["end"]) == (1, 0)
+
+
+def test_the_first_payment_followed_does_not_leave_the_list_to_sort():
+    out = run_scenario(SETUP + r"""
+    const found = (key) => item({ id: null, key, name: key, status: "proposed", payments: [{ date: "2026-07-05", amount: 13.49, payee: key, transaction_ids: [key.length] }] });
+    await open({ proposals: [found("A"), found("BB")] });
+    answer = overview({ items: [item()], proposals: [found("BB")] });
     buttons(body(), "Suivre")[0].fire("click"); await flush();
-    selects()[0].value = "loan"; selects()[0].fire("change"); await flush();
+    const left = names("subscriptions-proposals");
+    answer = overview({ items: [item()] });
+    buttons(body(), "Suivre")[0].fire("click"); await flush();
+    return { left, end: names("subscriptions-followed") };
+    """)
+    assert out == {"left": ["BB"], "end": ["Netflix"]}
+
+
+def test_the_kind_is_chosen_in_the_panel():
+    out = run_scenario(SETUP + r"""
+    const kindOf = () => find(panel(), (n) => n.tagName === "SELECT" && n.attributes["aria-label"].startsWith("Type de"))[0];
+    await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF", status: "proposed" })] });
+    tab("proposals").fire("click"); click("EDF");
+    const choices = kindOf().children.map((node) => node.textContent);
+    kindOf().value = "loan"; kindOf().fire("change"); await flush();
+    const kept = kindOf().value;
+    buttons(panel(), "Suivre")[0].fire("click"); await flush();
+    tab("followed").fire("click"); click("Netflix");
+    kindOf().value = "loan"; kindOf().fire("change"); await flush();
     return { choices, kept, sent: calls.filter((call) => call[0] !== "list") };
     """)
     assert out["choices"] == ["Abonnement", "Facture", "Assurance", "Prêt", "Autre", "Nouveau type..."]
@@ -122,7 +187,8 @@ def test_a_payment_that_seems_late_opens_the_window_that_attaches():
     api.linkSubscription = record("link");
     api.forgetSubscriptionName = record("forgetName");
     await open({ items: [item({ state: "late", near: 1 })] });
-    buttons(body(), "1 opération proche")[0].fire("click"); await flush();
+    click("Netflix");
+    buttons(panel(), "1 opération proche")[0].fire("click"); await flush();
     const dialog = page.byId("subscription-dialog");
     const text = dialog.textContent;
     for (const label of ["Rattacher", "Détacher", "Remettre"]) { buttons(dialog, label)[0].fire("click"); await flush(); await flush(); }
@@ -134,10 +200,6 @@ def test_a_payment_that_seems_late_opens_the_window_that_attaches():
 
 
 VIEW = SETUP + r"""
-const find = (node, test) => { const found = []; const walk = (n) => { if (test(n)) found.push(n); (n.children ?? []).forEach(walk); }; walk(node); return found; };
-const card = (id) => body().children.find((node) => node.id === id);
-const names = (id) => find(card(id), (n) => (n.className ?? "").includes("subscription-name")).map((n) => n.textContent);
-const heads = (id) => find(card(id), (n) => n.tagName === "TH").map((n) => n.textContent);
 const three = [
     item({ id: 1, name: "Bravo", kind: "bill", yearly: 300, category: "Maison > Eau" }),
     item({ id: 2, name: "alpha", kind: "loan", yearly: 200, category: null }),
@@ -149,9 +211,10 @@ def test_a_click_on_a_header_sorts_and_is_remembered():
     out = run_scenario(VIEW + r"""
     await open({ items: three });
     const at = [names("subscriptions-followed")];
+    for (const label of ["Type", "Catégorie"]) { const box = find(body(), (n) => n.tagName === "LABEL" && n.textContent === label)[0].children[0]; box.checked = true; box.fire("change"); }
     for (const label of ["Nom", "Nom", "Type", "Catégorie", "Catégorie", "Par an"]) { buttons(card("subscriptions-followed"), label)[0].fire("click"); at.push(names("subscriptions-followed")); }
     await open({ items: three });
-    return { at, after: names("subscriptions-followed"), saved: JSON.parse(calls.filter((call) => call[1] === "ui.subscriptions_view").pop()[2]).followed };
+    return { at, after: names("subscriptions-followed"), saved: JSON.parse(calls.filter((call) => call[1] === "ui.subscriptions_list").pop()[2]).followed };
     """)
     assert out["at"] == [["Bravo", "alpha", "Charlie"], ["alpha", "Bravo", "Charlie"], ["Charlie", "Bravo", "alpha"], ["Charlie", "Bravo", "alpha"],
                          ["Charlie", "Bravo", "alpha"], ["Bravo", "Charlie", "alpha"], ["Bravo", "alpha", "Charlie"]], "an empty category stays last both ways"
@@ -162,38 +225,34 @@ def test_columns_are_chosen_and_an_unknown_saved_view_is_ignored():
     out = run_scenario(VIEW + r"""
     await open({ items: three, proposals: [item({ id: null })] });
     const first = heads("subscriptions-followed");
-    const box = (label) => find(card("subscriptions-followed"), (n) => n.tagName === "LABEL" && n.textContent === label)[0].children[0];
-    box("Catégorie").checked = false; box("Catégorie").fire("change");
+    const box = (label) => find(body(), (n) => n.tagName === "LABEL" && n.textContent === label)[0].children[0];
+    box("Nombre de paiements").checked = false; box("Nombre de paiements").fire("change");
     box("Note").checked = true; box("Note").fire("change");
     const chosen = heads("subscriptions-followed");
+    preferences["ui.subscriptions_list"](JSON.stringify({ dense: false, followed: { columns: ["price", "nope"], by: "nope", order: "asc" }, proposals: { columns: "x" } }));
+    const read = heads("subscriptions-followed");
+    tab("proposals").fire("click");
     const other = heads("subscriptions-proposals");
-    preferences["ui.subscriptions_view"](JSON.stringify({ dense: false, followed: { columns: ["price", "nope"], by: "nope", order: "asc" }, proposals: { columns: "x" } }));
-    const read = [heads("subscriptions-followed"), heads("subscriptions-proposals")];
-    preferences["ui.subscriptions_view"]("{broken");
+    tab("followed").fire("click");
+    preferences["ui.subscriptions_list"]("{broken");
     return { first, chosen, other, read, broken: heads("subscriptions-followed") };
     """)
-    default = ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Nb", "Prix", "Par an", "Évolution", "Dernier", "Prochain", "État"]
+    default = ["Nom", "Nb", "Prix", "Par an", "Prochain"]
     assert out["first"] == default and out["broken"] == default
     assert out["chosen"] == ["Nom", *default[2:], "Note"]
-    assert out["other"] == out["read"][1] == ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Nb", "Prix", "Par an", "Dernier", ""]
-    assert out["read"][0] == ["Nom", "Nb", "Prix"], "a column added since the view was saved is shown"
+    assert out["other"] == ["Nom", "Nb", "Prix", "Par an", ""] and out["read"] == ["Nom", "Prix"]
 
 
-def test_the_payments_are_counted_sorted_and_the_column_stays_hidden():
+def test_the_payments_are_counted_and_sorted():
     out = run_scenario(VIEW + r"""
     const times = (count) => Array.from({ length: count }, (_, index) => ({ date: `2026-0${9 - index}-05`, amount: 5, payee: "X", transaction_ids: [index + 1] }));
     await open({ items: [item({ id: 1, name: "Bravo", payments: times(2) }), item({ id: 2, name: "Alpha", payments: times(8) }), item({ id: 3, name: "Vide", payments: [], state: "unknown" })] });
     buttons(card("subscriptions-followed"), "Nb")[0].fire("click");
     const order = names("subscriptions-followed");
     const cells = find(card("subscriptions-followed"), (n) => n.className === "num").map((n) => n.textContent);
-    const box = find(card("subscriptions-followed"), (n) => n.tagName === "LABEL" && n.textContent === "Nombre de paiements")[0].children[0];
-    box.checked = false; box.fire("change");
-    const saved = calls.filter((call) => call[1] === "ui.subscriptions_view").pop()[2];
-    preferences["ui.subscriptions_view"](saved);
-    return { order, cells, heads: heads("subscriptions-followed") };
+    return { order, cells };
     """)
     assert out["order"] == ["Alpha", "Bravo", "Vide"] and out["cells"] == ["8", "2", "0"]
-    assert "Nb" not in out["heads"], "hidden by the user, it is not taken for a new column"
 
 
 def test_all_proposals_are_dismissed_after_a_question():
@@ -254,6 +313,24 @@ def test_a_filter_read_while_the_list_is_loading_is_applied():
     assert "Tenue" in out["text"] and "autre compte" not in out["text"]
 
 
+def test_a_list_that_comes_back_with_the_filter_is_shown():
+    """Without the accounts tracked separately, nothing is followed: only the proposals show, until the filter is read."""
+    out = run_scenario(SETUP + r"""
+    const found = item({ id: null, key: "EDF", name: "EDF", status: "proposed" });
+    await open({ proposals: [found], hidden: 1 });
+    const before = [names("subscriptions-proposals"), card("subscriptions-followed") === undefined];
+    answer = overview({ items: [item()], proposals: [found] });
+    preferences["ui.subscriptions_filter"]('{"tracked": "with"}'); await flush();
+    const read = names("subscriptions-followed");
+    tab("proposals").fire("click");
+    await open({ items: [item()], proposals: [found], hidden: 1 });
+    const kept = card("subscriptions-proposals") !== undefined;
+    buttons(body(), "Voir tous les comptes")[0].fire("click"); await flush();
+    return { before, read, kept, all: card("subscriptions-followed") !== undefined };
+    """)
+    assert out == {"before": [["EDF"], True], "read": ["Netflix"], "kept": True, "all": True}
+
+
 def test_a_filter_read_before_the_tab_is_opened_asks_for_the_list_once():
     out = run_scenario(SETUP + r"""
     preferences["ui.subscriptions_filter"]('{"tracked": "with"}'); await flush();
@@ -270,8 +347,8 @@ const { curvesOf, readView, dayOf } = page.window.subscriptionCurves;
 const paid = (rows, more) => item({ payments: rows.map(([date, amount], index) => ({ date, amount, payee: "X", transaction_ids: [index + 1] })).reverse(), ...more });
 const every = (step, count, first, amount) => Array.from({ length: count }, (_, index) => [`${dayOf(first + index * step).slice(0, 8)}05`, amount]);
 const JANUARY = 2026 * 12;
-const read = (data, view, preview = null, today = "2026-06-15") => {
-    const { months, ...rest } = curvesOf({ items: [], ended: [], totals: [], ...data }, { ...readView("{}"), ...view }, preview, today);
+const read = (data, { ticked = [], ...view }, today = "2026-06-15") => {
+    const { months, ...rest } = curvesOf({ items: [], ended: [], totals: [], ...data }, { ...readView("{}"), period: "12", ...view }, [...(data.items ?? []), ...(data.ended ?? [])].filter((one) => ticked.includes(one.id)).map((one, color) => [one, color]), today);
     return { ...rest, months: [months[0], months.at(-1)].map((month) => month === undefined ? null : dayOf(month)), count: months.length, values: rest.curves.map((curve) => curve.values.slice(-6)) };
 };
 """
@@ -285,8 +362,8 @@ def test_a_curve_is_the_price_in_force_brought_back_to_a_month():
     const stopped = paid([["2026-01-05", 8], ["2026-02-05", 8]], { id: 4, state: "stopped" });
     const quarter = paid([["2025-11-05", 30], ["2026-02-05", 30]], { id: 5, rhythm: "quarterly", state: "ended" });
     const items = [yearly, skipped, bill, stopped, quarter];
-    const ticked = { shown: [1, 2, 3, 4, 5] };
-    return { cost: read({ items }, ticked), paid: read({ items }, { ...ticked, mode: "paid" }).values.slice(0, 1), start: curvesOf({ items, ended: [], totals: [] }, { ...readView("{}"), ...ticked, period: "36" }, null, "2026-06-15").curves[0].values.slice(0, 20) };
+    const ticked = { ticked: [1, 2, 3, 4, 5] };
+    return { cost: read({ items }, ticked), paid: read({ items }, { ...ticked, mode: "paid" }).values.slice(0, 1), start: curvesOf({ items, ended: [], totals: [] }, readView("{}"), [[yearly, 0]], "2026-06-15").curves[0].values.slice(0, 20) };
     """)
     assert out["cost"]["values"] == [
         [5, 6, 6, 6, 6, 6], [10, 10, 10, 10, 12, 12], [80, 90, None, None, 70, 70], [8, 8, None, None, None, None], [10, 10, 10, 10, None, None]]
@@ -302,10 +379,10 @@ def test_the_total_keeps_cancelled_payments_and_never_adds_two_currencies():
         ended: [paid(every(1, 3, JANUARY, 20), { id: 4, state: "ended", status: "ended" })],
         totals: [{ currency: "EUR" }, { currency: "USD" }],
     };
-    return { cost: read(data, {}), paid: read(data, { mode: "paid" }), gone: read(data, { shown: [77] }).total, none: read({}, {}) };
+    return { cost: read(data, {}), paid: read(data, { mode: "paid" }), none: read({}, {}) };
     """)
     assert out["cost"]["values"] == [[30, 30, 40, 20, 20, 20]] and out["paid"]["values"] == [[30, 30, 150, 10, 10, 10]]
-    assert out["cost"]["left"] == ["USD"] and out["cost"]["total"] and out["gone"] is True and out["none"]["curves"] == []
+    assert out["cost"]["left"] == ["USD"] and out["cost"]["total"] and out["none"]["curves"] == []
 
 
 def test_the_period_is_free_within_five_years():
@@ -318,47 +395,71 @@ def test_the_period_is_free_within_five_years():
     assert out == [["2021-07-01", "2026-06-01", 60], ["2026-02-01", "2026-04-01", 3], ["2021-07-01", "2026-06-01", 60], [None, None, 0], [None, None, 0]]
 
 
-def test_curves_are_ticked_shown_alone_and_remembered():
-    out = run_scenario(CURVES + r"""
-    const drawn = [];
-    page.window.Chart = class { constructor(canvas, config) { drawn.push(config.data.datasets.map((set) => [set.label, set.borderColor + (set.borderDash.length ? " dashed" : "")])); } destroy() {} };
-    page.window.ui.chartTheme = () => ({ series: ["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"] });
-    page.window.ui.chartOptions = (theme, { legend }) => ({ scales: { y: {} }, plugins: { legend: { labels: {} }, tooltip: { callbacks: {} } } });
-    const many = Array.from({ length: 18 }, (_, index) => item({ id: index + 1, name: `P${index}` }));
-    const data = { items: many, proposals: [item({ id: null, key: "EDF", name: "EDF", status: "proposed" })], totals: [{ currency: "EUR", yearly: 1, monthly: 1, count: 1, by_kind: {} }] };
-    await open(data);
-    const box = (name) => find(body(), (n) => n.className === "curves-box" && n.attributes["aria-label"].includes(name))[0];
-    const tick = (name, value) => { box(name).checked = value; box(name).fire("change"); };
-    const curves = () => card("subscriptions-curves");
-    const text = () => find(curves(), (n) => (n.className ?? "").includes("curves-caption"))[0].textContent;
-    const folded = [curves().open, drawn.length];
-    tick("P0", true); tick("P1", true);
-    const opened = curves().open;
-    tick("P0", false);
-    const kept = drawn.at(-1);
-    tick("P2", true);
-    const reused = drawn.at(-1);
-    for (let index = 3; index <= 16; index += 1) many[index].name = `P${index}.`;
-    await open(data);
-    for (let index = 3; index <= 16; index += 1) tick(`P${index}.`, true);
-    const full = [box("P17").disabled, box("P2").disabled, drawn.at(-1).length, drawn.at(-1)[8]];
-    const alone = (name) => find(body(), (n) => n.tagName === "BUTTON" && n.title === `Voir la courbe de ${name}`)[0].fire("click");
-    alone("P17");
-    const single = [drawn.at(-1), box("P17").checked, box("P2").checked];
-    alone("EDF");
-    const preview = [drawn.at(-1).map((set) => set[0]), text()];
-    buttons(curves(), "Tout décocher")[0].fire("click");
-    const total = [drawn.at(-1).map((set) => set[0]), text()];
-    buttons(curves(), "Prix payé")[0].fire("click");
-    const saved = JSON.parse(calls.filter((call) => call[1] === "ui.subscriptions_curves").pop()[2]);
-    preferences["ui.subscriptions_curves"]('{"open": false, "period": "7", "shown": [2, "x", 99], "mode": "nope"}');
-    return { folded, opened, kept, reused, full, single, preview, total, saved, after: [curves().open, box("P1").checked, box("P2").checked] };
+DRAWN = CURVES + r"""
+const drawn = [];
+page.window.Chart = class { constructor(canvas, config) { drawn.push(config.data.datasets.map((set) => [set.label, set.borderColor + (set.borderDash.length ? " dashed" : "")])); } destroy() {} };
+page.window.ui.chartTheme = () => ({ series: ["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"] });
+page.window.ui.chartOptions = (theme, { legend }) => ({ scales: { y: {} }, plugins: { legend: { labels: {} }, tooltip: { callbacks: {} } } });
+const totals = [{ currency: "EUR", yearly: 1, monthly: 1, count: 1, by_kind: {} }];
+const saved = () => JSON.parse(calls.filter((call) => call[1] === "ui.subscriptions_curves").pop()[2]);
+const last = () => drawn.at(-1).map((set) => set[0]);
+"""
+
+
+def test_the_panel_draws_the_total_or_the_payment():
+    out = run_scenario(DRAWN + r"""
+    const twice = paid([["2026-05-05", 5], ["2026-06-05", 5]], {}).payments;
+    await open({ items: [item({ payments: twice }), item({ id: 2, name: "Une fois" })], proposals: [item({ id: null, key: "EDF", name: "EDF", status: "proposed", payments: twice })], totals });
+    const total = last();
+    click("Netflix");
+    const alone = last();
+    const count = drawn.length;
+    click("Une fois");
+    const single = [drawn.length - count, card("subscriptions-curves") === undefined];
+    tab("proposals").fire("click"); click("EDF");
+    const found = last();
+    buttons(panel(), "Dates")[0].fire("click");
+    const dates = saved();
+    const mode = find(panel(), (n) => n.tagName === "SELECT" && n.attributes["aria-label"] === "Montants de la courbe")[0];
+    mode.value = "paid"; mode.fire("change");
+    return { total, alone, single, found, dates, paid: saved().mode };
     """)
-    assert out["folded"] == [False, 0] and out["opened"] is True
-    assert out["kept"] == [["P1", "c1"]] and out["reused"] == [["P2", "c0"], ["P1", "c1"]], "a payment keeps its colour"
-    assert out["full"] == [True, False, 16, ["P9.", "c0 dashed"]]
-    assert out["single"] == [[["P17", "c0"]], True, False]
-    assert out["preview"][0] == ["EDF"] and "EDF n'est pas suivi" in out["preview"][1]
-    assert out["total"][0] == ["Total"] and "ramené au mois" in out["total"][1]
-    assert out["saved"]["mode"] == "paid" and out["saved"]["shown"] == [] and out["saved"]["open"] is True
-    assert out["after"] == [False, True, False]
+    assert (out["total"], out["alone"], out["found"], out["paid"]) == (["Total"], ["Netflix"], ["EDF"], "paid")
+    assert out["single"] == [0, True], "one payment is not a curve"
+    assert out["dates"]["period"] == "custom" and out["dates"]["from"] and out["dates"]["to"], "free dates start from those on the screen"
+
+
+def test_payments_are_compared_and_remembered():
+    out = run_scenario(DRAWN + r"""
+    const many = Array.from({ length: 18 }, (_, index) => item({ id: index + 1, name: `P${index}.` }));
+    const data = { items: many, totals };
+    await open(data);
+    const boxes = () => find(body(), (n) => n.className === "curves-box");
+    const box = (name) => boxes().find((n) => n.attributes["aria-label"].includes(name));
+    const none = boxes().length;
+    const compare = () => buttons(body(), "Comparer")[0].fire("click");
+    compare();
+    const start = [boxes().length, last()];
+    box("P0.").fire("change");
+    click("P1.");  // the whole row ticks the box
+    const two = [drawn.at(-1), box("P1.").checked];
+    click("P0."); click("P2.");
+    const reused = drawn.at(-1);
+    for (let index = 3; index <= 16; index += 1) click(`P${index}.`);
+    const full = [box("P17.").disabled, box("P2.").disabled, drawn.at(-1).length, drawn.at(-1)[8]];
+    click("P17.");
+    const refused = drawn.at(-1).length;
+    await open(data);
+    const kept = last().length;
+    buttons(panel(), "Tout décocher")[0].fire("click");
+    const total = [last(), saved().shown];
+    preferences["ui.subscriptions_curves"]('{"period": "7", "shown": [2, "x", 99], "mode": "nope"}');
+    const after = [last(), box("P1.").checked, box("P2.").checked];
+    compare();
+    return { none, start, two, reused, full, refused, kept, total, after, off: [boxes().length, last()] };
+    """)
+    assert out["none"] == 0 and out["start"] == [18, ["Total"]], "the boxes only show in comparison"
+    assert out["two"] == [[["P0.", "c0"], ["P1.", "c1"]], True]
+    assert out["reused"] == [["P2.", "c0"], ["P1.", "c1"]], "a payment keeps its colour"
+    assert out["full"] == [True, False, 16, ["P9.", "c0 dashed"]] and out["refused"] == out["kept"] == 16
+    assert out["total"] == [["Total"], []] and out["after"] == [["P1."], True, False] and out["off"] == [0, ["Total"]]
