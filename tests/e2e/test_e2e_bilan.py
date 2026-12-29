@@ -58,6 +58,8 @@ def test_printing_gives_the_sheet_alone(page, sheet):
     assert not page.locator("#app-sidebar").is_visible() and not page.locator("#review-form").is_visible()
     assert sheet.is_visible()
     assert page.evaluate("[...document.querySelectorAll('body *')].filter((node) => !node.closest('#review-sheet') && !node.contains(document.querySelector('#review-sheet')) && node.checkVisibility()).length") == 0
+    if page.context.browser.browser_type.name != "chromium":
+        return  # Playwright writes a PDF with Chromium only: the engine of Safari stops at the layout.
     pdf = page.pdf(prefer_css_page_size=True, print_background=True)
     pages = len(re.findall(rb"/Type\s*/Page[^s]", pdf))
     assert 2 <= pages <= 8, pages
