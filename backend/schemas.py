@@ -1701,6 +1701,15 @@ class SubscriptionDecisions(BaseModel):
     decisions: list[SubscriptionDecision] = Field(min_length=1, max_length=500)
 
 
+class SubscriptionLinks(BaseModel):
+    """Operations to attach to a followed payment, or to take out of it (POST /subscriptions/{id}/links)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    transaction_ids: list[int] = Field(min_length=1, max_length=500)
+    attached: bool
+
+
 class SubscriptionUpdate(BaseModel):
     """Change of a followed payment; only the fields sent apply (PATCH /subscriptions/{id})."""
 

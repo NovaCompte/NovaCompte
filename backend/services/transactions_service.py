@@ -10,6 +10,7 @@ from backend.models import (
     CategorySuggestion,
     Instrument,
     PortfolioOperation,
+    SubscriptionLink,
     Transaction,
     TransactionSplit,
     TransferDismissal,
@@ -305,6 +306,9 @@ def delete_transaction_rows(session: Session, transactions: list[Transaction]) -
         )
     ).all():
         session.delete(dismissal)
+    # SQLite may give the id of a deleted operation to a new one, which must not inherit its link.
+    for link in session.exec(select(SubscriptionLink).where(SubscriptionLink.transaction_id.in_(ids))).all():
+        session.delete(link)
     session.flush()
     for transaction in transactions:
         session.delete(transaction)

@@ -1170,6 +1170,21 @@ To add your own, choose "New type...", give its name (for example "Donations" or
 
 A loan already followed in the [Loans tab](#loans-tab) does not appear here if its payments are linked to it: it would be counted twice.
 
+### Match the transactions of a payment
+
+A bank sometimes changes the label of a direct debit, and the same payment does not always have the same name depending on how it is imported. NovaCompte recognises most of these changes by itself. When it cannot, the payment turns "Late" although it was taken. If transactions of the same price went through on the expected dates, the status then shows "1 similar transaction": click it.
+
+This window also opens with the "Match the transactions" button, next to the pencil, on every row:
+
+- **Link a transaction**: the transactions that look like the payment are offered, the most likely first. You can also search for one by name. Click "Link".
+- **Names recognised**: the name of a linked transaction is remembered, and the next payments under this name are recognised by themselves. The cross forgets a name, with the transactions linked under it.
+- **Transactions of this payment**: "Unlink" takes out one that should not be there. It will not come back by itself.
+- **Transactions unlinked**: "Put back" returns one to the payment.
+
+A transaction belongs to one payment only: linking it here takes it out of the other. Matching never changes the transaction itself.
+
+If a payment offered is in fact one you already follow under another label, the same button on its row lets you choose which: all its transactions are linked to it.
+
 ### Edit, cancel, stop following
 
 Click the pencil or the name of a followed payment. You can change its name, its type, its pace and write a note (an end of commitment date, for example). The name and the note are shown in the list; they change neither your transactions nor the recognition of the next payments.
@@ -1949,7 +1964,7 @@ The complete list of tools, those that only look first:
 | read | `list_saved_reports` | Lists the saved reports (favourites of the Reports tab): id, name, config (parameters of the pivot table), on_dashboard (true if a dashboard block shows it). |
 | read | `list_securities` | Lists all the recorded securities: id, name, isin, kind (action = share, etf, fonds = fund, obligation = bond, fonds_euros = euro fund, autre = other), symbol (Yahoo trading venue), quoted_in_percent, accounts (accounts that use it), operation_count, income_count, price_count and deletable. |
 | read | `list_security_prices` | Recorded prices of a security (instrument_id), from the most recent to the oldest: date, price, source (manual = entered, yahoo = read online, money = taken from Money). |
-| read | `list_subscriptions` | Regular payments of the Subscriptions tab (subscriptions, bills, insurance), calculated from the transactions. items: those the user tracks; proposals: those NovaCompte has found and that wait for a choice (id null); ended: cancelled; dismissed: set aside. |
+| read | `list_subscriptions` | Regular payments of the Subscriptions tab (subscriptions, bills, insurance, loans, types added by the user), calculated from the transactions. items: those the user tracks (names: other names remembered, near: similar transactions when a payment is missing); proposals: those NovaCompte has found and that wait for a choice (id null); ended: cancelled; dismissed: set aside. |
 | read | `list_unrecognized_payees` | Lists the (normalised) descriptions of the uncategorised transactions, grouped: normalized_payee, count, total, last_date and sample_transaction_id, from the most frequent to the least frequent. limit (50 by default) caps the number of groups. |
 | read | `list_watchlist` | Watchlist of the Markets tab (read only): the followed stocks in the user's order, each with symbol, name, exchange, currency and its price of the day read on Yahoo (quote: price, change_pct in %, fetched_at in epoch seconds), or error and error_kind (unknown = unknown or delisted symbol, unavailable = no connection). |
 | read | `month_status` | Review of a month (month in YYYY-MM format, current month by default), linked transfers excluded: income, expenses, set aside (income minus expenses), savings rate, transfers of the month to the savings accounts, top expense categories and comparison with the previous month. |
@@ -1983,6 +1998,7 @@ The complete list of tools, those that only look first:
 | write | `flag_transaction` | Sets or removes the "!" marker of a transaction (transaction_id): a reminder to keep it aside when the user has a doubt (unknown purchase, possible error, someone to ask). flagged=True (by default) marks it, with an optional short note (note, 200 characters at most); flagged=False removes the marker and its note. |
 | write | `import_commit` | Definitively imports a file analysed by import_analyze (token returned by the analysis). |
 | write | `link_loan_payments` | Links bank payments to a loan (loan_id), after the user's agreement on the exact list. |
+| write | `link_subscription_transactions` | Links transactions to a tracked payment, or unlinks them (attached false), at the user's request. |
 | write | `merge_category` | Merges a category (source_id) into another (target_id): transactions, split parts, rules, description memories (counters added together) and suggestions move to the target, without marking the transactions "manual category", then the source is deleted. |
 | write | `propose_categories` | Suggests a category for transactions (suggestions: list of {transaction_id, category_id, reason}, 500 rows at most per call; reason, optional, explains the choice). |
 | write | `propose_rule` | Proposes a categorisation rule. |
@@ -2002,7 +2018,7 @@ The complete list of tools, those that only look first:
 | write | `update_portfolio_operation` | Replaces a movement of the securities journal (operation_id, see list_portfolio_operations): all its fields are rewritten, the movement stays in its account. kind: buy (purchase: the number of units goes up, the cash of the account goes down by quantity x unit_price + fees), sell (sale: the units go down, the cash goes up by quantity x unit_price - fees) or statement (statement: sets the number of units held at this date without touching the cash, with cost = optional total cost, for fees taken in units, free units, an employer contribution or a starting position). |
 | write | `update_rule` | Changes an existing rule (rule_id), for example to make it target another category while you tidy up the categories. |
 | write | `update_security` | Changes an existing security (instrument_id, see list_securities): only the fields given change (name, kind, isin, symbol, quoted_in_percent). |
-| write | `update_subscription` | Changes a tracked payment (subscription_id, see list_subscriptions), at the user's request; an omitted parameter does not change: name, kind, rhythm, note (empty text = erase), status (active, ended = cancelled, dismissed = set aside), ended_on (cancellation date, YYYY-MM-DD, today by default; a payment taken after this date raises an alert), seen (true = alerts seen, they disappear). |
+| write | `update_subscription` | Changes a tracked payment (subscription_id, see list_subscriptions), at the user's request; an omitted parameter does not change: name, kind (one of kinds, or a new type name), rhythm, note (empty text = erase), status (active, ended = cancelled, dismissed = set aside), ended_on (cancellation date, YYYY-MM-DD, today by default; a payment taken after this date raises an alert), seen (true = alerts seen, they disappear). |
 | write | `update_transaction` | Directly corrects the category and/or the memo of a transaction (transaction_id), to be used only at the user's explicit request: for a simple suggestion, prefer propose_categories. category_id: new category (not archived); clear_category=True removes the category (never with category_id). memo: new memo, an empty string erases it; if absent, the memo does not change. |
 | write | `update_transaction_amounts` | Corrects the amount of one or more transactions (corrections: list of {transaction_id, amount}, 100 at most per call), for example lost cents or a wrongly entered amount. |
 | write | `update_transaction_splits` | Replaces the split of a transaction (transaction_id): splits is the COMPLETE list of the new parts ({category_id, amount, memo optional}), two at least. |

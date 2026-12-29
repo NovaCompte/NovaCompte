@@ -108,3 +108,23 @@ def test_the_kind_is_chosen_on_the_row():
     assert out["kept"] == "loan"
     assert out["sent"][0][1][0]["kind"] == "loan", "the kind given to a proposal goes with the decision"
     assert out["sent"][1] == ["update", 1, {"kind": "loan"}, False]
+
+
+def test_a_payment_that_seems_late_opens_the_window_that_attaches():
+    out = run_scenario(SETUP + r"""
+    const operation = (more) => ({ transaction_id: 7, date: "2026-07-05", amount: 13.49, currency: "EUR", payee: "GROUPE FILMS", account: "Courant", taken_by: null, ...more });
+    const links = { names: [{ id: null, key: "NETFLIX" }, { id: 4, key: "FILMS SA" }], operations: [operation({ transaction_id: 5, payee: "NETFLIX" })], detached: [operation({ transaction_id: 6 })], candidates: [operation({ taken_by: "Sport" })] };
+    const api = page.window.api;
+    api.getSubscriptionLinks = async (...args) => { calls.push(["links", ...args]); return links; };
+    api.linkSubscription = record("link");
+    api.forgetSubscriptionName = record("forgetName");
+    await open({ items: [item({ state: "late", near: 1 })] });
+    buttons(body(), "1 opération proche")[0].fire("click"); await flush();
+    const dialog = page.byId("subscription-dialog");
+    const text = dialog.textContent;
+    for (const label of ["Rattacher", "Détacher", "Remettre"]) { buttons(dialog, label)[0].fire("click"); await flush(); await flush(); }
+    return { text, sent: calls.filter((call) => call[0] === "link"), toasts: page.toasts.map((toast) => toast.message) };
+    """)
+    assert "Déjà dans Sport" in out["text"] and "FILMS SA" in out["text"] and "Opérations détachées (1)" in out["text"]
+    assert out["sent"] == [["link", 1, [7], True, False], ["link", 1, [5], False, False], ["link", 1, [6], True, False]]
+    assert out["toasts"] == ["Opération rattachée.", "Opération détachée.", "Opération rattachée."]

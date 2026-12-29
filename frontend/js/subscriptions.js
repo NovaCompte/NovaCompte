@@ -206,9 +206,12 @@
     function nameCell(item) {
         const rename = window.ui.iconButton("pencil", t("Renommer \"{name}\"", { name: item.name }), "subscription-rename");
         rename.addEventListener("click", () => openDetail(item, true));
+        const link = window.ui.iconButton("merge", t("Rapprocher les opérations de {name}", { name: item.name }), "subscription-link");
+        link.addEventListener("click", () => (item.id === null ? openJoin(item) : openLinks(item.id)));
         return h("td", {},
             h("div", { class: "subscription-title" },
-                h("button", { type: "button", class: "link-button subscription-name", onclick: () => openDetail(item) }, item.name), rename),
+                h("button", { type: "button", class: "link-button subscription-name", onclick: () => openDetail(item) }, item.name), rename,
+                item.id !== null || state.data.items.length ? link : null),
             item.note ? h("div", { class: "subscription-note" }, item.note) : null,
             item.renamed ? h("div", { class: "hint" }, t("Libellé : {label}", { label: item.payments[0]?.payee ?? item.key })) : null,
             item.category ? h("div", { class: "hint" }, item.category) : null);
@@ -332,7 +335,8 @@
         const rows = shown.map((item) => h("tr", {}, nameCell(item), accountCell(item), kindCell(item), h("td", {}, rhythmLabel(item.rhythm)),
             priceCell(item), h("td", { class: "amount" }, window.ui.money(item.yearly, item.currency)), evolutionCell(item),
             h("td", {}, item.last_date ? window.ui.date(item.last_date) : ""), h("td", {}, item.next_date ? window.ui.date(item.next_date) : ""),
-            h("td", {}, statePill(item))));
+            h("td", {}, statePill(item), item.near > 0 && h("button", { type: "button", class: "link-button subscription-near", onclick: () => openLinks(item.id) },
+                tn(item.near, "{count} opération proche", "{count} opérations proches")))));
         return h("div", { class: "card flush", id: "subscriptions-followed" },
             h("div", { class: "card-head" }, h("h2", {}, t("Paiements suivis")), filter),
             h("div", { class: "table-scroll" }, h("table", { class: "full-width" },
@@ -478,6 +482,7 @@
             actions.push(button(t("Résilié..."), () => openEnd(item.id, item.name)));
         }
         if (followed) {
+            actions.push(button(t("Rapprocher..."), () => openLinks(item.id)));
             const forget = button(t("Ne plus suivre"), () => run(forget, async () => {
                 const data = await window.api.forgetSubscription(item.id, state.separate);
                 document.getElementById("subscription-dialog").close();
@@ -513,6 +518,115 @@
             name.select();
         }
         if (item.payments.length > 1) drawChart(canvas, item);
+    }
+
+    /** The followed, cancelled or dismissed payment of an id, as last sent by the server. */
+    function findItem(id) {
+        return [...state.data.items, ...state.data.ended, ...state.data.dismissed].find((item) => item.id === id);
+    }
+
+    /**
+     * Rows of operations, each with one action.
+     * @param {object[]} operations
+     * @param {string} label of the action
+     * @param {function(HTMLButtonElement, object): void} onAction
+     */
+    function operationsTable(operations, label, onAction) {
+        return h("div", { class: "table-scroll subscription-payments" }, h("table", { class: "full-width" },
+            head([t("Date")], [t("Libellé")], [t("Compte")], [t("Montant"), true], [""]),
+            h("tbody", {}, ...operations.map((row) => {
+                const action = button(label, () => onAction(action, row), { class: "small" });
+                return h("tr", {}, h("td", {}, window.ui.date(row.date)),
+                    h("td", {}, row.payee, row.taken_by ? h("div", { class: "hint" }, t("Déjà dans {name}", { name: row.taken_by })) : null),
+                    h("td", {}, row.account), h("td", { class: "amount" }, window.ui.money(row.amount, row.currency)), h("td", { class: "actions" }, action));
+            }))));
+    }
+
+    /**
+     * The window that says which operations are payments of a line: names recognized, operations to attach, those it
+     * has and those taken out. Every action is saved at once and the window is filled again.
+     * @param {number} id
+     */
+    async function openLinks(id) {
+        const section = () => h("section", { class: "subscription-section" });
+        const [names, found, attached, detached] = [section(), section(), section(), section()];
+        const search = h("input", { type: "search", placeholder: t("Nom ou libellé"), autocomplete: "off" });
+        let links = null;
+        let timer = null;
+        let seq = 0;
+
+        /** Send a change, then fill the window again. */
+        const change = (node, request, message) => window.ui.busy(node, async () => {
+            try {
+                await apply(request(), message);
+                await refresh();
+            } catch (error) {
+                window.showToast(error.message, true);
+            }
+        });
+        const attach = (node, row) => change(node, () => window.api.linkSubscription(id, [row.transaction_id], true, state.separate), t("Opération rattachée."));
+        const detach = (node, row) => change(node, () => window.api.linkSubscription(id, [row.transaction_id], false, state.separate), t("Opération détachée."));
+
+        /** Operations to attach: those that look like the payment, or those of the search. */
+        const showFound = async () => {
+            const current = ++seq;
+            const text = search.value.trim();
+            let rows = links.candidates;
+            if (text.length >= 2) {
+                rows = (await window.api.getSubscriptionLinks(id, state.separate, text)).candidates;
+                if (current !== seq) return;
+            }
+            const nothing = text.length >= 2 ? t("Aucune dépense trouvée.") : t("Aucune opération ne ressemble à ce paiement. Cherchez-la par son nom.");
+            found.replaceChildren(rows.length ? operationsTable(rows, t("Rattacher"), attach) : h("p", { class: "hint" }, nothing));
+        };
+
+        const refresh = async () => {
+            links = await window.api.getSubscriptionLinks(id, state.separate);
+            names.replaceChildren(h("h3", {}, t("Noms reconnus")), h("div", { class: "chip-list" }, ...links.names.map((name) => {
+                const remove = name.id !== null && h("button", { type: "button", class: "chip-remove", title: t("Oublier le nom {name}", { name: name.key }), "aria-label": t("Oublier le nom {name}", { name: name.key }) }, window.ui.icon("x"));
+                if (remove) remove.addEventListener("click", () => change(remove, () => window.api.forgetSubscriptionName(id, name.id, state.separate), t("Nom oublié.")));
+                return h("span", { class: "chip" }, h("span", {}, name.key), remove);
+            })));
+            attached.replaceChildren(h("h3", {}, t("Opérations de ce paiement ({count})", { count: links.operations.length })),
+                links.operations.length ? operationsTable(links.operations, t("Détacher"), detach) : h("p", { class: "hint" }, t("Aucune opération.")));
+            detached.replaceChildren(...(links.detached.length
+                ? [h("h3", {}, t("Opérations détachées ({count})", { count: links.detached.length })), operationsTable(links.detached, t("Remettre"), attach)] : []));
+            await showFound();
+        };
+
+        search.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => showFound().catch((error) => window.showToast(error.message, true)), SEARCH_DELAY_MS);
+        });
+        openWindow({
+            title: t("Rapprocher : {name}", { name: findItem(id).name }),
+            content: [
+                h("p", { class: "hint" }, t("La banque change parfois le libellé d'un paiement. Rattachez l'opération : son nom est retenu, et les suivantes seront reconnues seules. Vos opérations ne changent pas.")),
+                names,
+                h("section", { class: "subscription-section" }, h("h3", {}, t("Rattacher une opération")), field(t("Chercher une dépense"), search, true), found),
+                attached, detached,
+            ],
+        });
+        try {
+            await refresh();
+        } catch (error) {
+            window.ui.loadError(names, t("Impossible de charger les opérations"), error, () => openLinks(id));
+        }
+    }
+
+    /** A proposal that is in fact a followed payment under another label: give it all its operations. */
+    function openJoin(item) {
+        const target = select(state.data.items.map((followed) => [String(followed.id), followed.name]), String(state.data.items[0].id));
+        openWindow({
+            title: t("Rapprocher : {name}", { name: item.name }),
+            content: [
+                h("p", { class: "hint" }, t("Si ces paiements sont ceux d'un paiement déjà suivi, sous un autre libellé, rattachez-les. Le nom est retenu pour la suite.")),
+                h("div", { class: "form-grid" }, field(t("Paiement suivi"), target, true)),
+            ],
+            submitLabel: t("Rattacher"),
+            onSubmit: () => apply(window.api.linkSubscription(Number(target.value), item.payments.flatMap((payment) => payment.transaction_ids), true, state.separate),
+                tn(item.count, "{count} opération rattachée.", "{count} opérations rattachées.")),
+        });
     }
 
     /** Ask the name of a new kind, and give it to a payment. */

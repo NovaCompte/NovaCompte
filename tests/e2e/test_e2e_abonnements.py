@@ -1,5 +1,7 @@
 """Abonnements tab in a real browser, on the invented household of the demo base."""
 
+from datetime import date, timedelta
+
 import pytest
 
 from tests.e2e.conftest import open_tab, settled
@@ -101,6 +103,32 @@ def test_a_kind_is_added_and_the_proposals_are_folded(page, server, subscription
         assert not proposals.locator("table").is_visible()
     finally:
         server["client"].put("/settings/ui.subscriptions_proposals_open", json={"value": "true"})
+
+
+def test_operations_are_attached_and_taken_out(page, server, subscriptions):
+    client = server["client"]
+    subscriptions.locator("#subscriptions-proposals tr", has_text="Streamflix").get_by_role("button", name="Suivre").click()
+    row = subscriptions.locator("#subscriptions-followed tr", has_text="Streamflix")
+    row.wait_for()
+    item = client.get("/subscriptions").json()["items"][0]
+    account = next(known["id"] for known in client.get("/accounts").json() if known["name"] == item["accounts"][0])
+    created = client.post("/transactions", json={"account_id": account, "date": (date.fromisoformat(item["last_date"]) + timedelta(days=2)).isoformat(), "amount": -item["amount"], "payee": "E2E GROUPE SOLARIS"})
+    created.raise_for_status()
+    dialog = page.locator("#subscription-dialog")
+    try:
+        row.get_by_role("button", name="Rapprocher les opérations").click()
+        dialog.get_by_label("Chercher une dépense").fill("solaris")
+        found = dialog.locator("tr", has_text="E2E GROUPE SOLARIS")
+        found.get_by_role("button", name="Rattacher").click()
+        dialog.locator(".chip", has_text="GROUPE SOLARIS").wait_for()
+        dialog.get_by_text(f"Opérations de ce paiement ({item['count'] + 1})").wait_for()
+        found.get_by_role("button", name="Détacher").click()
+        dialog.get_by_text("Opérations détachées (1)").wait_for()
+        assert client.get("/subscriptions").json()["items"][0]["count"] == item["count"]
+        dialog.get_by_role("button", name="Fermer").click()
+        assert not dialog.is_visible()
+    finally:
+        client.delete(f"/transactions/{created.json()['id']}")
 
 
 def test_a_payment_is_added_by_hand(page, server, subscriptions):

@@ -554,9 +554,13 @@ flowchart LR
 
 L'onglet Abonnements ne stocke que des décisions (`subscriptions` : suivi, écarté ou résilié, avec les mots et le montant qui reconnaissent les paiements). Tout le reste est recalculé à chaque lecture depuis les opérations : un import, une correction ou une suppression est donc toujours pris en compte. `services/recurring.py` trouve les séries régulières (fonctions pures, sans base) ; `services/subscriptions_service.py` les rapproche des décisions, puis calcule coûts, dates et alertes. Rien n'écrit dans les opérations.
 
+Ce que l'utilisateur dit d'une opération passe avant la détection : `subscription_links` (rattachée à une décision, ou détachée d'elle) et `subscription_names` (les noms appris en rattachant). Avant la détection, un paiement rattaché ou porteur d'un nom appris prend la clé de sa décision ; un paiement détaché en est retiré.
+
 ```mermaid
 flowchart LR
-    T[(transactions)] --> R[recurring.find_streams]
+    T[(transactions)] --> N[_rename : noms appris, liens]
+    L[(subscription_links, subscription_names)] --> N
+    N --> R[recurring.find_streams]
     R --> S[subscriptions_service.overview]
     D[(subscriptions : décisions)] --> S
     S --> P[Paiements proposés]
@@ -876,6 +880,17 @@ erDiagram
         VARCHAR key PK
         VARCHAR value
     }
+    subscription_links {
+        INTEGER id PK
+        INTEGER subscription_id FK
+        INTEGER transaction_id FK
+        BOOLEAN attached
+    }
+    subscription_names {
+        INTEGER id PK
+        INTEGER subscription_id FK
+        VARCHAR payee_key
+    }
     subscriptions {
         INTEGER id PK
         VARCHAR name
@@ -960,6 +975,9 @@ erDiagram
     categories ||--o{ rules : "category_id"
     accounts ||--o{ rules : "transfer_account_id"
     accounts ||--o{ rules : "scope_account_id"
+    subscriptions ||--o{ subscription_links : "subscription_id"
+    transactions ||--o{ subscription_links : "transaction_id"
+    subscriptions ||--o{ subscription_names : "subscription_id"
     transactions ||--o{ transaction_splits : "transaction_id"
     categories ||--o{ transaction_splits : "category_id"
     accounts ||--o{ transactions : "account_id"
@@ -1168,6 +1186,9 @@ Routes générées depuis `backend.main.app` :
 | GET | `/subscriptions/alerts` | subscriptions |
 | DELETE | `/subscriptions/{subscription_id}` | subscriptions |
 | PATCH | `/subscriptions/{subscription_id}` | subscriptions |
+| GET | `/subscriptions/{subscription_id}/links` | subscriptions |
+| POST | `/subscriptions/{subscription_id}/links` | subscriptions |
+| DELETE | `/subscriptions/{subscription_id}/names/{name_id}` | subscriptions |
 | GET | `/suggestions` | suggestions |
 | POST | `/suggestions/accept-all` | suggestions |
 | POST | `/suggestions/{suggestion_id}/accept` | suggestions |
@@ -1249,6 +1270,7 @@ Outils générés depuis le serveur MCP :
 | `import_analyze` | lecture | Analyse un fichier de relevé (.qif, .ofx ou .csv, 10 Mo maximum) situé sur ce PC (file_path : chemin absolu) pour le compte account_id, sans rien importer. |
 | `import_commit` | écriture | Importe définitivement un fichier analysé par import_analyze (token renvoyé par l'analyse). |
 | `link_loan_payments` | écriture | Rattache à un crédit (loan_id) des prélèvements bancaires, après accord de l'utilisateur sur la liste exacte. |
+| `link_subscription_transactions` | écriture | Rattache des opérations à un paiement suivi, ou les en détache (attached false), à la demande de l'utilisateur. |
 | `list_accounts` | lecture | Liste tous les comptes : id, nom, type, établissement, devise, propriétaire (owner_name, null si aucun), disponibilité (daily, immediate, locked, invested, debt ou null si non renseignée), compte fermé ou non (is_closed), compte suivi à part ou non (tracked_separately : compte commun ou d'un enfant, hors patrimoine de l'utilisateur) et solde courant (balance, arrondi à 2 décimales). |
 | `list_categories` | lecture | Renvoie l'arbre des catégories : chaque catégorie a id, name, kind (depense, revenu ou transfert), report_group, color (#rrggbb ou null), is_archived et children (ses sous-catégories). |
 | `list_loans` | lecture | Liste les crédits suivis dans l'onglet Crédits avec leur état : loan_id, account_id (le compte Crédit), name, kind, remaining (capital restant dû), remaining_share (part de l'utilisateur), principal, paid_ratio, interest_paid, interest_remaining, insurance_paid, total_cost, end_date, next_installment (number, due_date, amount mensualité + assurance), installment_gap et checks (écarts entre le tableau et les prélèvements rattachés : missing, amount, date). |

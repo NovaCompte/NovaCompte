@@ -363,6 +363,28 @@ class Subscription(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+class SubscriptionName(SQLModel, table=True):
+    """Another name under which the payments of a subscription come, learned when an operation is attached by hand."""
+    __tablename__ = "subscription_names"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    subscription_id: int = Field(foreign_key="subscriptions.id", index=True)
+    payee_key: str  # words of the bank label, see recurring.recurring_key
+
+
+class SubscriptionLink(SQLModel, table=True):
+    """What the user said about one operation: it is a payment of this subscription, or it is not.
+
+    It wins over the detection. An operation is attached to one subscription at most.
+    """
+    __tablename__ = "subscription_links"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    subscription_id: int = Field(foreign_key="subscriptions.id", index=True)
+    transaction_id: int = Field(foreign_key="transactions.id", index=True)
+    attached: bool  # False: detached, never put back by the detection
+
+
 class Loan(SQLModel, table=True):
     """Terms of one loan, attached to its own credit account (one loan per account)."""
     __tablename__ = "loans"

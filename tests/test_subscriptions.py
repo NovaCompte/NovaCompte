@@ -10,8 +10,9 @@ from sqlmodel import Session, select
 import backend.database as db_module
 from backend.main import app
 from backend.mcp.server import mcp_server
-from backend.models import Account, Category, Subscription, Transaction
+from backend.models import Account, Category, Subscription, SubscriptionLink, SubscriptionName, Transaction
 from backend.services import subscriptions_service as service
+from backend.services import transactions_service
 from backend.services.errors import NotFoundError, ValidationError
 from backend.services.recurring import RHYTHMS, add_period
 
@@ -311,3 +312,128 @@ def test_a_followed_payment_that_doubles_keeps_its_line(session):
     data = view(session)
     assert data["proposals"] == [] and [(item["id"], item["amount"], item["state"]) for item in data["items"]] == [(follow_id, 39.99, "ok")]
     assert data["totals"][0]["yearly"] == 479.88
+
+
+# ---- Operations attached and taken out by hand ----
+
+
+def two_labels(session):
+    """A payment whose bank label changes entirely in May; the tab follows the old one. Returns (id, new payments)."""
+    add(session, "PRLV ALMA VIE", [24.22] * 4)
+    number = follow(session, "Alma Vie")
+    renamed = add(session, "PRLV GROUPE SOLARIS", [24.22] * 2, date(2026, 5, 5))
+    fresh(session)
+    return number, renamed
+
+
+def line(session, number, **options):
+    data = view(session, **options)
+    return next(item for group in ("items", "ended", "dismissed") for item in data[group] if item["id"] == number)
+
+
+def test_a_repeated_word_does_not_make_another_payee(session):
+    add(session, "PRLV SEPA ALMA VIE ALMA VIE PREL", [24.22] * 5)
+    follow_id = service.decide(session, [{"key": "ALMA VIE ALMA VIE", "amount": 24.22, "rhythm": "monthly", "status": "active"}])[0]  # as older bases kept it
+    add(session, "PRLV SEPA ALMA VIE PREL ALMA L105", [24.22] * 2, date(2026, 6, 5))
+    data = view(session)
+    assert data["proposals"] == [] and [(item["id"], item["count"], item["state"]) for item in data["items"]] == [(follow_id, 7, "ok")]
+    assert service.decide(session, [{"key": "ALMA VIE", "amount": 24.22, "rhythm": "monthly", "status": "active"}]) == [follow_id]
+
+
+def test_an_attached_operation_teaches_its_name(session):
+    number, renamed = two_labels(session)
+    before = line(session, number)
+    assert (before["count"], before["state"], before["near"], before["names"]) == (4, "late", 2, [])
+    offered = service.links(session, number, today=TODAY)
+    assert {row["transaction_id"] for row in offered["candidates"][:2]} == {row.id for row in renamed}
+    (shop,) = service.links(session, number, text="boulang", today=TODAY)["candidates"]
+    assert (shop["payee"], shop["amount"], shop["account"]) == ("BOULANGERIE", 1.23, "Courant")
+    assert offered["names"] == [{"id": None, "key": "ALMA VIE"}] and offered["detached"] == []
+
+    service.attach(session, number, [renamed[0].id])
+    after = line(session, number)
+    assert (after["count"], after["near"], after["names"]) == (6, 0, ["GROUPE SOLARIS"]), "the second one follows by its name"
+    add(session, "PRLV GROUPE SOLARIS REF 99", [24.22], date(2026, 7, 5))
+    after = line(session, number)
+    assert (after["count"], after["state"], after["last_date"]) == (7, "ok", date(2026, 7, 5)) and view(session)["proposals"] == []
+
+    name = service.links(session, number, today=TODAY)["names"][1]
+    service.forget_name(session, number, name["id"])
+    assert (line(session, number)["count"], line(session, number)["names"]) == (4, [])
+    with pytest.raises(NotFoundError):
+        service.forget_name(session, number, name["id"])
+
+
+def test_an_operation_taken_out_stays_out_until_it_is_attached_again(session):
+    rows = add(session, "NETFLIX", [13.49] * 7)
+    number = follow(session, "Netflix")
+    service.detach(session, number, [rows[6].id])
+    item = line(session, number)
+    assert (item["count"], item["last_date"]) == (6, date(2026, 6, 5)) and view(session)["proposals"] == []
+    links = service.links(session, number, today=TODAY)
+    (out,) = links["detached"]
+    assert [row["transaction_id"] for row in links["operations"]] == [row.id for row in reversed(rows[:6])]
+    assert (out["transaction_id"], out["account"], out["taken_by"]) == (rows[6].id, "Courant", None)
+    service.attach(session, number, [rows[6].id])
+    assert line(session, number)["count"] == 7 and line(session, number)["names"] == []
+    assert service.links(session, number, today=TODAY)["detached"] == []
+
+
+def test_an_attached_operation_counts_whatever_its_price_and_leaves_the_other_line(session):
+    add(session, "SPOTIFY", [10.99] * 7)
+    first = follow(session, "Spotify")
+    rows = add(session, "NETFLIX", [13.49] * 7, date(2026, 1, 7))  # another day: payments of one day are added up
+    second = follow(session, "Netflix")
+    odd = add(session, "REGULARISATION", [80.0], date(2026, 7, 8))[0]
+    service.attach(session, first, [odd.id, rows[6].id])
+    assert {payment["amount"] for payment in line(session, first)["payments"]} == {10.99, 13.49, 80.0}
+    assert (line(session, second)["count"], line(session, second)["last_date"]) == (6, date(2026, 6, 7))
+    service.attach(session, second, [rows[6].id])
+    assert line(session, second)["count"] == 7 and 13.49 not in {payment["amount"] for payment in line(session, first)["payments"]}
+
+
+def test_a_learned_name_does_not_take_the_payments_of_a_more_precise_line(session):
+    shop = add(session, "AMAZON", [6.99], date(2026, 6, 5))[0]
+    add(session, "VIDEO PASS", [6.99] * 5)
+    passes = follow(session, "Video Pass")
+    add(session, "AMAZON MUSIC", [9.99] * 7)
+    music = follow(session, "Amazon Music")
+    service.attach(session, passes, [shop.id])
+    assert (line(session, passes)["count"], line(session, music)["count"]) == (6, 7)
+
+
+def test_links_and_names_go_with_the_line_and_with_the_operation(session):
+    number, renamed = two_labels(session)
+    service.attach(session, number, [renamed[0].id])
+    service.detach(session, number, [renamed[1].id])
+    transactions_service.delete_transaction(session, renamed[1].id)
+    assert [link.transaction_id for link in session.exec(select(SubscriptionLink)).all()] == [renamed[0].id]
+    service.forget(session, number)
+    assert session.exec(select(SubscriptionLink)).all() == [] and session.exec(select(SubscriptionName)).all() == []
+
+
+def test_an_operation_taken_out_can_be_followed_on_its_own(session):
+    rows = add(session, "APPLE BILL", [2.99] * 7)
+    number = follow(session, "Apple Bill")
+    service.detach(session, number, [rows[6].id])
+    other = service.decide(session, [{"transaction_id": rows[6].id, "rhythm": "yearly", "status": "active", "name": "Stockage"}])[0]
+    assert other == number, "same words and same price: it is the line itself, which takes its operation back"
+    assert line(session, number)["count"] == 7
+
+
+def test_link_routes_and_errors(session):
+    row = add(session, "NETFLIX", [13.49] * 5, start=add_period(date.today().replace(day=1), RHYTHMS["monthly"], -4))[0]
+    income = add(session, "SALAIRE", [-10.0])[0]
+    number = service.decide(session, [{"key": "NETFLIX", "amount": 13.49, "rhythm": "monthly", "status": "active"}])[0]
+    client = TestClient(app)
+    data = client.post(f"/subscriptions/{number}/links", json={"transaction_ids": [row.id], "attached": False}).json()
+    assert data["items"][0]["count"] == 4
+    links = client.get(f"/subscriptions/{number}/links").json()
+    assert [out["transaction_id"] for out in links["detached"]] == [row.id]
+    assert client.post(f"/subscriptions/{number}/links", json={"transaction_ids": [row.id, income.id], "attached": True}).status_code == 422
+    assert client.post(f"/subscriptions/{number}/links", json={"transaction_ids": [999], "attached": True}).status_code == 404
+    assert client.get("/subscriptions/99/links").status_code == 404
+    assert client.delete(f"/subscriptions/{number}/names/5").status_code == 404
+    assert client.get("/subscriptions").json()["items"][0]["count"] == 4, "a refused request writes nothing"
+    call("link_subscription_transactions", {"subscription_id": number, "transaction_ids": [row.id]})
+    assert client.get("/subscriptions").json()["items"][0]["count"] == 5

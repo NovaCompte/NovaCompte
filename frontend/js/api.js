@@ -409,6 +409,42 @@ async function updateSubscription(id, changes, includeSeparate = false) {
 }
 
 /**
+ * Names, operations and candidates of a followed payment (GET /subscriptions/{id}/links).
+ * @param {number} id
+ * @param {boolean} [includeSeparate]
+ * @param {string} [text] look for the candidates by their label instead
+ * @returns {Promise<{names: object[], operations: object[], detached: object[], candidates: object[]}>}
+ */
+async function getSubscriptionLinks(id, includeSeparate = false, text = "") {
+    const query = new URLSearchParams({ include_separate: String(includeSeparate), text });
+    return request(`/subscriptions/${id}/links?${query}`);
+}
+
+/**
+ * Attach operations to a followed payment, or take them out (POST /subscriptions/{id}/links).
+ * @param {number} id
+ * @param {number[]} transactionIds
+ * @param {boolean} attached
+ * @param {boolean} [includeSeparate]
+ * @returns {Promise<object>} the whole overview
+ */
+async function linkSubscription(id, transactionIds, attached, includeSeparate = false) {
+    const body = JSON.stringify({ transaction_ids: transactionIds, attached });
+    return request(`/subscriptions/${id}/links${subscriptionQuery(includeSeparate)}`, { method: "POST", body });
+}
+
+/**
+ * Drop a name learned by attaching an operation (DELETE /subscriptions/{id}/names/{nameId}).
+ * @param {number} id
+ * @param {number} nameId
+ * @param {boolean} [includeSeparate]
+ * @returns {Promise<object>} the whole overview
+ */
+async function forgetSubscriptionName(id, nameId, includeSeparate = false) {
+    return request(`/subscriptions/${id}/names/${nameId}${subscriptionQuery(includeSeparate)}`, { method: "DELETE" });
+}
+
+/**
  * Drop a decision (DELETE /subscriptions/{id}): the payment is proposed again.
  * @param {number} id
  * @param {boolean} [includeSeparate=false]
@@ -1762,6 +1798,9 @@ window.api = {
     decideSubscriptions,
     updateSubscription,
     forgetSubscription,
+    getSubscriptionLinks,
+    linkSubscription,
+    forgetSubscriptionName,
     searchTransactions,
     setCleared,
     reconcileState,

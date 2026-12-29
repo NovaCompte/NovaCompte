@@ -7,13 +7,13 @@ a correction or a deletion is always taken into account.
 
 import unicodedata
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from backend.models import Account, Category, Subscription, Transaction
+from backend.models import Account, Category, Subscription, SubscriptionLink, SubscriptionName, Transaction
 from backend.services import recurring
 from backend.services.errors import NotFoundError, ValidationError
 from backend.services.recurring import RHYTHMS, Payment, Stream, recurring_key, related
@@ -33,6 +33,12 @@ INCREASE_DAYS = 100
 """An increase older than this is no longer an alert; it stays in the detail of the subscription."""
 IDLE_DAYS = 100
 """An account this far behind the others is no longer used: its payments have stopped, they are not just unknown."""
+
+CANDIDATE_DAYS = 400
+"""Operations offered for attaching: about a year, enough for a yearly payment."""
+CANDIDATES = 12
+SEARCHED = 30
+"""Operations shown for a search, which may name a shop seen every week."""
 
 _INSURANCE = frozenset(
     "AESIO ALAN ALLIANZ APRIL ASSUR ASSURANCE ASSURANCES AXA CARDIF CNP GAN GENERALI GMF GROUPAMA HARMONIE MAAF MACIF MAIF MALAKOFF "
@@ -104,6 +110,98 @@ def _load(session: Session, today: date, include_separate: bool, account_ids: se
 # ---- Decisions and streams ----
 
 
+def _own_key(record: Subscription) -> str:
+    """Words of a decision, a repeated one counted once: a base may keep some from before recurring_key did it."""
+    return " ".join(dict.fromkeys(record.payee_key.split()))
+
+
+def _named(key: str, name: str) -> bool:
+    """Whether a payment of this key bears this name: the same words, or more words after them."""
+    return key == name or key.startswith(f"{name} ")
+
+
+@dataclass
+class _Assigned:
+    """Which payments belong to which decision, once the user's links are applied."""
+
+    records: list[Subscription]
+    streams: dict[int, Stream]
+    """Payments of each decision, by its id; absent when there is none."""
+    proposals: list[Stream]
+    names: dict[int, list[SubscriptionName]]
+    detached: dict[int, set[int]]
+    """Operations the user took out of each decision."""
+
+
+def _rename(payments: list[Payment], records: list[Subscription], names: dict[int, list[SubscriptionName]], attached: dict[int, int]) -> list[Payment]:
+    """Give the key of its decision to every payment attached to it or bearing one of its learned names.
+
+    The detection then sees one payee, and still checks the dates and the prices. The most precise name wins, so
+    "AMAZON" learned for one decision does not take the payments of the decision "AMAZON MUSIC".
+    """
+    own = {record.id: _own_key(record) for record in records}
+    known = [(own[record.id], True, record) for record in records]
+    known += [(name.payee_key, False, record) for record in records for name in names[record.id]]
+    result = []
+    for item in payments:
+        number = attached.get(item.ids[0])
+        if number is None:
+            found = [(len(name), is_own, -abs(round(record.amount * 100) - item.cents), record.id)
+                     for name, is_own, record in known if _named(item.key, name)]
+            best = max(found, default=None)
+            number = best[3] if best and not best[1] else None
+        result.append(replace(item, key=own[number]) if number is not None else item)
+    return result
+
+
+def _assign(session: Session, context: _Context) -> _Assigned:
+    """Find the regular payments and give each decision its own; what the user attached or detached comes first."""
+    records = list(session.exec(select(Subscription).order_by(Subscription.id)).all())
+    names: dict[int, list[SubscriptionName]] = defaultdict(list)
+    for name in session.exec(select(SubscriptionName).order_by(SubscriptionName.id)).all():
+        names[name.subscription_id].append(name)
+    attached: dict[int, int] = {}
+    detached: dict[int, set[int]] = defaultdict(set)
+    known = {record.id for record in records}
+    for link in session.exec(select(SubscriptionLink)).all():
+        if link.subscription_id not in known:
+            continue
+        if link.attached:
+            attached[link.transaction_id] = link.subscription_id
+        else:
+            detached[link.subscription_id].add(link.transaction_id)
+
+    renamed = _rename(context.payments, records, names, attached)
+    by_id = {item.ids[0]: item for item in renamed}
+    # A detached payment waits for the user: put back in the detection, it would return to the same line.
+    out = set().union(*detached.values()) - attached.keys()
+    pool = [item for item in renamed if item.ids[0] not in out]
+    found = recurring.find_streams(pool)
+    matched = _match(records, found)
+    taken = {number for stream in found for item in stream.payments for number in item.ids}
+
+    streams: dict[int, Stream] = {}
+    for record in records:
+        stream = matched.get(record.id)
+        if stream is None:
+            stream = _by_hand(record, pool, taken)
+        ids = {number for item in stream.payments for number in item.ids} if stream else set()
+        kept = {number for number in ids if attached.get(number, record.id) == record.id}
+        kept |= {number for number, owner in attached.items() if owner == record.id and number in by_id}
+        taken |= kept
+        if kept != ids:
+            payments = recurring.same_day(sorted((by_id[number] for number in kept), key=lambda item: (item.day, item.ids)))
+            stream = Stream(stream.rhythm if stream else RHYTHMS[record.rhythm], payments, stream.steady if stream else True)
+        if kept:
+            streams[record.id] = stream
+    used = {id(stream) for stream in matched.values()}
+    proposals = [
+        stream for stream in found
+        if id(stream) not in used and not any(number in attached for item in stream.payments for number in item.ids)
+    ]
+    return _Assigned(records, streams, proposals, names, detached)
+
+
 def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stream]:
     """Stream of each decision, by its id. A stream belongs to one decision only.
 
@@ -114,12 +212,12 @@ def _match(records: list[Subscription], streams: list[Stream]) -> dict[int, Stre
     for record in records:
         cents = round(record.amount * 100)
         for number, stream in enumerate(streams):
-            if not any(related(record.payee_key, key) for key in {item.key for item in stream.payments}):
+            if not any(related(_own_key(record), key) for key in {item.key for item in stream.payments}):
                 continue
             known = any(item.cents == cents for item in stream.payments)
             gap = min(abs(item.cents - cents) for item in stream.payments) / max(cents, 1)
             if known or gap <= recurring.SIMILAR - 1 or not stream.steady:
-                pairs.append((not known, record.payee_key != stream.key, gap, record.id, number))
+                pairs.append((not known, _own_key(record) != stream.key, gap, record.id, number))
     found: dict[int, Stream] = {}
     used: set[int] = set()
     for _, _, _, record_id, number in sorted(pairs):
@@ -137,10 +235,7 @@ def _by_hand(record: Subscription, payments: list[Payment], taken: set[int]) -> 
     """
     cents = round(record.amount * 100)
     # The label may gain a word later; a shorter one ("AMAZON" for "AMAZON PRIME") names the shop.
-    pool = [
-        item for item in payments
-        if (item.key == record.payee_key or item.key.startswith(f"{record.payee_key} ")) and not taken.intersection(item.ids)
-    ]
+    pool = [item for item in payments if _named(item.key, _own_key(record)) and not taken.intersection(item.ids)]
     chosen = [item for item in pool if item.cents == cents]
     if not chosen:
         return None
@@ -265,7 +360,10 @@ def _item(context: _Context, stream: Stream | None, record: Subscription | None)
         "category_id": last.category_id,
         "category": path,
         "payments": [
-            {"date": item.day, "amount": item.cents / 100, "payee": item.payee, "transaction_ids": list(item.ids)}
+            {
+                "date": item.day, "amount": item.cents / 100, "payee": item.payee, "transaction_ids": list(item.ids),
+                "account": context.accounts[item.account_id].name,
+            }
             for item in reversed(stream.payments)
         ],
         "note": record.note if record else None,
@@ -331,20 +429,15 @@ def overview(
     today and account_ids serve the printable review: a past day, and exactly these accounts.
     """
     context = _load(session, today or date.today(), include_separate, account_ids)
-    records = list(session.exec(select(Subscription).order_by(Subscription.id)).all())
-    streams = recurring.find_streams(context.payments)
-    matched = _match(records, streams)
-    taken = {number for stream in streams for item in stream.payments for number in item.ids}
+    assigned = _assign(session, context)
+    records = assigned.records
     lists: dict[str, list[dict]] = {"active": [], "ended": [], "dismissed": []}
     for record in records:
-        stream = matched.get(record.id)
-        if stream is None:
-            stream = _by_hand(record, context.payments, taken)
-            if stream is not None:
-                taken.update(number for item in stream.payments for number in item.ids)
-        lists[record.status].append(_item(context, stream, record))
-    used = {id(stream) for stream in matched.values()}
-    proposals = [_item(context, stream, None) for stream in streams if id(stream) not in used]
+        item = _item(context, assigned.streams.get(record.id), record)
+        item["names"] = [name.payee_key for name in assigned.names[record.id]]
+        item["near"] = len(_near(context, assigned, record)) if item["state"] in ("late", "stopped") else 0
+        lists[record.status].append(item)
+    proposals = [_item(context, stream, None) for stream in assigned.proposals]
     proposals = [item for item in proposals if item["state"] != "stopped"]
     for group in (*lists.values(), proposals):
         group.sort(key=lambda item: (-item["yearly"], item["name"]))
@@ -363,6 +456,86 @@ def overview(
         "kinds": kind_order(record.kind for record in records),
         "alerts": alerts,
         "has_separate": session.exec(select(Account.id).where(Account.tracked_separately.is_(True))).first() is not None,
+    }
+
+
+# ---- Operations to attach ----
+
+
+def _taken(assigned: _Assigned) -> dict[int, Subscription]:
+    """The decision that holds each operation."""
+    records = {record.id: record for record in assigned.records}
+    return {
+        number: records[record_id] for record_id, stream in assigned.streams.items() for item in stream.payments for number in item.ids
+    }
+
+
+def _near(context: _Context, assigned: _Assigned, record: Subscription) -> list[Payment]:
+    """For a payment that seems missing: the expenses of the same price (to 2 %) at one of the expected dates.
+
+    They may be the missing payments under another label. They are only offered: a price alone proves nothing.
+    """
+    stream = assigned.streams.get(record.id)
+    if stream is None or not stream.steady:
+        return []
+    taken, last, rhythm = _taken(assigned), stream.last, RHYTHMS[record.rhythm]
+    return [
+        item for item in context.payments
+        if item.day > last.day and item.currency == last.currency and abs(item.cents - last.cents) * 50 <= last.cents
+        and item.ids[0] not in taken and item.ids[0] not in assigned.detached[record.id]
+        and recurring.fits(rhythm, (item.day - last.day).days)
+    ]
+
+
+def _operation(context: _Context, item: Payment, holder: Subscription | None) -> dict:
+    """An operation of the window that attaches and detaches; taken_by names the decision that already holds it."""
+    return {
+        "transaction_id": item.ids[0], "date": item.day, "amount": item.cents / 100, "currency": item.currency, "payee": item.payee,
+        "account": context.accounts[item.account_id].name, "taken_by": holder.name if holder else None,
+    }
+
+
+def links(session: Session, subscription_id: int, include_separate: bool = False, text: str = "", today: date | None = None) -> dict:
+    """What the window of one decision needs besides the overview.
+
+    {"names": [{"id", "key"}], the first one (id null) being its own, the others learned, "operations": its payments, one
+    by one (the overview adds up those of one day), "detached": operations the user took out, "candidates": operations that look like it: those that may be the missing payment, then near
+    prices, a common word first}. With a text, the candidates are the expenses whose label contains it, the latest first.
+    """
+    record = _get(session, subscription_id)
+    context = _load(session, today or date.today(), include_separate)
+    assigned = _assign(session, context)
+    stream = assigned.streams.get(record.id)
+    taken = _taken(assigned)
+    mine = {number for number, holder in taken.items() if holder is record}
+    out = assigned.detached[record.id]
+    keys = [_own_key(record), *(name.payee_key for name in assigned.names[record.id])]
+    words = {word for key in keys for word in key.split() if len(word) > 2}
+    cents = stream.last.cents if stream else round(record.amount * 100)
+    currency = stream.last.currency if stream else None
+    near = {item.ids[0] for item in _near(context, assigned, record)}
+
+    def rank(item: Payment) -> tuple | None:
+        """Place of a candidate, the smallest first; None when nothing brings it close."""
+        common = bool(words.intersection(item.key.split()))
+        gap = abs(item.cents - cents)
+        if item.ids[0] not in near and not (common and recurring.similar(item.cents, cents)) and gap * 20 > cents:
+            return None
+        return (item.ids[0] not in near, item.ids[0] in taken, not common, gap, -item.day.toordinal())
+
+    latest_first = sorted(context.payments, key=lambda item: (item.day, item.ids), reverse=True)
+    others = [item for item in latest_first if item.ids[0] not in mine and item.ids[0] not in out and currency in (None, item.currency)]
+    if text.strip():
+        wanted = _plain(text.strip())
+        candidates = [item for item in others if wanted in _plain(item.payee)][:SEARCHED]
+    else:
+        ranked = [(rank(item), item.ids, item) for item in others if (context.today - item.day).days <= CANDIDATE_DAYS]
+        candidates = [item for _, _, item in sorted(row for row in ranked if row[0] is not None)[:CANDIDATES]]
+    return {
+        "names": [{"id": None, "key": keys[0]}, *({"id": name.id, "key": name.payee_key} for name in assigned.names[record.id])],
+        "operations": [_operation(context, item, None) for item in latest_first if item.ids[0] in mine],
+        "detached": [_operation(context, item, taken.get(item.ids[0])) for item in latest_first if item.ids[0] in out],
+        "candidates": [_operation(context, item, taken.get(item.ids[0])) for item in candidates],
     }
 
 
@@ -419,6 +592,16 @@ def _get(session: Session, subscription_id: int) -> Subscription:
     return record
 
 
+def _expense(session: Session, transaction_id: int) -> Transaction:
+    """The operation, when it can be a payment."""
+    transaction = session.get(Transaction, transaction_id)
+    if transaction is None:
+        raise NotFoundError("Transaction not found", f"Opération introuvable (id {transaction_id}).")
+    if transaction.amount >= 0 or transaction.is_transfer:
+        raise ValidationError("Only an expense can be followed", "Seule une dépense peut être suivie.")
+    return transaction
+
+
 def decide(session: Session, decisions: list[dict]) -> list[int]:
     """Follow or dismiss payments; returns the ids. All are checked before the first is written.
 
@@ -433,11 +616,7 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
         kind = _kind(session, decision["kind"]) if decision.get("kind") else None
         key, amount = decision.get("key"), decision.get("amount")
         if decision.get("transaction_id") is not None:
-            transaction = session.get(Transaction, decision["transaction_id"])
-            if transaction is None:
-                raise NotFoundError("Transaction not found", f"Opération introuvable (id {decision['transaction_id']}).")
-            if transaction.amount >= 0 or transaction.is_transfer:
-                raise ValidationError("Only an expense can be followed", "Seule une dépense peut être suivie.")
+            transaction = _expense(session, decision["transaction_id"])
             key, amount = recurring_key(transaction.payee), -transaction.amount
         if not key or not amount:
             raise ValidationError("Payment not described", "Indiquez l'opération, ou la clé et le montant de la proposition.")
@@ -445,9 +624,8 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
 
     ids = []
     for key, amount, kind, decision in ready:
-        record = session.exec(
-            select(Subscription).where(Subscription.payee_key == key, Subscription.amount == amount)
-        ).first() or Subscription(payee_key=key, amount=amount, name=display_name(key), kind="subscription", rhythm=decision["rhythm"], status="active")
+        same_price = session.exec(select(Subscription).where(Subscription.amount == amount)).all()
+        record = next((known for known in same_price if _own_key(known) == key), None) or Subscription(payee_key=key, amount=amount, name=display_name(key), kind="subscription", rhythm=decision["rhythm"], status="active")
         record.rhythm = decision["rhythm"]
         record.status = decision["status"]
         record.ended_on = None
@@ -459,8 +637,60 @@ def decide(session: Session, decisions: list[dict]) -> list[int]:
         session.add(record)
         session.flush()
         ids.append(record.id)
+        number = decision.get("transaction_id")
+        if number is not None and session.exec(select(SubscriptionLink.id).where(SubscriptionLink.transaction_id == number)).first():
+            attach(session, record.id, [number])  # taken out of another line, or attached to it: this one gets it
     session.commit()
     return ids
+
+
+def attach(session: Session, subscription_id: int, transaction_ids: list[int]) -> None:
+    """Say that these expenses are payments of a decision, and learn their names.
+
+    The next payments that come under one of these names are then recognized. An operation leaves the decision it was
+    attached to. All are checked before the first is written.
+    """
+    record = _get(session, subscription_id)
+    transactions = [_expense(session, number) for number in dict.fromkeys(transaction_ids)]
+    known = [_own_key(record), *session.exec(select(SubscriptionName.payee_key).where(SubscriptionName.subscription_id == record.id)).all()]
+    for transaction in transactions:
+        for link in session.exec(select(SubscriptionLink).where(SubscriptionLink.transaction_id == transaction.id)).all():
+            if link.attached or link.subscription_id == record.id:
+                session.delete(link)
+        session.add(SubscriptionLink(subscription_id=record.id, transaction_id=transaction.id, attached=True))
+        key = recurring_key(transaction.payee)
+        if key and not any(_named(key, name) for name in known):
+            session.add(SubscriptionName(subscription_id=record.id, payee_key=key))
+            known.append(key)
+    session.commit()
+
+
+def detach(session: Session, subscription_id: int, transaction_ids: list[int]) -> None:
+    """Say that these operations are not payments of a decision; the detection never puts them back in any."""
+    record = _get(session, subscription_id)
+    transactions = [_expense(session, number) for number in dict.fromkeys(transaction_ids)]
+    for transaction in transactions:
+        for link in session.exec(
+            select(SubscriptionLink).where(SubscriptionLink.transaction_id == transaction.id, SubscriptionLink.subscription_id == record.id)
+        ).all():
+            session.delete(link)
+        session.add(SubscriptionLink(subscription_id=record.id, transaction_id=transaction.id, attached=False))
+    session.commit()
+
+
+def forget_name(session: Session, subscription_id: int, name_id: int) -> None:
+    """Drop a learned name, with the operations attached under it: they are read again as if nothing was said."""
+    record = _get(session, subscription_id)
+    name = session.get(SubscriptionName, name_id)
+    if name is None or name.subscription_id != record.id:
+        raise NotFoundError("Name not found", f"Nom introuvable (id {name_id}).")
+    for link in session.exec(
+        select(SubscriptionLink).where(SubscriptionLink.subscription_id == record.id, SubscriptionLink.attached.is_(True))
+    ).all():
+        if _named(recurring_key(session.get(Transaction, link.transaction_id).payee), name.payee_key):
+            session.delete(link)
+    session.delete(name)
+    session.commit()
 
 
 def update(session: Session, subscription_id: int, changes: dict, today: date | None = None) -> None:
@@ -496,6 +726,14 @@ def update(session: Session, subscription_id: int, changes: dict, today: date | 
 
 
 def forget(session: Session, subscription_id: int) -> None:
-    """Drop a decision: its payments, if still regular, are proposed again. The operations are not touched."""
-    session.delete(_get(session, subscription_id))
+    """Drop a decision, its names and its links: its payments, if still regular, are proposed again.
+
+    The operations are not touched.
+    """
+    record = _get(session, subscription_id)
+    for table in (SubscriptionLink, SubscriptionName):
+        for row in session.exec(select(table).where(table.subscription_id == record.id)).all():
+            session.delete(row)
+    session.flush()
+    session.delete(record)
     session.commit()

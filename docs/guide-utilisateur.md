@@ -1170,6 +1170,21 @@ Pour ajouter le vôtre, choisissez "Nouveau type...", donnez son nom (par exempl
 
 Un prêt déjà suivi dans l'[onglet Crédits](#onglet-credits) n'apparaît pas ici si ses prélèvements y sont rattachés : il serait compté deux fois.
 
+### Rapprocher les opérations d'un paiement
+
+Une banque change parfois le libellé d'un prélèvement, et le même paiement n'a pas toujours le même nom selon la façon de l'importer. NovaCompte reconnaît seul la plupart de ces changements. Quand il n'y arrive pas, le paiement passe "En retard" alors qu'il a bien été prélevé. Si des opérations du même prix sont passées aux dates attendues, l'état affiche alors "1 opération proche" : cliquez dessus.
+
+Cette fenêtre s'ouvre aussi par le bouton "Rapprocher les opérations", à côté du crayon, sur chaque ligne :
+
+- **Rattacher une opération** : les opérations qui ressemblent au paiement sont proposées, les plus probables en premier. Vous pouvez aussi en chercher une par son nom. Cliquez sur "Rattacher".
+- **Noms reconnus** : le nom d'une opération rattachée est retenu, et les paiements suivants sous ce nom sont reconnus seuls. La croix oublie un nom, avec les opérations rattachées sous ce nom.
+- **Opérations de ce paiement** : "Détacher" en retire une qui n'a rien à y faire. Elle n'y reviendra pas toute seule.
+- **Opérations détachées** : "Remettre" en rend une au paiement.
+
+Une opération n'appartient qu'à un seul paiement : la rattacher ici la retire de l'autre. Le rapprochement ne modifie jamais l'opération elle-même.
+
+Si un paiement proposé est en fait un paiement déjà suivi sous un autre libellé, le même bouton sur sa ligne permet de choisir lequel : toutes ses opérations y sont rattachées.
+
 ### Modifier, résilier, ne plus suivre
 
 Cliquez sur le crayon ou sur le nom d'un paiement suivi. Vous pouvez changer son nom, son type, son rythme et écrire une note (une date d'engagement, par exemple). Le nom et la note s'affichent dans la liste ; ils ne changent ni vos opérations ni la reconnaissance des paiements suivants.
@@ -1983,6 +1998,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | écriture | `flag_transaction` | Pose ou retire le marqueur "!" d'une opération (transaction_id) : un pense-bête pour la garder de côté quand l'utilisateur a un doute (achat inconnu, erreur possible, quelqu'un à qui demander). flagged=True (par défaut) la marque, avec une note courte facultative (note, 200 caractères au plus) ; flagged=False retire le marqueur et sa note. |
 | écriture | `import_commit` | Importe définitivement un fichier analysé par import_analyze (token renvoyé par l'analyse). |
 | écriture | `link_loan_payments` | Rattache à un crédit (loan_id) des prélèvements bancaires, après accord de l'utilisateur sur la liste exacte. |
+| écriture | `link_subscription_transactions` | Rattache des opérations à un paiement suivi, ou les en détache (attached false), à la demande de l'utilisateur. |
 | écriture | `merge_category` | Fusionne une catégorie (source_id) dans une autre (target_id) : les transactions, parts de ventilation, règles, mémoires de libellés (compteurs additionnés) et propositions passent sur la cible, sans marquer les opérations « catégorie manuelle », puis la source est supprimée. |
 | écriture | `propose_categories` | Propose une catégorie pour des transactions (suggestions : liste de {transaction_id, category_id, reason}, 500 lignes maximum par appel ; reason, facultative, explique le choix). |
 | écriture | `propose_rule` | Propose une règle de catégorisation. |

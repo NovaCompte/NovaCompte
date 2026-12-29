@@ -4,11 +4,11 @@ Thin wrappers around subscriptions_service. Every write returns the whole overvi
 moves a payment from a list to another and changes the totals.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session
 
 from backend.database import get_db_session
-from backend.schemas import SubscriptionDecisions, SubscriptionUpdate
+from backend.schemas import SubscriptionDecisions, SubscriptionLinks, SubscriptionUpdate
 from backend.services import subscriptions_service
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
@@ -42,6 +42,31 @@ def update(
 ) -> dict:
     """Change the name, kind, rhythm, note or status of a decision, or silence its alerts (seen)."""
     subscriptions_service.update(session, subscription_id, payload.model_dump(exclude_unset=True))
+    return subscriptions_service.overview(session, include_separate)
+
+
+@router.get("/{subscription_id}/links")
+def get_links(
+    subscription_id: int, include_separate: bool = False, text: str = Query("", max_length=200), session: Session = Depends(get_db_session)
+) -> dict:
+    """Names and operations of a decision, those taken out of it, and those that could belong to it, or that text finds."""
+    return subscriptions_service.links(session, subscription_id, include_separate, text)
+
+
+@router.post("/{subscription_id}/links")
+def set_links(
+    subscription_id: int, payload: SubscriptionLinks, include_separate: bool = False, session: Session = Depends(get_db_session)
+) -> dict:
+    """Attach operations to a decision, whose names are then recognized, or take them out of it."""
+    change = subscriptions_service.attach if payload.attached else subscriptions_service.detach
+    change(session, subscription_id, payload.transaction_ids)
+    return subscriptions_service.overview(session, include_separate)
+
+
+@router.delete("/{subscription_id}/names/{name_id}")
+def forget_name(subscription_id: int, name_id: int, include_separate: bool = False, session: Session = Depends(get_db_session)) -> dict:
+    """Drop a name learned by attaching an operation."""
+    subscriptions_service.forget_name(session, subscription_id, name_id)
     return subscriptions_service.overview(session, include_separate)
 
 

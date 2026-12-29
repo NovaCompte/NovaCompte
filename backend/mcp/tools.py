@@ -117,6 +117,7 @@ TOOL_KINDS: dict[str, str] = {
     "list_loans": READ,
     "list_subscriptions": READ,
     "track_subscription": WRITE,
+    "link_subscription_transactions": WRITE,
     "update_subscription": WRITE,
     "get_loan": READ,
     "propose_loan_payments": READ,

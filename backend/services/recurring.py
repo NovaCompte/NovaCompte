@@ -67,12 +67,13 @@ def recurring_key(payee: str) -> str:
     """The words that name a payee, without what changes from one payment to the next.
 
     Accents, words with a digit (reference, phone number, card), one-letter words and the noise of
-    the banks are dropped; the first KEY_WORDS words are kept. "" when nothing is left.
+    the banks are dropped, a repeated word counts once ("ALMA VIE ALMA VIE PREL" and "ALMA VIE PREL ALMA L105" are the
+    same payee, written by two imports); the first KEY_WORDS words are kept. "" when nothing is left.
     """
     text = unicodedata.normalize("NFKD", payee).encode("ascii", "ignore").decode("ascii").upper()
     words = [word for word in re.split(r"[^A-Z0-9]+", text) if len(word) > 1 and not re.search(r"\d", word)]
     useful = [word for word in words if word not in _NOISE]
-    return " ".join((useful or words)[:KEY_WORDS])
+    return " ".join(list(dict.fromkeys(useful or words))[:KEY_WORDS])
 
 
 def related(left: str, right: str) -> bool:
@@ -126,6 +127,11 @@ def _periods(gap: int, rhythm: Rhythm) -> int:
         if abs(gap - count * rhythm.days) <= rhythm.tolerance:
             return count
     return 0
+
+
+def fits(rhythm: Rhythm, gap: int) -> bool:
+    """Whether a payment so many days after another one keeps the pace."""
+    return _periods(gap, rhythm) > 0
 
 
 def _regular_tail(payments: list[Payment], rhythm: Rhythm) -> list[Payment]:

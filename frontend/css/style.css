@@ -5916,6 +5916,36 @@ tr:hover .subscription-kind select {
     overflow: auto;
 }
 
+.subscription-section {
+    margin-top: 14px;
+}
+
+.subscription-section .chip > span {
+    padding: 0 10px;
+}
+
+/* Matching shows five columns of operations. */
+.subscription-dialog:has(.subscription-section) {
+    width: min(860px, calc(100vw - 32px));
+    max-width: none;
+}
+
+.subscription-section h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+.subscription-section .table-scroll {
+    margin-top: 8px;
+}
+
+.subscription-near {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
 .subscription-results {
     display: flex;
     flex-direction: column;

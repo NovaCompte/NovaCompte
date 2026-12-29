@@ -35,7 +35,7 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
             "yearly), amount (prix actuel, ou moyenne si steady est faux), yearly et monthly (coût ramené à l'an et "
             "au mois), last_date, next_date, state (ok, late = attendu et pas venu, stopped = plus de paiement, "
             "ended), changes (changements de prix : date, before, after), evolution (variation en % d'une facture "
-            "sur un an), accounts, category, payments (les 6 derniers). kinds : tous les types. totals : coût des paiements suivis, par "
+            "sur un an), accounts, category, names (autres noms retenus), near (opérations proches quand un paiement manque), payments (les 6 derniers). kinds : tous les types. totals : coût des paiements suivis, par "
             "devise et par type. alerts : hausse (increase), paiement manquant (missing), paiement après "
             "résiliation (after_end). include_separate ajoute les comptes suivis à part. À utiliser pour « combien "
             "me coûtent mes abonnements », « qu'est-ce qui a augmenté » ou « que puis-je résilier »."
@@ -71,6 +71,23 @@ def register_subscription_tools(server: MCPServer, run: Callable[[], ContextMana
                 "name": name, "kind": kind, "note": note,
             }])
             return {"id": ids[0]}
+
+    @server.tool(
+        name="link_subscription_transactions",
+        description=(
+            "Rattache des opérations à un paiement suivi, ou les en détache (attached false), à la demande de l'utilisateur. "
+            "Utile quand la banque a changé le libellé et que le paiement paraît en retard : near de list_subscriptions "
+            "compte les opérations qui y ressemblent, search_transactions les trouve. Le nom d'une opération rattachée est "
+            "retenu (names) : les paiements suivants sous ce nom sont reconnus seuls. Une opération détachée n'y revient "
+            "plus. Aucune opération n'est modifiée. Renvoie {id}."
+        ),
+    )
+    def link_subscription_transactions(subscription_id: int, transaction_ids: list[int], attached: bool = True) -> dict[str, Any]:
+        """Attach or take out operations."""
+        with run() as session:
+            change = subscriptions_service.attach if attached else subscriptions_service.detach
+            change(session, subscription_id, transaction_ids)
+            return {"id": subscription_id}
 
     @server.tool(
         name="update_subscription",

@@ -352,6 +352,8 @@ Où est le code : `backend/services/loan_schedule.py` (calcul), `backend/service
 - « En retard » compare la date attendue à la dernière opération du compte, pas à la date du jour.
 - Chaque écriture renvoie toute la vue : la page se redessine sans seconde lecture.
 - Un type (`kind`) est un code connu (`KINDS`) ou un nom donné par l'utilisateur, gardé tel quel dans la même colonne : pas de table des types. `_kind` ramène les variantes (« prêt », « Loan », « dons ») à une seule écriture ; `overview` renvoie `kinds`, la liste à proposer.
+- `_assign` donne à chaque décision ses paiements : clés réécrites (`_rename`, le nom le plus précis gagne), détection, puis liens de l'utilisateur. Un lien vise l'id d'une opération : `delete_transaction_rows` le supprime avec elle, car SQLite peut redonner cet id.
+- `_near` compte, pour un paiement qui manque, les dépenses du même prix (à 2 %) aux dates attendues. Elles sont proposées, jamais rattachées d'office : un prix seul ne prouve rien.
 - Essais : `tests/test_recurring.py`, `tests/test_subscriptions.py`, `tests/test_frontend_subscriptions.py`, `tests/e2e/test_e2e_abonnements.py`.
 
 ### Portefeuille de titres
