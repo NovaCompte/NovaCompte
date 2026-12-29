@@ -1138,7 +1138,7 @@ The "Account" column says where the payment leaves from; if it has changed accou
 1. Click the name of a payment to see the transactions found and their line.
 2. Click "Follow" to keep it, or "Dismiss" so that it is no longer offered.
 3. If the name means nothing to you, click the pencil: give your own, add a note if needed, then click "Follow".
-4. "Follow all" keeps the whole list at once.
+4. "Follow all" keeps the whole list at once. "Dismiss all" dismisses it, after a question: the payments move to the "Dismissed" card.
 
 The type offered can be changed in the list, before you click "Follow": see [Choose or add a type](#choose-or-add-a-type).
 
@@ -1152,7 +1152,8 @@ The "Payments followed" table gives for each one:
 
 | Column | What it says |
 | --- | --- |
-| Name | Your name, your note, then the label of the transaction if you changed the name |
+| Name | Your name, then your note; the label of the last transaction is shown when the mouse is on the name |
+| Category | The category of the last transaction |
 | Account | The account that pays; if there are several, the last one used first |
 | Price | The last price paid, or the average of the last year for a bill ("approx.") |
 | Per year | The price brought to one year |
@@ -1161,6 +1162,14 @@ The "Payments followed" table gives for each one:
 | Status | "Up to date", "Late" (payment expected, not seen), "Stopped?" (several payments missed) or "No payment" |
 
 "Late" is shown only if the account has transactions more recent than the expected date: a statement not yet imported is not a missed payment.
+
+### Sort, choose the columns, tighten the rows
+
+- Click the title of a column to sort the list; click again to reverse the order. A small arrow shows the column of the sort.
+- The "Columns" button, at the top of each list, chooses which ones to show. "Per month", "Description" and "Note" are hidden at first. "Default columns" goes back to the first choice.
+- "Tight rows", at the top of the same menu, keeps each payment on one line. A text that is cut is shown whole when the mouse is on it. Untick it for airier rows.
+
+NovaCompte remembers these choices, list by list.
 
 ### Choose or add a type
 

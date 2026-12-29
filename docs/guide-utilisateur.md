@@ -1138,7 +1138,7 @@ La colonne "Compte" dit d'où part le paiement ; s'il a changé de compte, le de
 1. Cliquez sur le nom d'un paiement pour voir les opérations trouvées et leur courbe.
 2. Cliquez sur "Suivre" pour le garder, ou sur "Écarter" pour qu'il ne soit plus proposé.
 3. Si le nom ne vous dit rien, cliquez sur le crayon : donnez le vôtre, ajoutez une note si besoin, puis cliquez sur "Suivre".
-4. "Tout suivre" garde toute la liste d'un coup.
+4. "Tout suivre" garde toute la liste d'un coup. "Tout écarter" l'écarte, après une question : les paiements passent dans la carte "Écartés".
 
 Le type proposé se change dans la liste, avant de cliquer sur "Suivre" : voir [Choisir ou ajouter un type](#choisir-ou-ajouter-un-type).
 
@@ -1152,7 +1152,8 @@ Le tableau "Paiements suivis" donne pour chacun :
 
 | Colonne | Ce qu'elle dit |
 | --- | --- |
-| Nom | Votre nom, votre note, puis le libellé de l'opération si vous avez changé le nom |
+| Nom | Votre nom, puis votre note ; le libellé de la dernière opération s'affiche quand la souris est sur le nom |
+| Catégorie | La catégorie de la dernière opération |
 | Compte | Le compte qui paie ; s'il y en a plusieurs, le dernier utilisé en premier |
 | Prix | Le dernier prix payé, ou la moyenne de la dernière année pour une facture ("env.") |
 | Par an | Le prix ramené à une année |
@@ -1161,6 +1162,14 @@ Le tableau "Paiements suivis" donne pour chacun :
 | État | "À jour", "En retard" (paiement attendu, pas vu), "Arrêté ?" (plusieurs paiements manqués) ou "Aucun paiement" |
 
 "En retard" ne s'affiche que si le compte a des opérations plus récentes que la date attendue : un relevé pas encore importé n'est pas un paiement manqué.
+
+### Trier, choisir les colonnes, serrer les lignes
+
+- Cliquez sur le titre d'une colonne pour trier la liste ; cliquez encore pour inverser l'ordre. Une petite flèche montre la colonne du tri.
+- Le bouton "Colonnes", en haut de chaque liste, choisit celles à afficher. "Par mois", "Libellé" et "Note" sont masquées au départ. "Colonnes d'origine" revient au choix de départ.
+- "Lignes serrées", en haut du même menu, tient chaque paiement sur une ligne. Un texte coupé s'affiche en entier quand la souris est dessus. Décochez-la pour des lignes plus aérées.
+
+NovaCompte se souvient de ces choix, liste par liste.
 
 ### Choisir ou ajouter un type
 

@@ -5833,13 +5833,173 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     gap: 4px;
 }
 
-/* The user's own words about a payment: two lines at most in the list, whole in the detail. */
+/* The user's own words about a payment, after its name; whole in the tooltip and in the detail. */
 .subscription-note {
-    display: -webkit-box;
-    max-width: 36ch;
+    max-width: 24ch;
     overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.subscription-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+}
+
+.subscription-tools {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The menu of the columns leaves the card, which must not cut it. */
+#subscriptions-followed {
+    overflow: visible;
+}
+
+.subscription-columns > summary {
+    height: var(--control-h-sm);
+    white-space: nowrap;
+}
+
+.subscription-columns .pivot-checks {
+    right: 0;
+    left: auto;
+    min-width: 200px;
+    max-height: 420px;
+}
+
+.subscription-columns hr {
+    width: 100%;
+    margin: 4px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+/* Tight rows: one line each, long texts cut (whole in their tooltip). */
+.subscriptions-body.dense .subscriptions-table :is(th, td) {
+    padding-top: 1px;
+    padding-bottom: 1px;
+    white-space: nowrap;
+}
+
+.subscriptions-body.dense .subscriptions-table th {
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.subscriptions-body.dense .subscription-name,
+.subscriptions-body.dense .subscription-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subscriptions-body.dense .subscription-name {
+    max-width: 20ch;
+}
+
+/* Category, account, label and note share the room left by the others, down to a readable width. */
+.subscription-text {
+    min-width: 18ch;
+}
+
+.subscriptions-body.dense .subscription-text {
+    width: 14%;
+    min-width: 13ch;
+    max-width: 0;
+}
+
+.subscriptions-body.dense .subscriptions-table :is(th, td) {
+    padding-right: 6px;
+    padding-left: 6px;
+}
+
+.subscriptions-body.dense .subscriptions-table :is(th, td):first-child {
+    padding-left: var(--report-cell-px);
+}
+
+.subscriptions-body.dense .subscription-title {
+    gap: 2px;
+}
+
+.subscriptions-body.dense .subscription-title .icon-btn {
+    width: 20px;
+    height: 20px;
+}
+
+.subscriptions-body.dense .subscription-title .subscription-note {
+    max-width: 14ch;
+}
+
+.subscriptions-body.dense .subscription-kind select {
+    min-width: 13ch;
+    max-width: 16ch;
+    height: 22px;
+    padding-right: 18px;
+}
+
+.subscriptions-table td {
+    white-space: nowrap;
+}
+
+.subscriptions-table .subscription-text {
+    white-space: normal;
+}
+
+.subscriptions-body.dense .subscriptions-table .subscription-text {
+    white-space: nowrap;
+}
+
+/* The name stays in view when the other columns scroll: they pass under it, and the header over both. A phone has no
+   room for a fixed column. */
+@media (min-width: 721px) {
+    .subscriptions-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--panel);
+    }
+
+    .subscriptions-table tbody tr:nth-child(even) > td:first-child {
+        background-color: var(--panel2);
+    }
+
+    .subscriptions-table tbody tr:hover > td:first-child {
+        background-color: var(--panel3);
+    }
+
+    .subscriptions-table th {
+        z-index: 2;
+    }
+
+    .subscriptions-table th:first-child {
+        z-index: 3;
+    }
+}
+
+@media (max-width: 720px) {
+    .subscription-tools {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .subscription-tools .view-switch {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+.subscriptions-body.dense .subscription-state {
+    flex-wrap: nowrap;
+}
+
+.subscriptions-body.dense .subscriptions-table button.small:not(.link-button) {
+    height: 22px;
 }
 
 .subscription-change {
@@ -5940,8 +6100,6 @@ tr:hover .subscription-kind select {
 }
 
 .subscription-near {
-    display: block;
-    margin-top: 2px;
     font-size: 12px;
     white-space: nowrap;
 }

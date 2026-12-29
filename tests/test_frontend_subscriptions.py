@@ -11,10 +11,10 @@ let answer = overview({});
 const calls = [];
 const record = (name) => async (...args) => { calls.push([name, ...args]); return answer; };
 let shown = null;
-let preference = null;
+const preferences = {};
 const page = makePage({
     onTabShown: (tab, handler) => { shown = handler; },
-    api: { loadPreference(key, apply) { preference = apply; }, savePreference: (...args) => { calls.push(["save", ...args]); }, listSubscriptions: record("list"), decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
+    api: { loadPreference(key, apply) { preferences[key] = apply; }, savePreference: (...args) => { calls.push(["save", ...args]); }, listSubscriptions: record("list"), decideSubscriptions: record("decide"), updateSubscription: record("update"), forgetSubscription: record("forget") },
 });
 page.load(`${JS}/ui.js`);
 page.load(`${JS}/subscriptions.js`);
@@ -68,12 +68,12 @@ def test_a_failed_load_is_shown_with_a_retry():
     assert "Impossible de charger les abonnements" in out and "coupure" in out and "essayer" in out
 
 
-def test_the_list_shows_the_account_the_note_and_the_label_behind_a_new_name():
+def test_the_list_shows_the_account_and_the_note():
     out = run_scenario(SETUP + r"""
     await open({ items: [item({ name: "Films du soir", renamed: true, note: "compte de Lou", accounts: ["Joint", "Courant"] })], proposals: [item({ id: null })] });
     return body().textContent;
     """)
-    assert "Joint, Courant" in out and "compte de Lou" in out and out.count("Libellé : NETFLIX") == 1
+    assert "Joint, Courant" in out and "compte de Lou" in out
 
 
 def test_followed_payments_come_first_and_the_proposals_can_be_folded():
@@ -85,7 +85,7 @@ def test_followed_payments_come_first_and_the_proposals_can_be_folded():
     card().open = false; card().fire("toggle");
     await open({ items: [item()], proposals: [item({ id: null, key: "EDF", name: "EDF" })] });
     const after = card().open;
-    preference("true");
+    preferences["ui.subscriptions_proposals_open"]("true");
     return { order, before, after, saved: calls.filter((call) => call[0] === "save") };
     """)
     assert out["order"] == ["subscriptions-followed", "subscriptions-proposals"]
@@ -128,3 +128,65 @@ def test_a_payment_that_seems_late_opens_the_window_that_attaches():
     assert "Déjà dans Sport" in out["text"] and "FILMS SA" in out["text"] and "Opérations détachées (1)" in out["text"]
     assert out["sent"] == [["link", 1, [7], True, False], ["link", 1, [5], False, False], ["link", 1, [6], True, False]]
     assert out["toasts"] == ["Opération rattachée.", "Opération détachée.", "Opération rattachée."]
+
+
+VIEW = SETUP + r"""
+const find = (node, test) => { const found = []; const walk = (n) => { if (test(n)) found.push(n); (n.children ?? []).forEach(walk); }; walk(node); return found; };
+const card = (id) => body().children.find((node) => node.id === id);
+const names = (id) => find(card(id), (n) => (n.className ?? "").includes("subscription-name")).map((n) => n.textContent);
+const heads = (id) => find(card(id), (n) => n.tagName === "TH").map((n) => n.textContent);
+const three = [
+    item({ id: 1, name: "Bravo", kind: "bill", yearly: 300, category: "Maison > Eau" }),
+    item({ id: 2, name: "alpha", kind: "loan", yearly: 200, category: null }),
+    item({ id: 3, name: "Charlie", kind: "insurance", yearly: 100, category: "Assurances" })];
+"""
+
+
+def test_a_click_on_a_header_sorts_and_is_remembered():
+    out = run_scenario(VIEW + r"""
+    await open({ items: three });
+    const at = [names("subscriptions-followed")];
+    for (const label of ["Nom", "Nom", "Type", "Catégorie", "Catégorie", "Par an"]) { buttons(card("subscriptions-followed"), label)[0].fire("click"); at.push(names("subscriptions-followed")); }
+    await open({ items: three });
+    return { at, after: names("subscriptions-followed"), saved: JSON.parse(calls.filter((call) => call[1] === "ui.subscriptions_view").pop()[2]).followed };
+    """)
+    assert out["at"] == [["Bravo", "alpha", "Charlie"], ["alpha", "Bravo", "Charlie"], ["Charlie", "Bravo", "alpha"], ["Charlie", "Bravo", "alpha"],
+                         ["Charlie", "Bravo", "alpha"], ["Bravo", "Charlie", "alpha"], ["Bravo", "alpha", "Charlie"]], "an empty category stays last both ways"
+    assert out["after"] == ["Bravo", "alpha", "Charlie"] and (out["saved"]["by"], out["saved"]["order"]) == ("yearly", "desc")
+
+
+def test_columns_are_chosen_and_an_unknown_saved_view_is_ignored():
+    out = run_scenario(VIEW + r"""
+    await open({ items: three, proposals: [item({ id: null })] });
+    const first = heads("subscriptions-followed");
+    const box = (label) => find(card("subscriptions-followed"), (n) => n.tagName === "LABEL" && n.textContent === label)[0].children[0];
+    box("Catégorie").checked = false; box("Catégorie").fire("change");
+    box("Note").checked = true; box("Note").fire("change");
+    const chosen = heads("subscriptions-followed");
+    const other = heads("subscriptions-proposals");
+    preferences["ui.subscriptions_view"](JSON.stringify({ dense: false, followed: { columns: ["price", "nope"], by: "nope", order: "asc" }, proposals: { columns: "x" } }));
+    const read = [heads("subscriptions-followed"), heads("subscriptions-proposals")];
+    preferences["ui.subscriptions_view"]("{broken");
+    return { first, chosen, other, read, broken: heads("subscriptions-followed") };
+    """)
+    default = ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Prix", "Par an", "Évolution", "Dernier", "Prochain", "État"]
+    assert out["first"] == default and out["broken"] == default
+    assert out["chosen"] == ["Nom", *default[2:], "Note"]
+    assert out["other"] == out["read"][1] == ["Nom", "Catégorie", "Compte", "Type", "Rythme", "Prix", "Par an", "Dernier", ""]
+    assert out["read"][0] == ["Nom", "Prix"]
+
+
+def test_all_proposals_are_dismissed_after_a_question():
+    out = run_scenario(VIEW + r"""
+    let answerIs = false;
+    page.window.ui.confirm = async (options) => { calls.push(["confirm", options.title]); return answerIs; };
+    const proposals = [item({ id: null }), item({ id: null, key: "EDF", name: "EDF" })];
+    await open({ proposals });
+    buttons(body(), "Tout écarter")[0].fire("click"); await flush();
+    const refused = calls.filter((call) => call[0] === "decide").length;
+    answerIs = true;
+    buttons(body(), "Tout écarter")[0].fire("click"); await flush(); await flush();
+    return { refused, sent: calls.filter((call) => call[0] === "decide")[0][1].map((row) => [row.name, row.status]), asked: calls.find((call) => call[0] === "confirm")[1], toasts: page.toasts.map((toast) => toast.message) };
+    """)
+    assert out["refused"] == 0 and out["asked"] == "Écarter les 2 paiements trouvés ?"
+    assert out["sent"] == [["Netflix", "dismissed"], ["EDF", "dismissed"]] and out["toasts"] == ["2 paiements écartés."]

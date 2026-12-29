@@ -69,7 +69,8 @@ def test_a_proposal_is_renamed_while_it_is_followed(page, server, subscriptions)
     row = subscriptions.locator("#subscriptions-followed tr", has_text="Films des enfants")
     row.wait_for()
     text = row.inner_text()
-    assert "partagé avec Lou" in text and "Libellé : " in text and account in text
+    assert "partagé avec Lou" in text and account in text
+    assert row.locator(".subscription-name").get_attribute("title").startswith("Libellé : ")
     row.get_by_role("button", name="Renommer").click()
     dialog.get_by_label("Nom", exact=True).fill("Films du soir")
     dialog.get_by_role("button", name="Enregistrer").click()
@@ -94,11 +95,11 @@ def test_a_kind_is_added_and_the_proposals_are_folded(page, server, subscription
 
     try:
         with page.expect_response(lambda answer: "subscriptions_proposals_open" in answer.url and answer.request.method == "PUT"):
-            proposals.locator("summary").click()
+            proposals.locator("> summary").click()
         page.reload()
         page.wait_for_selector("#app-main")
         open_tab(page, "abonnements")
-        proposals.locator("summary").wait_for()
+        proposals.locator("> summary").wait_for()
         settled(page)
         assert not proposals.locator("table").is_visible()
     finally:
@@ -129,6 +130,41 @@ def test_operations_are_attached_and_taken_out(page, server, subscriptions):
         assert not dialog.is_visible()
     finally:
         client.delete(f"/transactions/{created.json()['id']}")
+
+
+def test_sort_columns_and_density(page, server, subscriptions):
+    proposals = subscriptions.locator("#subscriptions-proposals")
+    names = proposals.locator(".subscription-name")
+    try:
+        with page.expect_response(lambda answer: "subscriptions_view" in answer.url and answer.request.method == "PUT"):
+            proposals.get_by_role("button", name="Nom", exact=True).click()
+        found = [text.casefold() for text in names.all_inner_texts()]
+        assert found == sorted(found)
+        proposals.locator("summary", has_text="Colonnes").click()
+        height = proposals.locator("tbody tr").first.bounding_box()["height"]
+        assert height < 32
+        proposals.get_by_label("Lignes serrées").uncheck()
+        assert proposals.locator("tbody tr").first.bounding_box()["height"] > height
+        with page.expect_response(lambda answer: "subscriptions_view" in answer.url and answer.request.method == "PUT"):
+            proposals.get_by_label("Catégorie", exact=True).uncheck()
+        assert proposals.get_by_role("button", name="Catégorie", exact=True).count() == 0
+        assert proposals.locator(".pivot-checks").is_visible(), "the menu stays open while columns are chosen"
+        page.reload()
+        page.wait_for_selector("#app-main")
+        open_tab(page, "abonnements")
+        names.first.wait_for()
+        settled(page)
+        assert [text.casefold() for text in names.all_inner_texts()] == found
+        assert proposals.locator("th", has_text="Catégorie").count() == 0
+    finally:
+        server["client"].put("/settings/ui.subscriptions_view", json={"value": "{}"})
+
+
+def test_every_proposal_is_dismissed_at_once(page, server, subscriptions):
+    subscriptions.get_by_role("button", name="Tout écarter").click()
+    page.locator("#app-dialog").get_by_role("button", name="Tout écarter").click()
+    subscriptions.locator("#subscriptions-dismissed").wait_for()
+    assert subscriptions.locator("#subscriptions-proposals").count() == 0
 
 
 def test_a_payment_is_added_by_hand(page, server, subscriptions):

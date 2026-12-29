@@ -143,7 +143,6 @@ window.I18N_MESSAGES.en = {
     "Prochain": "Next",
     "État": "Status",
     "Suivre de nouveau": "Follow again",
-    "Résilié le {date}": "Cancelled on {date}",
     "Fermer": "Close",
     "Enregistrer": "Save",
     "Exemple : engagement jusqu'en mars": "Example: contract until March",
@@ -2186,5 +2185,14 @@ window.I18N_MESSAGES.en = {
     "Rattacher une opération": "Link a transaction",
     "Impossible de charger les opérations": "The transactions cannot be loaded",
     "Si ces paiements sont ceux d'un paiement déjà suivi, sous un autre libellé, rattachez-les. Le nom est retenu pour la suite.": "If these payments are those of a payment you already follow, under another label, link them. The name is remembered for the next ones.",
-    "Paiement suivi": "Followed payment"
+    "Paiement suivi": "Followed payment",
+    "Par mois": "Per month",
+    "Lignes serrées": "Tight rows",
+    "Colonnes d'origine": "Default columns",
+    "Tout écarter": "Dismiss all",
+    "Écarter {count} paiement trouvé ?": "Dismiss {count} payment found?",
+    "Écarter les {count} paiements trouvés ?": "Dismiss the {count} payments found?",
+    "Ils ne seront plus proposés. Vous les retrouverez dans la carte « Écartés », en bas de la page, où vous pourrez les suivre. Vos opérations ne changent pas.": "They will no longer be offered. You will find them in the \"Dismissed\" card, at the bottom of the page, where you can follow them. Your transactions do not change.",
+    "{count} paiement écarté.": "{count} payment dismissed.",
+    "{count} paiements écartés.": "{count} payments dismissed."
 };
