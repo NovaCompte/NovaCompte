@@ -34,11 +34,14 @@ SHOTS = [
     ("transactions", "operations.png", None, 900),
     ("etats", "patrimoine.png", "#etats-view-networth", 900),
     ("etats", "etats.png", "#etats-view-pivot", 900),
-    ("abonnements", "abonnements.png", None, 900),
+    ("abonnements", "abonnements.png", "#subscriptions-followed tr:has-text('Energies Sud')", 900),
     ("placements", "placements.png", None, 440),
     ("credits", "credit.png", "#tab-credits >> text=Prêt immobilier Banque Azur", 900),
     ("regles", "regles.png", None, 450),
 ]
+
+# Shops of the demo base that the search proposes and that nobody would follow.
+SHOPS = ("Mode et Compagnie", "Boutique Jouet", "Galerie Arts", "Creche Petits Pas")
 
 # Payees of the demo base, so that a category is suggested for each line.
 STATEMENT = """Date;Description;Amount
@@ -59,6 +62,20 @@ def _discreet_mode_off(page, client) -> None:
     page.reload()
     page.wait_for_selector("#app-main")
     assert page.evaluate("document.documentElement.dataset.privacy") != "on"
+
+
+def _follow_payments(client) -> None:
+    """Follow the regular payments, shops aside: the page shows a tab in use, with a price and its curve."""
+    proposals = [item for item in client.get("/subscriptions").json()["proposals"] if item["name"] not in SHOPS]
+    decisions = [{"status": "active", **{key: item[key] for key in ("key", "amount", "rhythm", "kind")}} for item in proposals]
+    assert client.post("/subscriptions", json={"decisions": decisions}).status_code == 200
+
+
+def _forget_payments(client) -> None:
+    """Take the decisions back: the demo base is shared with the other tests."""
+    data = client.get("/subscriptions").json()
+    for item in (*data["items"], *data["ended"], *data["dismissed"]):
+        client.delete(f"/subscriptions/{item['id']}")
 
 
 def _english_import_preview(page, folder: Path) -> None:
@@ -84,6 +101,8 @@ def test_showcase_screenshots(page, server, language, tmp_path):
     _discreet_mode_off(page, server["client"])
     page.add_style_tag(content=CLEAN_SHOTS)
     for tab, name, click, height in SHOTS:
+        if tab == "abonnements":
+            _follow_payments(server["client"])
         open_tab(page, tab)
         if click:
             page.click(click)
@@ -93,6 +112,8 @@ def test_showcase_screenshots(page, server, language, tmp_path):
         page.screenshot(path=str(out / name), animations="disabled",
                         clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": height})
         assert (out / name).stat().st_size > 10_000, f"{name} looks empty"
+        if tab == "abonnements":
+            _forget_payments(server["client"])
     if language == "fr":
         shutil.copyfile(IMPORT_PREVIEW, out / IMPORT_PREVIEW.name)
         return
