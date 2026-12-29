@@ -2186,7 +2186,7 @@ window.I18N_MESSAGES.en = {
     "Si ces paiements sont ceux d'un paiement déjà suivi, sous un autre libellé, rattachez-les. Le nom est retenu pour la suite.": "If these payments are those of a payment you already follow, under another label, link them. The name is remembered for the next ones.",
     "Paiement suivi": "Followed payment",
     "Courbes": "Charts",
-    "Huit courbes au plus : décochez-en une.": "Eight curves at most: untick one.",
+    "Seize courbes au plus : décochez-en une.": "Sixteen curves at most: untick one.",
     "Choisissez une date de début avant la date de fin.": "Choose a start date before the end date.",
     "Total payé chaque mois, paiements suivis et résiliés.": "Total paid each month, followed and cancelled payments.",
     "Total des paiements suivis et résiliés, ramené au mois.": "Total of the followed and cancelled payments, brought back to a month.",

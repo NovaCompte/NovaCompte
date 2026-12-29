@@ -6061,6 +6061,10 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     margin-top: 12px;
 }
 
+.curves-plot.tall {
+    height: 400px;
+}
+
 .curves-caption {
     margin: 8px 0 0;
 }

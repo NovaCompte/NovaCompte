@@ -1170,7 +1170,7 @@ Le tableau "Paiements suivis" donne pour chacun :
 La carte "Courbes", au-dessus des paiements suivis, montre l'évolution des prix. Elle est repliée au départ : cliquez sur son titre pour l'ouvrir.
 
 - **Rien de coché** : la courbe est le total des paiements suivis. Les paiements résiliés y comptent jusqu'à leur dernier paiement, sinon le passé paraîtrait moins cher qu'il ne l'était.
-- **La case devant un nom** ajoute la courbe de ce paiement, ou la retire. Huit courbes au plus s'affichent ensemble.
+- **La case devant un nom** ajoute la courbe de ce paiement, ou la retire. Seize courbes au plus s'affichent ensemble. À partir de la neuvième, les couleurs reviennent, en pointillés.
 - **Le bouton courbe**, après le nom, montre ce paiement seul. Il est aussi sur les paiements trouvés, résiliés et écartés.
 - **"Tout décocher"** revient au total.
 

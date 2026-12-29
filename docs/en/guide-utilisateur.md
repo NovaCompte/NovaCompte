@@ -1170,7 +1170,7 @@ The "Payments followed" table gives for each one:
 The "Charts" card, above the followed payments, shows how prices change. It is folded at first: click its title to open it.
 
 - **Nothing ticked**: the curve is the total of the followed payments. Cancelled payments count in it until their last payment, otherwise the past would look cheaper than it was.
-- **The box before a name** adds the curve of this payment, or removes it. Eight curves at most are shown together.
+- **The box before a name** adds the curve of this payment, or removes it. Sixteen curves at most are shown together. From the ninth on, the colours come back, dashed.
 - **The curve button**, after the name, shows this payment alone. It is also on the payments found, cancelled and dismissed.
 - **"Untick all"** goes back to the total.
 

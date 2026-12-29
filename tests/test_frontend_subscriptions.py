@@ -304,10 +304,10 @@ def test_the_period_is_free_within_five_years():
 def test_curves_are_ticked_shown_alone_and_remembered():
     out = run_scenario(CURVES + r"""
     const drawn = [];
-    page.window.Chart = class { constructor(canvas, config) { drawn.push(config.data.datasets.map((set) => [set.label, set.borderColor])); } destroy() {} };
+    page.window.Chart = class { constructor(canvas, config) { drawn.push(config.data.datasets.map((set) => [set.label, set.borderColor + (set.borderDash.length ? " dashed" : "")])); } destroy() {} };
     page.window.ui.chartTheme = () => ({ series: ["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"] });
-    page.window.ui.chartOptions = (theme, { legend }) => ({ scales: { y: {} }, plugins: { tooltip: { callbacks: {} } } });
-    const many = Array.from({ length: 10 }, (_, index) => item({ id: index + 1, name: `P${index}` }));
+    page.window.ui.chartOptions = (theme, { legend }) => ({ scales: { y: {} }, plugins: { legend: { labels: {} }, tooltip: { callbacks: {} } } });
+    const many = Array.from({ length: 18 }, (_, index) => item({ id: index + 1, name: `P${index}` }));
     const data = { items: many, proposals: [item({ id: null, key: "EDF", name: "EDF", status: "proposed" })], totals: [{ currency: "EUR", yearly: 1, monthly: 1, count: 1, by_kind: {} }] };
     await open(data);
     const box = (name) => find(body(), (n) => n.className === "curves-box" && n.attributes["aria-label"].includes(name))[0];
@@ -321,11 +321,13 @@ def test_curves_are_ticked_shown_alone_and_remembered():
     const kept = drawn.at(-1);
     tick("P2", true);
     const reused = drawn.at(-1);
-    for (const name of ["P3", "P4", "P5", "P6", "P7", "P8"]) tick(name, true);
-    const full = [box("P9").disabled, box("P1").disabled, drawn.at(-1).length];
+    for (let index = 3; index <= 16; index += 1) many[index].name = `P${index}.`;
+    await open(data);
+    for (let index = 3; index <= 16; index += 1) tick(`P${index}.`, true);
+    const full = [box("P17").disabled, box("P2").disabled, drawn.at(-1).length, drawn.at(-1)[8]];
     const alone = (name) => find(body(), (n) => n.tagName === "BUTTON" && n.title === `Voir la courbe de ${name}`)[0].fire("click");
-    alone("P9");
-    const single = [drawn.at(-1), box("P9").checked, box("P1").checked];
+    alone("P17");
+    const single = [drawn.at(-1), box("P17").checked, box("P2").checked];
     alone("EDF");
     const preview = [drawn.at(-1).map((set) => set[0]), text()];
     buttons(curves(), "Tout décocher")[0].fire("click");
@@ -337,8 +339,8 @@ def test_curves_are_ticked_shown_alone_and_remembered():
     """)
     assert out["folded"] == [False, 0] and out["opened"] is True
     assert out["kept"] == [["P1", "c1"]] and out["reused"] == [["P2", "c0"], ["P1", "c1"]], "a payment keeps its colour"
-    assert out["full"] == [True, False, 8]
-    assert out["single"] == [[["P9", "c0"]], True, False]
+    assert out["full"] == [True, False, 16, ["P9.", "c0 dashed"]]
+    assert out["single"] == [[["P17", "c0"]], True, False]
     assert out["preview"][0] == ["EDF"] and "EDF n'est pas suivi" in out["preview"][1]
     assert out["total"][0] == ["Total"] and "ramené au mois" in out["total"][1]
     assert out["saved"]["mode"] == "paid" and out["saved"]["shown"] == [] and out["saved"]["open"] is True

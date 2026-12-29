@@ -20,8 +20,12 @@
     const BILL_GAP = 1.4;
     /** Months sent by the server (HISTORY_DAYS). */
     const MOST_MONTHS = 60;
-    /** One per colour of the application: beyond that, lines can no longer be told apart. */
-    const MOST_CURVES = 8;
+    /** Colours of the application that can be told apart. The curves after them take the same ones, dashed. */
+    const COLOURS = 8;
+    const MOST_CURVES = 2 * COLOURS;
+    /** Dashes of the second set of curves, and the width of the legend line they fit in (Chart.js draws it both ways). */
+    const DASH = [6, 4];
+    const LEGEND_LINE = 18;
     const PERIODS = ["12", "36", "60", "custom"];
     const SETTING = "ui.subscriptions_curves";
 
@@ -88,7 +92,7 @@
      * The saved choices, without what this version does not know.
      * @param {string} text JSON
      * @returns {{open: boolean, period: string, from: string, to: string, mode: "cost"|"paid", shown: (number|null)[]}}
-     *     shown: the ticked payments; the place of each is its colour, kept when another one is unticked
+     *     shown: the ticked payments; the place of each is its colour and its line, kept when another one is unticked
      */
     function readView(text) {
         let saved = null;
@@ -160,7 +164,7 @@
             for (const [id, box] of boxes) {
                 box.checked = view.shown.includes(id);
                 box.disabled = !box.checked && count >= MOST_CURVES;
-                box.title = box.disabled ? t("Huit courbes au plus : décochez-en une.") : "";
+                box.title = box.disabled ? t("Seize courbes au plus : décochez-en une.") : "";
             }
             if (!nodes) return;
             nodes.node.open = view.open;
@@ -203,11 +207,17 @@
             nodes.caption.textContent = caption;
             const { months, curves } = drawn;
             nodes.plot.hidden = !months.length || !curves.length;
+            // A long legend and a long tooltip need more room.
+            nodes.plot.className = curves.length > COLOURS ? "curves-plot tall" : "curves-plot";
             if (nodes.plot.hidden || typeof Chart === "undefined") return;
             nodes.canvas.setAttribute("aria-label", `${curves.map((curve) => curve.label).join(", ")}. ${caption}`);
             const theme = root.ui.chartTheme();
             const options = root.ui.chartOptions(theme, { legend: curves.length > 1 || !drawn.total });
             options.scales.y.beginAtZero = true;
+            const dashed = curves.some((curve) => curve.color >= COLOURS);
+            if (dashed) Object.assign(options.plugins.legend.labels, { usePointStyle: false, boxWidth: LEGEND_LINE, boxHeight: 0 });
+            // Hollow marks stand for the dashed lines, which a mark cannot show.
+            options.plugins.tooltip.callbacks.labelColor = ({ dataset }) => ({ borderColor: dataset.borderColor, backgroundColor: dataset.borderDash.length ? theme.surface : dataset.borderColor, borderWidth: 2 });
             options.plugins.tooltip.callbacks.label = ({ dataset, parsed }) => `${dataset.label}: ${parsed.y === null ? "-" : root.ui.money(parsed.y, dataset.currency)}`;
             const label = new Intl.DateTimeFormat(root.i18n.locale, { month: "short", year: "numeric", timeZone: "UTC" });
             const alone = ({ dataset, dataIndex }) => (dataset.data[dataIndex - 1] ?? dataset.data[dataIndex + 1] ?? null) === null;
@@ -219,7 +229,8 @@
                     datasets: curves.map(({ label: name, currency, color, values }) => ({
                         // Steps change halfway between two months: the last month would otherwise have no width.
                         label: mixed ? `${name} (${currency})` : name, currency, data: values, stepped: "middle", borderWidth: 2,
-                        borderColor: theme.series[color], backgroundColor: theme.series[color],
+                        borderColor: theme.series[color % COLOURS], backgroundColor: theme.series[color % COLOURS],
+                        borderDash: color < COLOURS ? [] : DASH,
                         // A month between two breaks has no line: its point is then the only trace of it.
                         pointRadius: (context) => (alone(context) ? 3 : 0), pointHoverRadius: 4,
                     })),
