@@ -1836,6 +1836,11 @@ td.muted {
     overflow-wrap: anywhere;
 }
 
+/* A message may hold a list, one item per line. */
+#app-dialog-message {
+    white-space: pre-line;
+}
+
 .dialog-actions {
     display: flex;
     justify-content: flex-end;

@@ -12,6 +12,7 @@ from backend.models import Account
 from backend.services import accounts_service, net_worth_daily, portfolio_service
 from backend.services.errors import ValidationError
 from backend.services.net_worth import AccountChoice, net_worth_series
+from backend.services.review import build_review
 from backend.services.summary import build_summary
 from tests.loan_helpers import piscine
 from tests.test_net_worth import _account, _tx, engine, session  # noqa: F401 (fixtures)
@@ -256,3 +257,50 @@ def test_routes_and_csv(client, session):
     swapped = {**params, "date_from": "2026-04-01"}
     for route in ("/reports/net-worth", "/reports/net-worth/operations", "/reports/net-worth/export"):
         assert client.get(route, params={**swapped, "step": "day"}).status_code == 422
+
+
+# ---- Change over the period: from the evening before it, whatever the step ----
+
+
+@pytest.fixture
+def january(session):
+    """An account of 100 at the end of 2025 that moves on 1 January, in January and in March."""
+    account = _account(session, "A", opening_balance=100.0)
+    for day, amount in ((date(2025, 12, 31), 7), (JAN, 1000), (date(2026, 1, 20), 500.25), (date(2026, 3, 2), -30)):
+        _tx(session, account, day, amount)
+    _account(session, "B", opening_date=date(2026, 2, 10), opening_balance=40.0)
+    return account
+
+
+@pytest.mark.parametrize("step", ["month", "day"])
+def test_the_change_starts_from_the_evening_before_the_period(session, january, step):
+    result = net_worth_daily.period_series(session, JAN, MAR, step, "total")
+    assert result["start"] == {"date": "2025-12-31", "total": 107.0}
+    assert result["points"][-1]["total"] == 1617.25
+    assert result["change"] == 1510.25  # January included, 1 January too
+
+
+def test_month_day_operations_and_review_give_the_same_change(session, january):
+    hold_ten_parts(session)
+    _account(session, "Suivi", opening_balance=9999.0, tracked_separately=True)
+    for start, end in ((JAN, MAR), (date(2026, 1, 15), date(2026, 3, 10)), (date(2025, 6, 1), date(2025, 12, 31)),
+                       (date(2026, 8, 20), date(2026, 9, 30))):
+        month, day = (net_worth_daily.period_series(session, start, end, step, "account") for step in ("month", "day"))
+        review = build_review(session, start, end)["key"]
+        page = _page(session, start, end)
+        assert month["change"] == day["change"] == review["change"] == page["change"], (start, end)
+        assert month["start"] == day["start"]
+        assert month["start"]["total"] == review["net_worth_start"] == page["initial_balance"]
+
+
+def test_an_account_opened_in_the_period_starts_from_nothing(session):
+    _account(session, "A", opening_date=date(2026, 2, 10), opening_balance=40.0)
+    result = net_worth_daily.period_series(session, JAN, MAR, "month", "total")
+    assert (result["start"]["total"], result["change"]) == (0, 40)
+
+
+def test_the_route_gives_the_change(client, january):
+    params = {"date_from": "2026-01-01", "date_to": "2026-03-31"}
+    for step in ("month", "day"):
+        body = client.get("/reports/net-worth", params={**params, "step": step}).json()
+        assert (body["start"], body["change"]) == ({"date": "2025-12-31", "total": 107.0}, 1510.25)

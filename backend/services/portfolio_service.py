@@ -22,6 +22,7 @@ from backend.services.portfolio_engine import (
     PriceBook,
     cash_effect,
     holding_value,
+    ordered,
     replay,
     round_cents,
 )
@@ -238,6 +239,26 @@ def add_operation(session: Session, account_id: int, payload: PortfolioOperation
     return operation
 
 
+def opens_position(session: Session, operation: PortfolioOperation) -> bool:
+    """True for a statement that gives units to a security not held just before it.
+
+    Such units are a starting position: they add to the net worth, but are neither money spent
+    nor a gain (portfolio_gains), so whoever records them is told (I-333).
+    """
+    if operation.kind != "statement" or not operation.quantity:
+        return False
+    journal = ordered(
+        session.exec(
+            select(PortfolioOperation).where(
+                PortfolioOperation.account_id == operation.account_id,
+                PortfolioOperation.instrument_id == operation.instrument_id,
+            )
+        ).all()
+    )
+    before = journal[:next(index for index, row in enumerate(journal) if row.id == operation.id)]
+    return not replay(before).get(operation.instrument_id, Position(ZERO, ZERO)).quantity
+
+
 def _operation(session: Session, operation_id: int) -> PortfolioOperation:
     """Load an operation of the journal or raise NotFoundError."""
     operation = session.get(PortfolioOperation, operation_id)
@@ -370,12 +391,13 @@ def set_dated_prices(session: Session, items: list[DatedPrice], source: str) -> 
     session.commit()
 
 
-def save_statement(session: Session, account_id: int, on: date, lines: list[StatementLine]) -> None:
+def save_statement(session: Session, account_id: int, on: date, lines: list[StatementLine]) -> list[str]:
     """Record what a paper statement says: units, price and optionally cost of each instrument.
 
     Only what differs is written: units already right at that date create no operation. A
     statement already saved that day is corrected rather than doubled, and keeps its cost when
     the line gives none. All or nothing.
+    Returns the names of the securities not held until then (see opens_position).
     """
     _portfolio_account(session, account_id)
     if len({line.instrument_id for line in lines}) != len(lines):
@@ -385,6 +407,7 @@ def save_statement(session: Session, account_id: int, on: date, lines: list[Stat
     ).all()
     positions = replay(operations, on)
     same_day = {row.instrument_id: row for row in operations if row.kind == "statement" and row.date == on}
+    opened: list[str] = []
     try:
         for line in lines:
             instrument = _instrument(session, line.instrument_id)
@@ -401,11 +424,14 @@ def save_statement(session: Session, account_id: int, on: date, lines: list[Stat
             if line.cost is not None:
                 row.cost = line.cost
             session.add(row)
+            if quantity and not held.quantity:
+                opened.append(instrument.name)
     except ServiceError:
         session.rollback()
         raise
     _check_journal(session, account_id)
     session.commit()
+    return opened
 
 
 PERIODS = {

@@ -12,7 +12,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
 from sqlmodel import Session, func, select
 
@@ -32,6 +32,8 @@ from backend.services.net_worth import (
     networth_accounts,
     ordered_series,
 )
+
+Step = Literal["month", "day"]
 
 ONE_DAY = timedelta(days=1)
 ZERO = Decimal(0)
@@ -258,6 +260,31 @@ def daily_series(
     }
 
 
+def period_series(
+    session: Session,
+    date_from: date,
+    date_to: date,
+    step: Step,
+    group_by: GroupBy,
+    choice: AccountChoice = OWN_ACCOUNTS,
+) -> dict:
+    """The net worth view of a period: its points, the balance it starts from and the change.
+
+    start is the balance of the evening before date_from. It is not a point: the first one is
+    already the end of a month (or of the first day), and a change counted from it would leave
+    out what happened before (C-332). Both steps read it from the ledger, like the review, so
+    the change is the same everywhere.
+    """
+    series = daily_series if step == "day" else net_worth_series
+    result = series(session, date_from, date_to, group_by, choice)
+    start = _cents(sum(build_ledger(session, date_from, date_from, choice).initial.values(), ZERO))
+    return {
+        **result,
+        "start": {"date": (date_from - ONE_DAY).isoformat(), "total": start},
+        "change": round(result["points"][-1]["total"] - start, 2),
+    }
+
+
 def _rows(ledger: Ledger) -> tuple[Decimal, list[dict]]:
     """Balance before the first line, then every line with the balance after it."""
     balance = initial = sum(ledger.initial.values(), ZERO)
@@ -289,7 +316,7 @@ def operations_page(
 ) -> dict:
     """One page of the operations of the period, oldest first, each with the balance after it.
 
-    initial_balance and final_balance are those of the whole period, whatever the page. day
+    initial_balance, final_balance and change are those of the whole period, whatever the page. day
     asks for the page that holds the first line on or after that day (the last page when there
     is none) instead of offset. share is only given for a loan not counted in full.
     """
@@ -301,12 +328,15 @@ def operations_page(
     elif offset >= len(rows):
         # Operations deleted since the page was opened: the last page, not an empty one.
         offset = max(len(rows) - 1, 0) // limit * limit
+    start = _cents(initial)
+    end = rows[-1]["balance"] if rows else start
     return {
         "rows": rows[offset:offset + limit],
         "total": len(rows),
         "offset": offset,
-        "initial_balance": _cents(initial),
-        "final_balance": rows[-1]["balance"] if rows else _cents(initial),
+        "initial_balance": start,
+        "final_balance": end,
+        "change": round(end - start, 2),
         "currency": ledger.currency,
         "other_currencies": ledger.other_currencies,
     }

@@ -624,6 +624,27 @@
         }
     }
 
+    /**
+     * Before a statement brings in securities the account did not hold: they are a starting
+     * position, which adds to the net worth but shows in no gain, unlike a buy (I-333).
+     * @param {string[]} names
+     * @returns {Promise<boolean>} true to save the statement
+     */
+    async function confirmStartingPosition(names) {
+        if (names.length === 0) return true;
+        const more = names.length > 8 ? [window.t("et {more} autre(s)", { more: names.length - 8 })] : [];
+        return window.ui.confirm({
+            title: window.t("Position de départ, ou achat ?"),
+            message: [
+                ...names.slice(0, 8), ...more, "",
+                window.t("Le compte n'avait pas encore ces titres. Le relevé ajoute leur valeur à votre patrimoine comme position de départ : elle n'apparaît pas dans les plus-values, et les espèces du compte ne bougent pas."),
+                "",
+                window.t("Vous les avez payés avec les espèces de ce compte ? Annulez, puis utilisez le bouton Achat."),
+            ].join("\n"),
+            confirmLabel: window.t("Position de départ, enregistrer"),
+        });
+    }
+
     async function confirmUnusual(list) {
         if (list.length === 0) return true;
         return window.ui.confirm({
@@ -1017,6 +1038,7 @@
     async function saveStatement(editors) {
         const lines = [];
         const unusual = [];
+        const opened = [];
         for (const { line, read } of editors) {
             const values = read();
             if (values === null) return;
@@ -1026,6 +1048,7 @@
                 return;
             }
             lines.push({ instrument_id: line.instrument.id, ...values });
+            if (Number(line.quantity ?? 0) === 0 && Number(values.quantity ?? 0) > 0) opened.push(line.instrument.name);
             if (values.quantity !== undefined) noteUnusual(unusual, line.instrument.name, window.t("nombre"), line.quantity, values.quantity);
             if (values.price !== undefined) noteUnusual(unusual, line.instrument.name, window.t("cours"), line.price, values.price);
         }
@@ -1033,7 +1056,7 @@
             window.showToast(window.t("Rien n'a changé"));
             return;
         }
-        if (!(await confirmUnusual(unusual))) return;
+        if (!(await confirmStartingPosition(opened)) || !(await confirmUnusual(unusual))) return;
         await locked(async () => {
             await window.api.saveStatement(state.accountId, state.date, lines);
             state.extra = [];

@@ -334,6 +334,11 @@
         return `${(share * 100).toLocaleString(window.i18n.locale, { maximumFractionDigits: 2 })} %`;
     }
 
+    /** Amount with its sign: a rise starts with "+". */
+    function signedMoney(value, currency) {
+        return `${value > 0 ? "+" : ""}${window.ui.money(value, currency)}`;
+    }
+
     /** Text cell. */
     function cell(text, className = "") {
         const td = document.createElement("td");
@@ -358,6 +363,7 @@
             window.t("Opérations du {date_from} au {date_to}", { date_from: window.ui.date(query.date_from), date_to: window.ui.date(query.date_to) });
         el("networth-initial-balance").textContent = window.ui.money(page.initial_balance, page.currency);
         el("networth-final-balance").textContent = window.ui.money(page.final_balance, page.currency);
+        el("networth-change").textContent = signedMoney(page.change, page.currency);
         const body = el("networth-operations-tbody");
         let wanted = null;
         const rows = page.rows.map((row) => {
@@ -451,5 +457,5 @@
         el("networth-zoom-reset").hidden = true;
     }
 
-    window.networthDaily = { show, redraw, hide, resetZoom, visibleQuery, everyDay, wholeDays, dateTicks, extremes, sharePercent };
+    window.networthDaily = { show, redraw, hide, resetZoom, visibleQuery, everyDay, wholeDays, dateTicks, extremes, sharePercent, signedMoney };
 })();

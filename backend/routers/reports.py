@@ -27,7 +27,7 @@ from backend.schemas import (
 )
 from backend.services import net_worth_daily, saved_reports_service
 from backend.services.pivot import pivot_cell, pivot_to_csv, run_pivot
-from backend.services.net_worth import AccountChoice, GroupBy, Tracked, net_worth_series
+from backend.services.net_worth import AccountChoice, GroupBy, Tracked
 from backend.services.reporting import run_report
 from backend.services.review import build_review
 from backend.services.sankey import run_sankey
@@ -57,10 +57,10 @@ def net_worth_endpoint(
 ) -> dict:
     """Net worth series between two dates, in total or by account, person, account type or availability.
 
-    step "month" gives the month ends, "day" the days where the value changes.
+    step "month" gives the month ends, "day" the days where the value changes. start is the
+    balance of the evening before the period, change what the period added to it.
     """
-    series = net_worth_daily.daily_series if step == "day" else net_worth_series
-    return series(session, date_from, date_to, group_by, choice)
+    return net_worth_daily.period_series(session, date_from, date_to, step, group_by, choice)
 
 
 @router.get("/review")

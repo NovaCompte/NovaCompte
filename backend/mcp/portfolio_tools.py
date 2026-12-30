@@ -72,6 +72,24 @@ def _plain(value: Any) -> Any:
     return jsonable_encoder(value, custom_encoder={Decimal: float})
 
 
+def _opening_warning(name: str) -> str:
+    """What Claude must tell the user when a statement brings in a security not held before."""
+    return (
+        f"{name} : position de départ. Sa valeur s'ajoute au patrimoine, mais n'apparaît ni dans "
+        "list_portfolio_gains, ni dans les plus-values des états, et les espèces ne bougent pas. "
+        "Si ce titre a été payé avec les espèces du compte, remplacer ce relevé par un achat "
+        "(update_portfolio_operation, kind buy). Le dire à l'utilisateur."
+    )
+
+
+def _written_operation(session: Session, operation) -> dict[str, Any]:
+    """A journal line just written, with a warning when it is a starting position."""
+    result = _operation_dict(session, operation)
+    if portfolio_service.opens_position(session, operation):
+        result["warning"] = _opening_warning(result["instrument_name"])
+    return result
+
+
 def _operation_dict(session: Session, operation) -> dict[str, Any]:
     """A journal line for Claude, with the name of its security."""
     instrument = session.get(Instrument, operation.instrument_id)
@@ -320,7 +338,8 @@ def register_portfolio_tools(server: MCPServer, run: Callable[[], ContextManager
             "quantity, unit_price, fees et cost s'écrivent en nombre ou en texte (\"33.7725\"). "
             "Refusé si une vente dépasse les parts détenues à une date quelconque, ou sur un "
             "compte clos : rien n'est alors enregistré. À faire sur demande de l'utilisateur. "
-            "Renvoie le mouvement créé."
+            "Renvoie le mouvement créé, avec warning pour un relevé qui fait entrer un titre pas "
+            "encore détenu : à dire à l'utilisateur."
         ),
     )
     def add_portfolio_operation(
@@ -336,7 +355,7 @@ def register_portfolio_tools(server: MCPServer, run: Callable[[], ContextManager
     ) -> dict[str, Any]:
         with run() as session:
             payload = _operation_write(instrument_id, date, kind, quantity, unit_price, fees, cost, note)
-            return _operation_dict(session, portfolio_service.add_operation(session, account_id, payload))
+            return _written_operation(session, portfolio_service.add_operation(session, account_id, payload))
 
     @server.tool(
         name="update_portfolio_operation",
@@ -344,7 +363,8 @@ def register_portfolio_tools(server: MCPServer, run: Callable[[], ContextManager
             "Remplace un mouvement du journal des titres (operation_id, voir "
             "list_portfolio_operations) : tous ses champs sont réécrits, le mouvement reste "
             "dans son compte. " + OPERATION_FIELDS_HELP + " Refusé si le journal devient "
-            "impossible (vente sans parts) : rien n'est alors modifié. Renvoie le mouvement."
+            "impossible (vente sans parts) : rien n'est alors modifié. Renvoie le mouvement (et "
+            "warning, comme add_portfolio_operation)."
         ),
     )
     def update_portfolio_operation(
@@ -360,7 +380,7 @@ def register_portfolio_tools(server: MCPServer, run: Callable[[], ContextManager
     ) -> dict[str, Any]:
         with run() as session:
             payload = _operation_write(instrument_id, date, kind, quantity, unit_price, fees, cost, note)
-            return _operation_dict(session, portfolio_service.update_operation(session, operation_id, payload))
+            return _written_operation(session, portfolio_service.update_operation(session, operation_id, payload))
 
     @server.tool(
         name="delete_portfolio_operations",
@@ -413,8 +433,11 @@ def register_portfolio_tools(server: MCPServer, run: Callable[[], ContextManager
             "parts détenu ce jour-là, son cours et le coût total, chacun facultatif (absent = "
             "inchangé). Seul ce qui diffère est écrit ; un relevé du même jour est corrigé, pas "
             "doublé. Un relevé ne touche pas aux espèces : pour un titre réellement acheté avec "
-            "les espèces du compte, utiliser add_portfolio_operation (buy). Renvoie le "
-            "portefeuille du compte à cette date."
+            "les espèces du compte, utiliser add_portfolio_operation (buy). Un titre pas encore "
+            "détenu entre comme position de départ : sa valeur s'ajoute au patrimoine sans être "
+            "une plus-value ; demander d'abord à l'utilisateur si c'est un achat. Renvoie le "
+            "portefeuille du compte à cette date, et warnings (à dire à l'utilisateur) pour ces "
+            "titres."
         ),
     )
     def save_portfolio_statement(account_id: int, date: date, lines: list[StatementInput]) -> dict[str, Any]:
@@ -430,10 +453,12 @@ def register_portfolio_tools(server: MCPServer, run: Callable[[], ContextManager
                 )
                 for line in lines
             ]
-            portfolio_service.save_statement(session, account_id, date, statement)
+            opened = portfolio_service.save_statement(session, account_id, date, statement)
             result = portfolio_service.account_portfolio(session, account_id, date)
         for line in result["lines"]:
             line.pop("periods", None)
+        if opened:
+            result["warnings"] = [_opening_warning(name) for name in opened]
         return _plain(result)
 
     @server.tool(
