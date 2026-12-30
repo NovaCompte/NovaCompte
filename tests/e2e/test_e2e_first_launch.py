@@ -309,7 +309,7 @@ def test_english_chosen_on_the_first_screen_then_french_on_the_lock_screen(desk,
     screen.fill(f"{SCREEN} input.lock-key-input, {SCREEN} .lock-key-input input", "-".join(key.split("-")[:4]))
     _button(screen, "Continue").click()
     screen.wait_for_selector(SCREEN, state="hidden")
-    screen.wait_for_function("window.api.getSetting('language').then((setting) => setting.value === 'en')")
+    screen.wait_for_function("window.api?.getSetting('language').then((setting) => setting.value === 'en')")
     assert json.loads(desk.settings.read_text(encoding="utf-8"))["language"] == "en"
 
     # A browser that never opened NovaCompte takes the language of the computer.
@@ -326,5 +326,5 @@ def test_english_chosen_on_the_first_screen_then_french_on_the_lock_screen(desk,
     _passwords(screen, PASSWORD)
     _button(screen, "Déverrouiller").click()
     screen.wait_for_selector(SCREEN, state="hidden")
-    screen.wait_for_function("window.api.getSetting('language').then((setting) => setting.value === 'fr')")
+    screen.wait_for_function("window.api?.getSetting('language').then((setting) => setting.value === 'fr')")
     assert screen.evaluate("document.documentElement.lang") == "fr"
