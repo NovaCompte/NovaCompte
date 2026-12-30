@@ -626,7 +626,8 @@ def register_tools(server: MCPServer) -> None:
             "propositions de catégorie en attente, virements probables non confirmés, comptes "
             "sans disponibilité (hors comptes suivis à part), transactions ventilées dont la somme des parts diffère du "
             "montant, parts de ventilation sans catégorie (split_parts_without_category), références "
-            "vers une ligne disparue (orphan_references), et "
+            "vers une ligne disparue (orphan_references), comptes Carte au solde positif après leur règlement "
+            "(positive_cards : achat manquant ou règlement en trop), et "
             "date du dernier import par compte. À utiliser avant de se fier aux "
             "chiffres d'un bilan."
         ),
@@ -1226,7 +1227,8 @@ def register_tools(server: MCPServer) -> None:
             "plusieurs, demander lequel et le donner dans account_value). Si origin vaut doubtful ou "
             "missing, ou si l'utilisateur corrige, rappeler import_analyze avec csv_mapping ; "
             "invert true inverse les signes (relevé de carte aux achats positifs), date_order (dmy "
-            "ou mdy) force l'ordre des dates. Un doublon probable (is_probable_duplicate, duplicate_of = opération "
+            "ou mdy) force l'ordre des dates. sign_notice, s'il n'est pas null, est à rapporter : les achats de la "
+            "carte semblent écrits en positif. Un doublon probable (is_probable_duplicate, duplicate_of = opération "
             "déjà présente) a le même montant, une date à 3 jours près et un libellé voisin ou "
             "tronqué : il n'est pas importé sauf demande explicite (voir import_commit). Une "
             "ligne avec mirror_of (opération déjà saisie dans l'appli avec « Créer l'opération en "
@@ -1274,7 +1276,7 @@ def register_tools(server: MCPServer) -> None:
         }
         # date_notice: how the dates of a QIF file were read (month first, or ambiguous and
         # read day first); Claude must relay it so the user checks the dates before importing.
-        for key in ("ledger_balance", "ledger_balance_date", "date_notice", "csv"):
+        for key in ("ledger_balance", "ledger_balance_date", "date_notice", "sign_notice", "csv"):
             if key in analysis:
                 result[key] = analysis[key]
         return result

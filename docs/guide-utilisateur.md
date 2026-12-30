@@ -402,7 +402,7 @@ Avec une carte à débit différé, la banque prélève tous les achats du mois 
 Pour la mettre en place :
 
 1. Ajoutez un compte de type "Carte" (voir [Ajouter un compte](#ajouter-un-compte)). Dans "Solde initial", mettez la somme déjà dépensée avec la carte et pas encore prélevée à la date d'ouverture, en négatif : par exemple -180,00. Sans elle, le premier prélèvement laisserait un solde trop haut.
-2. Dans l'[onglet Règles](#onglet-regles), créez une règle qui reconnaît le libellé du prélèvement, par exemple "Libellé contient CARTE DIFFEREE", et choisissez "Virement : <votre carte>". Prenez des mots que les achats du compte courant n'ont pas. Limitez la règle au compte courant.
+2. Dans l'[onglet Règles](#onglet-regles), créez une règle qui reconnaît le libellé du prélèvement, par exemple "Libellé contient CARTE DIFFEREE", et choisissez "Virement : <votre carte>". Recopiez les mots tels que votre banque les écrit, accents compris (par exemple "Relevé différé Carte" chez Boursorama). Prenez des mots que les achats du compte courant n'ont pas. Limitez la règle au compte courant.
 3. Importez le relevé de la carte dans le compte Carte, et celui du compte courant dans le compte courant.
 
 Ensuite, il n'y a plus rien à faire chaque mois. Quand le prélèvement arrive, NovaCompte cherche le règlement dans le compte Carte (même montant, 15 jours d'écart au plus) et relie les deux. S'il n'y est pas, il le crée : la dette de la carte redescend tout de suite. Si le relevé de la carte contient ce règlement plus tard, sa ligne prend la place de l'opération créée (statut "Virement déjà saisi"), sans doublon.
@@ -414,6 +414,20 @@ Sans règle, choisissez vous-même "Virement : <votre carte>" sur la ligne du pr
 - Il faut le détail des achats dans un relevé à part. Si votre banque ne donne que le total sur le compte courant, ne créez pas de compte Carte : [ventilez](#ventiler-une-operation) ce total entre vos catégories.
 - Si le détail et le total sont tous les deux sur le relevé du compte courant, chaque achat compterait deux fois : ne gardez que le détail, et supprimez la ligne du total.
 - La date d'un achat est celle que donne le relevé. Certaines banques y mettent la date du prélèvement pour tous les achats.
+- Un achat remboursé reste un remboursement, même si son montant est celui du prélèvement : NovaCompte reconnaît l'achat d'origine (même montant, même commerçant) et ne le prend pas pour le règlement.
+- Si le relevé de la carte écrit les achats sans signe moins, un avertissement s'affiche au-dessus de l'aperçu d'import. Avec un fichier CSV, cochez "Inverser les signes" puis "Relire le fichier". Avec un autre format, n'importez pas le fichier : prenez le CSV de la banque.
+
+#### Si la carte a un solde positif
+
+Une carte à débit différé doit de l'argent, ou rien juste après le prélèvement. Si son solde passe au-dessus de zéro après un règlement, le tableau de bord le signale. Vérifiez dans cet ordre :
+
+1. Le relevé de la carte est-il importé ? Si vous importez le compte courant en premier, l'alerte disparaît avec les achats.
+2. Le "Solde initial" du compte Carte contient-il, en négatif, ce qui était déjà dépensé à la date d'ouverture ?
+3. Le règlement est-il présent deux fois dans le compte Carte, une fois créé par NovaCompte ("Virement : <compte courant>") et une fois venu du relevé ? Cela arrive quand la banque les date de plus de 15 jours d'écart. Supprimez la ligne venue du relevé, et gardez celle de NovaCompte, déjà reliée au prélèvement.
+4. Avez-vous supprimé le prélèvement du compte courant ? Supprimez aussi le règlement resté dans le compte Carte.
+5. Les achats sont-ils en positif dans le compte Carte ? Annulez l'import, puis inversez les signes.
+
+Un remboursement reçu après le prélèvement donne aussi un solde positif, jusqu'aux achats suivants : il n'y a rien à corriger. Pour une carte prépayée, cliquez sur "C'est normal" : l'alerte ne revient plus pour cette carte.
 
 ### Compte clôturé
 
@@ -499,7 +513,7 @@ L'onglet a quatre parties, à choisir en haut de la page : "Règles" (la liste e
 ### Créer ou modifier une règle
 
 1. Cliquez sur "Nouvelle règle", ou sur le crayon d'une règle dans la liste : l'éditeur s'ouvre au-dessus de la liste, et sa croix le referme. Depuis l'onglet Transactions, l'icône baguette d'une opération pré-remplit une règle.
-2. Ajoutez une ou plusieurs conditions ("Ajouter une condition") : un champ (Libellé, Mémo ou Libellé brut), un type de correspondance ("contient", "est exactement", "commence par", "correspond à (regex)") et un motif. Toutes les conditions doivent être vraies. Une expression régulière dont l'évaluation pourrait bloquer NovaCompte (par exemple avec une référence arrière `\1` et plusieurs répétitions) est refusée ; une règle ancienne dans ce cas n'est plus appliquée et l'onglet Règles le signale sous la règle.
+2. Ajoutez une ou plusieurs conditions ("Ajouter une condition") : un champ (Libellé, Mémo ou Libellé brut), un type de correspondance ("contient", "est exactement", "commence par", "correspond à (regex)") et un motif. Toutes les conditions doivent être vraies. "Libellé" est le libellé sans son début CARTE, PRLV ou VIR, ni les dates : "CARTE" seul n'y trouve donc pas les paiements par carte (prenez "Libellé brut"), mais "CARTE DIFFEREE" trouve bien un libellé qui commence par ces mots. Une expression régulière dont l'évaluation pourrait bloquer NovaCompte (par exemple avec une référence arrière `\1` et plusieurs répétitions) est refusée ; une règle ancienne dans ce cas n'est plus appliquée et l'onglet Règles le signale sous la règle.
 3. Si besoin, limitez la règle : "Sens" (dépense ou revenu), montant minimum et maximum, un seul compte.
 4. Choisissez la catégorie, ou un virement : la liste contient un groupe "Virements" avec une entrée "Virement : <compte>" par compte ouvert. Une règle "virement" fait de chaque opération reconnue un virement vers ce compte (voir [Choisir un virement](#choisir-un-virement)). La "Priorité" départage deux règles qui correspondent à la même opération : la plus haute gagne.
 5. Pendant la saisie, l'aperçu indique combien d'opérations existantes la règle reconnaît, combien n'ont pas de catégorie et combien changeraient. Une règle de virement ne compte pas les opérations du compte qu'elle vise : elle ne peut pas les changer.
@@ -2021,7 +2035,7 @@ La liste complète des outils, ceux qui consultent d'abord :
 | --- | --- | --- |
 | lecture | `available_savings` | Soldes des comptes ouverts regroupés par disponibilité : immediate (épargne disponible tout de suite, avec son total), locked (bloquée), invested (investie), daily (comptes courants, à part), et la liste des comptes dont la disponibilité n'est pas renseignée (unspecified_accounts), à signaler à l'utilisateur. |
 | lecture | `category_usage` | Compte ce qui utilise une catégorie (category_id) : transactions, parts de ventilation (splits), règles, mémoires de libellés (memories), propositions en attente (suggestions), sous-catégories (children) et opérations écrites par le module Crédits (loan_operations, qui interdisent fusion et suppression). |
-| lecture | `check_data` | Contrôle la qualité des données : transactions non catégorisées par compte (hors comptes marqués exclude_from_uncategorized et comptes clos), propositions de catégorie en attente, virements probables non confirmés, comptes sans disponibilité (hors comptes suivis à part), transactions ventilées dont la somme des parts diffère du montant, parts de ventilation sans catégorie (split_parts_without_category), références vers une ligne disparue (orphan_references), et date du dernier import par compte. |
+| lecture | `check_data` | Contrôle la qualité des données : transactions non catégorisées par compte (hors comptes marqués exclude_from_uncategorized et comptes clos), propositions de catégorie en attente, virements probables non confirmés, comptes sans disponibilité (hors comptes suivis à part), transactions ventilées dont la somme des parts diffère du montant, parts de ventilation sans catégorie (split_parts_without_category), références vers une ligne disparue (orphan_references), comptes Carte au solde positif après leur règlement (positive_cards : achat manquant ou règlement en trop), et date du dernier import par compte. |
 | lecture | `get_dashboard` | Lit le tableau de bord (onglet Summary) : ses blocs dans l'ordre de lecture. |
 | lecture | `get_loan` | Un crédit (loan_id, voir list_loans) : ses conditions (loan), son état (status, comme list_loans) et son tableau d'amortissement (installments : number, due_date, payment hors assurance, principal, interest, insurance, remaining). |
 | lecture | `get_portfolio` | Titres détenus dans un compte (account_id), aujourd'hui ou à une date passée (as_of, AAAA-MM-JJ) : pour chaque ligne le titre (id, nom, ISIN, nature, symbole), quantity, price et price_date (dernier cours connu), value, cost (montant investi, null si inconnu), gain, income (dividendes), plus_value, rt_total, rt_annual ; puis cash (espèces du compte), total, les totaux et groups (sous-totaux par nature de titre, titres vendus exclus). |

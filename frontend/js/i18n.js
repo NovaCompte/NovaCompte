@@ -126,7 +126,7 @@
     }
 
     // Fields of the answers that hold a sentence of the server. The other fields hold data of the user.
-    const SENTENCE_FIELDS = new Set(["detail", "message", "reason", "problem", "notice", "date_notice", "backup_warning", "error"]);
+    const SENTENCE_FIELDS = new Set(["detail", "message", "reason", "problem", "notice", "date_notice", "sign_notice", "backup_warning", "error"]);
 
     /**
      * Answer of the server with its sentences and computed labels in the language of the interface.

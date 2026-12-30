@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 
 from backend.models import Account, Person, Transaction
 from backend.services.balances import compute_all_balances
+from backend.services.card_checks import positive_cards
 from backend.services.currencies import MAIN_CURRENCY, account_currency, leading_currency
 from backend.services import subscriptions_service, uncategorized
 from backend.services.loans_service import share_by_account, sync_once_a_day
@@ -52,7 +53,8 @@ def build_summary(session: Session) -> dict:
     top_categories (5 largest expenses of the current month on the accounts in that currency:
     expense lines only, so a salary never tops the list; transfers excluded), uncategorized_count (transfers and accounts flagged exclude_from_uncategorized
     left out), transfer_suggestions_count and
-    pending_transfers_count (transfers still waiting for their other side), subscriptions (alerts of the
+    pending_transfers_count (transfers still waiting for their other side), positive_cards (card accounts above
+    zero after their settlement, see card_checks), subscriptions (alerts of the
     followed payments, and number of regular payments to review).
 
     The loans' generated operations are brought up to date first (once a day), so an
@@ -138,5 +140,6 @@ def build_summary(session: Session) -> dict:
         "uncategorized_count": uncategorized_count,
         "transfer_suggestions_count": transfer_suggestions_count,
         "pending_transfers_count": pending_transfers_count,
+        "positive_cards": positive_cards(session, today, all_balances),
         "subscriptions": subscriptions_service.dashboard_alerts(session),
     }

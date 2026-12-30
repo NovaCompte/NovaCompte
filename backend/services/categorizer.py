@@ -21,7 +21,7 @@ from sqlmodel import Session, select
 
 from backend.models import Account, PayeeMemory, Rule, Setting, Transaction
 from backend.services import classifier, safe_regex
-from backend.services.payee_normalize import normalize_payee
+from backend.services.payee_normalize import names_prefix, normalize_payee
 from backend.services.safe_regex import regex_complexity_error  # noqa: F401  (part of this module's interface)
 
 AUTO_THRESHOLD_KEY = "classifier_auto_threshold"
@@ -64,6 +64,20 @@ def _field_value(field: str, item: MatchInput) -> str:
     return ""
 
 
+def _condition_values(field: str, match_type: str, pattern: str, item: MatchInput) -> tuple[str, ...]:
+    """Texts of an operation one condition is compared with: one is enough to match.
+
+    The field itself, and for a payee condition whose text starts with a payment prefix ("CARTE
+    DIFFEREE") the payee with its prefix too. The normalized payee has lost it, so a label that
+    begins with these very words was never recognized, without any message (C-327). A regex is
+    left alone: it was written against the normalized payee.
+    """
+    value = _field_value(field, item)
+    if field == "payee" and match_type != "regex" and item.raw_payee and names_prefix(pattern or ""):
+        return (value, normalize_payee(item.raw_payee, keep_prefix=True))
+    return (value,)
+
+
 def _condition_matches(field: str, match_type: str, pattern: str, item: MatchInput) -> bool:
     """Whether one condition (field, match type, pattern) matches an operation.
 
@@ -74,10 +88,12 @@ def _condition_matches(field: str, match_type: str, pattern: str, item: MatchInp
     """
     if not pattern or not pattern.strip():
         return False
-    value = _field_value(field, item)
-    if not value:
-        return False
+    values = _condition_values(field, match_type, pattern, item)
+    return any(value and _text_matches(match_type, pattern, value) for value in values)
 
+
+def _text_matches(match_type: str, pattern: str, value: str) -> bool:
+    """Whether a text satisfies a match type and its pattern (see _condition_matches)."""
     if match_type == "exact":
         return value.strip().upper() == pattern.strip().upper()
     if match_type == "regex":
@@ -199,14 +215,17 @@ def match_counts(rules: list[Rule], items: list[MatchInput]) -> dict[int, int]:
     The main condition is tested once per distinct text of its field (a payee comes back
     hundreds of times over the years), the rest only on the operations that pass it.
     """
-    by_field: dict[str, dict[str, list[MatchInput]]] = {}
+    by_field: dict[tuple[str, bool], dict[tuple[str, ...], list[MatchInput]]] = {}
     counts: dict[int, int] = {}
     for rule in rules:
-        groups = by_field.get(rule.field)
+        # A payee condition that names a prefix reads a second text (_condition_values).
+        kind = (rule.field, rule.match_type != "regex" and names_prefix(rule.pattern or ""))
+        groups = by_field.get(kind)
         if groups is None:
-            groups = by_field[rule.field] = {}
+            groups = by_field[kind] = {}
             for item in items:
-                groups.setdefault(_field_value(rule.field, item), []).append(item)
+                values = _condition_values(rule.field, rule.match_type, rule.pattern, item)
+                groups.setdefault(values, []).append(item)
         counts[rule.id] = sum(
             sum(1 for item in same if rule.transfer_account_id != item.account_id and rule_matches(rule, item))
             for same in groups.values()

@@ -15,6 +15,7 @@ from backend import database
 from backend.security.state import security_state
 from backend.models import Account, Category, ImportBatch, Transaction
 from backend.services import csv_statement, import_archive, suggestions_service
+from backend.services.card_checks import sign_notice
 from backend.services.categorizer import (
     Categorization,
     MatchInput,
@@ -319,6 +320,7 @@ def _analyze_csv(session: Session, account_id: int, raw_bytes: bytes, chosen: Cs
         reading = csv_statement.read_operations(table, mapping)
     lines = _build_qif_bank_lines(session, account_id, reading.records) if reading else []
     return {
+        "sign_notice": sign_notice(session, account_id, lines, is_csv=True),
         "summary": _summarize(lines),
         "lines": lines,
         "ledger_balance": reading.closing_balance if reading else None,
@@ -365,6 +367,7 @@ def analyze_bank_import(
     line carries its duplicate flag, the category it will get (category_label) and the
     transfer target of a winning transfer rule. An OFX also gives the bank's ledger balance, a CSV
     too when its balance column proves the amounts. csv_mapping: columns of a CSV, found when None.
+    sign_notice: what to check when a card statement seems to write its purchases as incomes, or None.
     """
     ledger_balance = None
     ledger_balance_date = None
@@ -396,7 +399,13 @@ def analyze_bank_import(
     (cache_dir() / f"{token}{_EXTENSIONS[kind]}").write_bytes(raw_bytes)
     _write_meta(token, {"account_id": account_id, "filename": filename, "encoding": encoding, "kind": kind})
 
-    result = {"token": token, "filename": filename, "summary": _summarize(lines), "lines": lines}
+    result = {
+        "token": token,
+        "filename": filename,
+        "summary": _summarize(lines),
+        "lines": lines,
+        "sign_notice": sign_notice(session, account_id, lines, is_csv=False),
+    }
     if kind == "ofx":
         result["ledger_balance"] = ledger_balance
         result["ledger_balance_date"] = ledger_balance_date

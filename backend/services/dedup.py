@@ -12,6 +12,7 @@ import hashlib
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import date, timedelta
 
 from sqlmodel import Session, select
@@ -24,6 +25,8 @@ from backend.services.account_types import CARD_SETTLEMENT_WINDOW_DAYS, is_card
 PROBABLE_DUPLICATE_MAX_DAYS = 3
 # Share of the significant words of the shorter payee that must be found in the other one.
 PROBABLE_DUPLICATE_MIN_SCORE = 0.75
+# A refund may come weeks after its purchase; past this gap the two are no longer compared.
+REFUND_MAX_DAYS = 120
 # Words that every bank label carries: left out of the comparison so that "VIR SEPA DUPONT"
 # and "VIR SEPA MARTIN" are not taken for the same operation.
 _GENERIC_WORDS = frozenset(
@@ -116,6 +119,35 @@ def payee_similarity(left: str | None, right: str | None) -> float:
     return matched / len(shorter)
 
 
+def is_refund(amount: float, day: date, payee: str | None, purchases: Iterable[tuple[date, float, str | None]]) -> bool:
+    """True when an income of a card gives back one of its purchases, so it is not the settlement.
+
+    Same amount as an earlier purchase (REFUND_MAX_DAYS at most) and a similar payee. The words of the
+    label alone are not enough: some banks call the settlement itself "remboursement".
+    """
+    return amount > 0 and any(
+        abs(spent + amount) < 0.005
+        and timedelta(0) <= day - when <= timedelta(days=REFUND_MAX_DAYS)
+        and payee_similarity(payee, shop) >= PROBABLE_DUPLICATE_MIN_SCORE
+        for when, spent, shop in purchases
+    )
+
+
+def purchases_around(session: Session, account_id: int, low: date, high: date) -> list[tuple[date, float, str | None]]:
+    """(date, amount, payee) of the expenses of a card that a refund dated from low to high may give back."""
+    return [
+        (when, amount, raw_payee or payee)
+        for when, amount, raw_payee, payee in session.exec(
+            select(Transaction.date, Transaction.amount, Transaction.raw_payee, Transaction.payee).where(
+                Transaction.account_id == account_id,
+                Transaction.amount < 0,
+                Transaction.date >= low - timedelta(days=REFUND_MAX_DAYS),
+                Transaction.date <= high,
+            )
+        ).all()
+    ]
+
+
 def _date_window(lines: list[dict], max_days: int = PROBABLE_DUPLICATE_MAX_DAYS) -> tuple[date, date]:
     """First and last date an existing operation may have to match one of these preview lines."""
     dates = [date.fromisoformat(line["date"]) for line in lines]
@@ -134,7 +166,8 @@ def find_mirrors_to_adopt(session: Session, account_id: int, lines: list[dict]) 
     transfer would be counted twice. A line not flagged is_duplicate matches a mirror of the
     account with the same amount at most PROBABLE_DUPLICATE_MAX_DAYS days apart, whatever its
     payee; matching is one to one, closest date first. On a card account the gap goes up to
-    CARD_SETTLEMENT_WINDOW_DAYS: the statement may date the settlement days before the debit.
+    CARD_SETTLEMENT_WINDOW_DAYS: the statement may date the settlement days before the debit; and
+    the refund of a purchase, of the account or of the same file, is never the settlement (C-329).
     Generated loan operations (loan_part) are left out: their credit account never receives a
     statement.
 
@@ -147,11 +180,8 @@ def find_mirrors_to_adopt(session: Session, account_id: int, lines: list[dict]) 
     if not open_lines:
         return
     account = session.get(Account, account_id)
-    max_days = (
-        CARD_SETTLEMENT_WINDOW_DAYS
-        if account is not None and is_card(account.type)
-        else PROBABLE_DUPLICATE_MAX_DAYS
-    )
+    card = account is not None and is_card(account.type)
+    max_days = CARD_SETTLEMENT_WINDOW_DAYS if card else PROBABLE_DUPLICATE_MAX_DAYS
     low, high = _date_window(open_lines, max_days)
     mirrors = session.exec(
         select(Transaction).where(
@@ -166,9 +196,16 @@ def find_mirrors_to_adopt(session: Session, account_id: int, lines: list[dict]) 
             Transaction.date <= high,
         )
     ).all()
+    purchases = []
+    if card and mirrors:
+        purchases = purchases_around(session, account_id, low, high) + [
+            (date.fromisoformat(line["date"]), line["amount"], line["payee"]) for line in lines if line["amount"] < 0
+        ]
     pairs = []
     for line_position, line in enumerate(open_lines):
         line_date = date.fromisoformat(line["date"])
+        if is_refund(line["amount"], line_date, line["payee"], purchases):
+            continue
         for mirror in mirrors:
             gap = abs((mirror.date - line_date).days)
             if round(mirror.amount - line["amount"], 2) == 0 and gap <= max_days:

@@ -152,9 +152,10 @@ function csvNotice(tone, text, lines = []) {
 /**
  * What the user should know about the reading, most important first.
  * @param {object} csv
+ * @param {string|null} [signNotice] warning of a card statement, which says more than "only incomes"
  * @returns {HTMLElement[]}
  */
-function csvNotices(csv) {
+function csvNotices(csv, signNotice) {
     const notices = [];
     if (!csv.mapping) {
         notices.push(csvNotice("warn", window.t("NovaCompte n'a pas reconnu les colonnes de ce fichier. Choisissez-les ci-dessous, puis « Relire le fichier ».")));
@@ -175,7 +176,7 @@ function csvNotices(csv) {
     } else if (csv.origin === "doubtful") {
         notices.push(csvNotice("warn", window.t("NovaCompte a deviné les colonnes sans pouvoir les vérifier. Contrôlez-les ci-dessous et dans l'aperçu avant d'importer.")));
     }
-    if (csv.only_income && !check?.proven) {
+    if (csv.only_income && !check?.proven && !signNotice) {
         notices.push(csvNotice("warn", window.t("Toutes les opérations lues sont des recettes. Si ce relevé contient des dépenses, choisissez la colonne du sens (débit ou crédit), ou cochez « Inverser les signes ».")));
     }
     if (csv.unread_count > 0) {
@@ -216,7 +217,7 @@ function renderCsvCard(analysis) {
         return true;
     }
     const waiting = csvNeedsAnswer(csv);
-    const notices = csvNotices(csv);
+    const notices = csvNotices(csv, analysis.sign_notice);
     csvElement("card").hidden = false;
     csvElement("origin").textContent = csvOriginLabel(csv.origin);
     csvElement("notices").replaceChildren(...notices);
@@ -230,7 +231,7 @@ function renderCsvCard(analysis) {
     );
     // Open when there is something to decide or to check, folded when the balances prove the reading.
     const trusted = csv.balance_check?.proven || ["remembered", "guessed"].includes(csv.origin);
-    csvElement("card").open = waiting || !trusted;
+    csvElement("card").open = waiting || !trusted || Boolean(analysis.sign_notice);
     // Without a preview there is no "Annuler" elsewhere on the page.
     csvElement("cancel").hidden = !waiting;
     return !waiting;

@@ -11,6 +11,7 @@ from backend.models import (
     Transaction,
     TransactionSplit,
 )
+from backend.services.card_checks import positive_cards
 from backend.services.transfer_matcher import suggest_heuristic_transfers
 from backend.services.uncategorized import excluded_condition, uncategorized_conditions
 
@@ -153,7 +154,8 @@ def check_data(session: Session) -> dict:
 
     Keys: uncategorized_by_account, pending_suggestions, probable_transfers (count and the
     first PROBABLE_TRANSFERS_LIMIT, 20), accounts_without_availability, split_mismatches,
-    split_parts_without_category, orphan_references, last_import_by_account. Accounts tracked separately are not
+    split_parts_without_category, orphan_references, positive_cards (see
+    card_checks), last_import_by_account. Accounts tracked separately are not
     listed without availability: it has no effect on them.
     """
     pending_suggestions = session.exec(
@@ -183,5 +185,6 @@ def check_data(session: Session) -> dict:
         "split_mismatches": _split_mismatches(session),
         "split_parts_without_category": _split_parts_without_category(session),
         "orphan_references": _orphan_references(session),
+        "positive_cards": positive_cards(session),
         "last_import_by_account": _last_import_by_account(session),
     }

@@ -402,7 +402,7 @@ With a deferred debit card, the bank takes all the purchases of the month in one
 To set it up:
 
 1. Add an account of the "Card" type (see [Add an account](#add-an-account)). In "Opening balance", enter the amount already spent with the card and not yet debited on the opening date, as a negative number: for example -180.00. Without it, the first debit would leave a balance that is too high.
-2. In the [Rules tab](#rules-tab), create a rule that recognises the description of the debit, for example "Description contains CARTE DIFFEREE", and choose "Transfer: <your card>". Pick words that the purchases of the current account do not have. Limit the rule to the current account.
+2. In the [Rules tab](#rules-tab), create a rule that recognises the description of the debit, for example "Description contains CARTE DIFFEREE", and choose "Transfer: <your card>". Copy the words as your bank writes them, accents included (for example "Relevé différé Carte" at Boursorama). Pick words that the purchases of the current account do not have. Limit the rule to the current account.
 3. Import the card statement into the Card account, and that of the current account into the current account.
 
 After that, there is nothing left to do each month. When the debit arrives, NovaCompte looks for the settlement in the Card account (same amount, at most 15 days apart) and links the two. If it is not there, it creates it: the debt of the card goes down at once. If the card statement contains this settlement later, its line takes the place of the created transaction (status "Transfer already entered"), with no duplicate.
@@ -414,6 +414,20 @@ Without a rule, choose "Transfer: <your card>" yourself on the row of the debit:
 - The details of the purchases must come in a separate statement. If your bank only gives the total on the current account, do not create a Card account: [split](#split-a-transaction) this total between your categories.
 - If the details and the total are both on the statement of the current account, each purchase would count twice: keep only the details, and delete the row of the total.
 - The date of a purchase is the one given by the statement. Some banks put the date of the debit on all the purchases.
+- A purchase that is refunded stays a refund, even if its amount is that of the debit: NovaCompte recognises the original purchase (same amount, same shop) and does not take it for the settlement.
+- If the card statement writes the purchases without a minus sign, a warning is shown above the import preview. With a CSV file, tick "Reverse the signs" then "Read the file again". With another format, do not import the file: use the CSV of the bank.
+
+#### If the card has a positive balance
+
+A deferred debit card owes money, or nothing just after the debit. If its balance goes above zero after a settlement, the dashboard says so. Check in this order:
+
+1. Is the card statement imported? If you import the current account first, the alert goes away with the purchases.
+2. Does the "Opening balance" of the Card account hold, as a negative number, what was already spent on the opening date?
+3. Is the settlement in the Card account twice, once created by NovaCompte ("Virement : <current account>") and once from the statement? This happens when the bank dates them more than 15 days apart. Delete the row that came from the statement, and keep the one of NovaCompte, already linked to the debit.
+4. Did you delete the debit of the current account? Delete the settlement left in the Card account too.
+5. Are the purchases positive in the Card account? Undo the import, then reverse the signs.
+
+A refund received after the debit also gives a positive balance, until the next purchases: there is nothing to correct. For a prepaid card, click "This is normal": the alert does not come back for this card.
 
 ### Closed account
 
@@ -499,7 +513,7 @@ The tab has four parts, chosen at the top of the page: "Rules" (the list and the
 ### Create or edit a rule
 
 1. Click "New rule", or the pencil of a rule in the list: the editor opens above the list, and its cross closes it. From the Transactions tab, the wand icon of a transaction pre-fills a rule.
-2. Add one or more conditions ("Add a condition"): a field (Description, Memo or Raw description), a type of match ("contains", "is exactly", "starts with", "matches (regex)") and a pattern. All conditions must be true. A regular expression whose evaluation could freeze NovaCompte (for example with a back-reference `\1` and several repetitions) is refused; an old rule in that case is no longer applied and the Rules tab says so under the rule.
+2. Add one or more conditions ("Add a condition"): a field (Description, Memo or Raw description), a type of match ("contains", "is exactly", "starts with", "matches (regex)") and a pattern. All conditions must be true. "Description" is the description without its leading CARTE, PRLV or VIR, nor the dates: "CARTE" alone therefore does not find the card payments in it (use "Raw description"), but "CARTE DIFFEREE" does find a description that starts with these words. A regular expression whose evaluation could freeze NovaCompte (for example with a back-reference `\1` and several repetitions) is refused; an old rule in that case is no longer applied and the Rules tab says so under the rule.
 3. If needed, limit the rule: "Direction" (expense or income), minimum and maximum amount, a single account.
 4. Choose the category, or a transfer: the list contains a "Transfers" group with one "Transfer: <account>" entry per open account. A "transfer" rule makes each recognised transaction a transfer to that account (see [Choose a transfer](#choose-a-transfer)). The "Priority" decides between two rules that match the same transaction: the highest wins.
 5. While you type, the preview shows how many existing transactions the rule recognises, how many have no category and how many would change. A transfer rule does not count the transactions of the account it targets: it cannot change them.
@@ -2021,7 +2035,7 @@ The complete list of tools, those that only look first:
 | --- | --- | --- |
 | read | `available_savings` | Balances of the open accounts grouped by availability: immediate (savings available at once, with its total), locked, invested, daily (current accounts, apart), and the list of accounts whose availability is not filled in (unspecified_accounts), to be pointed out to the user. |
 | read | `category_usage` | Counts what uses a category (category_id): transactions, split parts (splits), rules, description memories (memories), pending suggestions (suggestions), sub-categories (children) and transactions written by the Loans module (loan_operations, which forbid merging and deletion). |
-| read | `check_data` | Checks data quality: uncategorised transactions per account (except accounts marked exclude_from_uncategorised and closed accounts), pending category suggestions, probable unconfirmed transfers, accounts without availability (except accounts tracked separately), split transactions whose sum of parts differs from the amount, split parts without a category (split_parts_without_category), references to a row that has disappeared (orphan_references), and date of the last import per account. |
+| read | `check_data` | Checks data quality: uncategorised transactions per account (except accounts marked exclude_from_uncategorised and closed accounts), pending category suggestions, probable unconfirmed transfers, accounts without availability (except accounts tracked separately), split transactions whose sum of parts differs from the amount, split parts without a category (split_parts_without_category), references to a row that has disappeared (orphan_references), Card accounts with a positive balance after their settlement (positive_cards: a missing purchase or one settlement too many), and date of the last import per account. |
 | read | `get_dashboard` | Reads the dashboard (Summary tab): its blocks in reading order. |
 | read | `get_loan` | One loan (loan_id, see list_loans): its terms (loan), its state (status, as in list_loans) and its repayment schedule (installments: number, due_date, payment without insurance, principal, interest, insurance, remaining). |
 | read | `get_portfolio` | Securities held in an account (account_id), today or at a past date (as_of, YYYY-MM-DD): for each line the security (id, name, ISIN, kind, symbol), quantity, price and price_date (last known price), value, cost (amount invested, null if unknown), gain, income (dividends), plus_value, rt_total, rt_annual; then cash (cash of the account), total, the totals and groups (subtotals by kind of security, sold securities excluded). |

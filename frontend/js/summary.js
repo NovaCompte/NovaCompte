@@ -89,19 +89,53 @@ function summaryAmountRow(label, value, currency) {
 /**
  * Build a to-do notice.
  * @param {string} text
- * @param {{label: string, onClick: function}} [action] optional button
+ * @param {...{label: string, onClick: function}} actions optional buttons, in order
  * @returns {HTMLElement}
  */
-function summaryNotice(text, action) {
+function summaryNotice(text, ...actions) {
     const notice = summaryEl("div", "notice warn");
     notice.appendChild(window.ui.icon("circle-alert"));
     notice.appendChild(summaryEl("div", "notice-text", text));
-    if (action) {
+    for (const action of actions) {
         const button = summaryEl("button", "small", action.label);
         button.type = "button";
         button.addEventListener("click", action.onClick);
         notice.appendChild(button);
     }
+    return notice;
+}
+
+/** Setting that lists the cards whose positive balance is normal (backend/services/card_checks.py). */
+const POSITIVE_CARDS_SETTING = "ui.positive_cards_accepted";
+
+/**
+ * Stop warning about the positive balance of a card, for good (a prepaid card).
+ * @param {number} accountId
+ * @param {HTMLElement} notice removed once the choice is saved
+ */
+async function acceptPositiveCard(accountId, notice) {
+    try {
+        const known = (await window.api.getSetting(POSITIVE_CARDS_SETTING)).value ?? "";
+        const ids = new Set([...known.split(",").filter(Boolean), String(accountId)]);
+        await window.api.setSetting(POSITIVE_CARDS_SETTING, [...ids].join(","));
+        notice.remove();
+    } catch (error) {
+        window.showToast(error.message, true);
+    }
+}
+
+/**
+ * To-do notice of a card whose balance is above zero after its settlement.
+ * @param {{account_id: number, account_name: string}} card
+ * @returns {HTMLElement}
+ */
+function positiveCardNotice(card) {
+    const notice = summaryNotice(
+        window.t("La carte « {account} » a un solde positif : il manque des achats, ou un règlement est en trop.", { account: card.account_name }),
+        { label: window.t("Voir ce compte"), onClick: () => window.selectTransactionsAccount(card.account_id) },
+        { label: window.t("Que vérifier ?"), onClick: () => window.openHelp("guide-utilisateur", "si-la-carte-a-un-solde-positif") },
+        { label: window.t("C'est normal"), onClick: () => acceptPositiveCard(card.account_id, notice) }
+    );
     return notice;
 }
 
@@ -304,7 +338,7 @@ window.summaryBuiltins = {
         body.replaceChildren(grid);
     },
 
-    /** To-do alerts: uncategorized transactions, transfers to confirm, pending transfers, subscriptions. */
+    /** To-do alerts: uncategorized transactions, transfers to confirm, pending transfers, cards above zero, subscriptions. */
     alerts(body, summary) {
         body.classList.add("card-pad");
         const stack = summaryEl("div", "notice-stack");
@@ -339,6 +373,9 @@ window.summaryBuiltins = {
                     }
                 )
             );
+        }
+        for (const card of summary.positive_cards ?? []) {
+            stack.appendChild(positiveCardNotice(card));
         }
         const subscriptions = summary.subscriptions ?? { alerts: [], proposals: 0 };
         const showSubscriptions = { label: window.t("Voir les abonnements"), onClick: () => window.activateTab("tab-abonnements") };

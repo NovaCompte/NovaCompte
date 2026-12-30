@@ -128,6 +128,15 @@ function renderDateNotice(analysis) {
 }
 
 /**
+ * Show the warning of a card statement whose purchases seem written as incomes, hidden otherwise.
+ * @param {object} analysis answer of POST /imports/analyze or of a bank fetch (sign_notice: string, null or absent)
+ */
+function renderSignNotice(analysis) {
+    document.getElementById("import-sign-notice").hidden = !analysis.sign_notice;
+    document.getElementById("import-sign-notice-text").textContent = analysis.sign_notice ?? "";
+}
+
+/**
  * Append a text-only cell to a table row (textContent only, so payees and file names cannot inject HTML).
  * @param {HTMLTableRowElement} row
  * @param {string} text
@@ -189,6 +198,7 @@ function renderPreview(analysis) {
 
     renderLedgerBalance(analysis);
     renderDateNotice(analysis);
+    renderSignNotice(analysis);
 
     const tbody = document.getElementById("import-preview-tbody");
     tbody.replaceChildren();
@@ -457,6 +467,7 @@ function clearImportPreview(discard = false) {
     document.getElementById("import-summary").replaceChildren();
     document.getElementById("import-ledger-balance").textContent = "";
     document.getElementById("import-date-notice").hidden = true;
+    document.getElementById("import-sign-notice").hidden = true;
     window.csvImport.hide();
     renderProbableNotice(0);
     document.getElementById("import-preview-tbody").replaceChildren();
