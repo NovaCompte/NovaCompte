@@ -536,13 +536,14 @@ flowchart LR
 
 ### Bilan
 
-La vue Bilan de l'onglet États (`GET /reports/review`, `services/review.py`) ne porte aucune règle de calcul : elle réunit, pour une période et un choix de comptes, les chiffres des services des autres onglets. Un chiffre du bilan est donc toujours celui de son onglet. Un seul calcul lui est propre : la variation du patrimoine, expliquée par ce qui reste des revenus, l'effet des titres et le reste. La page reçoit tout en une fois ; cocher une zone ne redemande rien au serveur. L'impression et le PDF sont ceux du navigateur.
+La vue Bilan de l'onglet États (`GET /reports/review`, `services/review.py`) ne porte presque aucune règle de calcul : elle réunit, pour une période et un choix de comptes, les chiffres des services des autres onglets. Un chiffre du bilan est donc toujours celui de son onglet. Quatre calculs lui sont propres : la variation du patrimoine, expliquée par ce qui reste des revenus, l'effet des titres et le reste (`_explained`) ; la destination de l'argent gardé (`_kept`) ; le matelas et les charges fixes (`_cushion`) ; la performance de chaque titre face à une référence (`portfolio_performance.performances`). La page reçoit tout en une fois ; cocher une zone ne redemande rien au serveur, changer la référence (`reference_id`) relit le bilan. L'impression et le PDF sont ceux du navigateur.
 
 ```mermaid
 flowchart LR
     N[net_worth_daily] --> B[review.build_review]
     P[pivot] --> B
     G[portfolio_gains, portfolio_service] --> B
+    G --> T[portfolio_performance] --> B
     A[subscriptions_service] --> B
     L[loans_service] --> B
     B --> F[Feuille : review.js]

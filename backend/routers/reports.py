@@ -67,12 +67,14 @@ def net_worth_endpoint(
 def review_endpoint(
     date_from: date,
     date_to: date,
+    reference_id: Optional[int] = None,
     choice: AccountChoice = Depends(account_choice),
     session: Session = Depends(get_db_session),
 ) -> dict:
     """Printable review of a period: key figures, net worth, income and expenses, largest expenses,
-    followed payments, securities and loans (Etats tab, Bilan view)."""
-    return build_review(session, date_from, date_to, choice)
+    followed payments, securities and loans (Etats tab, Bilan view). reference_id: the security the
+    others are compared with, their average without it."""
+    return build_review(session, date_from, date_to, choice, reference_id=reference_id)
 
 
 @router.get("/net-worth/operations")

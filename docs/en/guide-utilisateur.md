@@ -850,24 +850,46 @@ The review sums up a period on a few pages, ready to print or to keep as a PDF: 
 
 1. Click "Review", at the top right of the Reports tab.
 2. Choose the "Period" and the "Accounts": yours, with the [accounts tracked separately](#account-tracked-separately), or those of one person.
-3. Tick the areas to show. The page changes immediately.
+3. Choose a "Template", or tick the areas to show yourself. The page changes immediately.
 4. Write, if you like, a title and a note at the top.
 5. Click "Print or save as PDF". In the print window, choose your printer or "Save as PDF".
 
-Your choices are remembered for next time. The areas:
+Your choices are remembered for next time. The templates:
+
+| Template | What it keeps |
+| --- | --- |
+| Complete | All the areas |
+| For the bank | Key figures, safety cushion and fixed costs, net worth, income and expenses, loans |
+| For a couple | Everyday money: without safety cushion, net worth, investments or loans |
+| Investments only | The investments, nothing else |
+
+The areas:
 
 | Area | What it shows |
 | --- | --- |
-| Key figures | Net worth at the end, income, expenses, what is left, and why net worth changed |
+| Highlights | The sentences to read first: net worth, expenses, securities, savings, uncategorised transactions |
+| Key figures | Net worth at the end, income, expenses, what is left, why net worth changed and where the money kept went |
+| From one year to the next | Income, expenses, what is left and net worth of your last five years, the current one included |
+| Safety cushion and fixed costs | How many months your available savings cover, what leaves each month whatever happens |
 | Net worth | The line day by day, then each account at the start and at the end of the period |
 | Income and expenses by month | A chart and a table; beyond 24 months, one row per year |
 | Categories | Expenses and income by category, with their share of the total |
 | Largest expenses | The 10 largest expenses, one by one |
 | Subscriptions and bills | The payments followed in the [Subscriptions tab](#subscriptions-tab) and their cost per year |
-| Investments | Value of the securities accounts, gain since purchase, gain over the period |
+| Investments | What each account received and earned, the securities from best to weakest, what is worth a look |
 | Loans | Still to repay, capital repaid and interest over the period |
 
 **Why net worth changed**: the change is the sum of three causes. "Income minus expenses" is what you have kept. "Gains or losses on securities" comes from the prices. "Other movements" is neither income nor an expense: a transfer to an account not counted in this review (the joint account, for example), the capital of a loan, an account opened with a balance.
+
+**Where the money kept went**: what is left, split by the [availability](#availability) of the accounts. The rises and falls of securities are not in it: that is not money you put in. "Loans repaid" is the capital given back to the bank. A negative amount is money taken out of these accounts.
+
+**Safety cushion**: the available savings, divided by what leaves in an ordinary month of the period: expenses, loan instalments and money sent to an account not counted in this review. At least one account must have the availability "Available savings". Fixed costs add up the instalments of your loans and your followed payments. A loan also followed as a subscription would count twice: keep it in only one of the two.
+
+**Securities, from best to weakest**: performance counts the price and the dividends, over the period. A purchase during the year does not change it: it tells what the security did, not how much you put in. The purchases, sales and fees of a day count at the price of that day. The difference reads in points, against the average of your securities. To compare with something else, choose a security in "Compare securities with", for example a World ETF that you hold or whose price you enter. A security bought or sold along the way is compared over the days you had it.
+
+An empty cell means "unknown": no price entered during the period. "Price too old" points out a price more than a month old at the start or at the end: the performance is then approximate. A euro fund has no price; its performance appears once its interest is entered over the period, and it is left out of the average.
+
+**Worth a closer look** shows facts, never advice to buy or sell.
 
 **Compare with the year before**: the same period, one year earlier. The comparison does not appear if your transactions do not cover the start of that period: a half-filled year would give false increases.
 

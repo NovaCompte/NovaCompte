@@ -78,6 +78,25 @@ def _forget_payments(client) -> None:
         client.delete(f"/subscriptions/{item['id']}")
 
 
+def _review(page, client, out: Path) -> None:
+    """The top of the review of the current year: the sheet alone, down to where the money kept went."""
+    client.put("/settings/ui.review", json={"value": '{"period": "year"}'})
+    page.reload()
+    page.wait_for_selector("#app-main")
+    page.add_style_tag(content=CLEAN_SHOTS)
+    page.set_viewport_size({"width": VIEWPORT["width"], "height": 1800})  # the whole top of the sheet at once
+    open_tab(page, "etats")
+    page.click("#etats-view-review")
+    page.wait_for_selector("#review-sheet .review-key")
+    page.wait_for_timeout(500)
+    page.mouse.move(0, 0)
+    sheet, last = page.locator("#review-sheet").bounding_box(), page.locator("#review-sheet .review-key").bounding_box()
+    page.screenshot(path=str(out / "bilan.png"), animations="disabled",
+                    clip={"x": sheet["x"], "y": sheet["y"], "width": sheet["width"], "height": last["y"] + last["height"] + 24 - sheet["y"]})
+    page.set_viewport_size(VIEWPORT)
+    client.put("/settings/ui.review", json={"value": "{}"})
+
+
 def _english_import_preview(page, folder: Path) -> None:
     """The preview of an invented statement, never imported."""
     statement = folder / "statement.csv"
@@ -114,6 +133,7 @@ def test_showcase_screenshots(page, server, language, tmp_path):
         assert (out / name).stat().st_size > 10_000, f"{name} looks empty"
         if tab == "abonnements":
             _forget_payments(server["client"])
+    _review(page, server["client"], out)
     if language == "fr":
         shutil.copyfile(IMPORT_PREVIEW, out / IMPORT_PREVIEW.name)
         return

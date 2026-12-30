@@ -14,7 +14,7 @@ from backend.services.errors import ValidationError
 from backend.services.net_worth import AccountChoice
 from backend.services.review import build_review
 from backend.services.transfer_matcher import link_pair
-from tests.loan_helpers import piscine
+from tests.loan_helpers import pay_all, piscine, piscine_paid_from
 from tests.test_net_worth import _account, _tx, engine, session  # noqa: F401 (fixtures)
 from tests.test_portfolio_balances import hold_ten_parts
 
@@ -168,3 +168,73 @@ def test_followed_payments_as_they_stood_and_without_the_other_accounts(session)
     subscriptions_service.update(session, number, {"status": "ended", "ended_on": date(2026, 3, 31)})
     assert review(session, date(2025, 1, 1), date(2025, 12, 31))["subscriptions"] == past
     assert review(session, date(2026, 1, 1), date(2026, 6, 30))["subscriptions"]["items"] == []
+
+
+def test_where_the_money_kept_went(session):  # noqa: F811
+    mine = _account(session, "Courant", opening_balance=1000.0, availability="daily")
+    booklet = _account(session, "Livret", availability="immediate")
+    joint = _account(session, "Commun", tracked_separately=True)
+    _tx(session, mine, date(2026, 1, 5), 2000.0, category_id=category(session, "Salaire", "revenu"))
+    for target, amount in ((booklet, 700.0), (joint, 300.0)):
+        sides = [Transaction(account_id=account.id, date=date(2026, 2, 1), amount=value, payee="x", raw_payee="x")
+                 for account, value in ((mine, -amount), (target, amount))]
+        session.add_all(sides)
+        session.commit()
+        link_pair(session, *sides)
+        session.commit()
+    data = review(session)
+    assert data["kept"] == [{"group": "daily", "amount": 1000.0}, {"group": "immediate", "amount": 700.0}, {"group": "other", "amount": 300.0}]
+    assert sum(row["amount"] for row in data["kept"]) == data["key"]["left"] == 2000.0
+    # 181 days: what went to the joint account left for good, the booklet is still there.
+    cushion = data["cushion"]
+    assert cushion["available"] == 700.0 and cushion["monthly_out"] == round(300 / (181 / 30.4375), 2)
+    assert cushion["months"] == round(700 / cushion["monthly_out"], 1)
+    assert review(session, tracked="with")["cushion"]["monthly_out"] == 0.0
+
+
+def test_the_gains_of_securities_are_not_money_kept(session):  # noqa: F811
+    hold_ten_parts(session)
+    data = review(session, date(2026, 9, 1), date(2026, 10, 31))
+    assert data["explained"]["gains"] == 20.0 and data["kept"] == []
+    row = data["placements"]["accounts"][0]
+    assert (row["start"], row["paid"], row["period_gain"], row["income"], row["total"]) == (995.0, 0.0, 20.0, 0.0, 1015.0)
+    assert data["placements"]["kinds"] == {"cash": 895.0, "autre": 120.0}
+    assert [(title["name"], title["performance"]) for title in data["placements"]["titles"]] == [("Action A", 20.0)]
+
+
+def test_a_loan_payment_counts_once_in_what_leaves_each_month(session):  # noqa: F811
+    loan, _ = piscine_paid_from(session)
+    pay_all(session, loan, END)
+    data = review(session)
+    paid = sum(-row.amount for row in session.exec(select(Transaction).where(
+        Transaction.account_id == loan.paying_account_id, Transaction.date >= START, Transaction.date <= END)).all())
+    assert data["key"]["expense"] > 0
+    assert data["cushion"]["monthly_out"] == pytest.approx(paid / (181 / 30.4375), abs=0.02)
+    assert data["cushion"]["installments"] == data["loans"]["items"][0]["installment"] and data["cushion"]["months"] is None
+
+
+def test_calendar_years_side_by_side(session):  # noqa: F811
+    account = _account(session, "Courant", opening_date=date(2023, 6, 1), opening_balance=100.0)
+    salary = category(session, "Salaire", "revenu")
+    for day, amount in ((date(2023, 6, 1), 10.0), (date(2024, 1, 5), 1000.0), (date(2024, 12, 31), -400.0), (date(2026, 1, 5), 50.0), (date(2026, 7, 5), 9.0)):
+        _tx(session, account, day, amount, category_id=salary if amount > 0 else None)
+    rows = review(session)["years"]
+    # 2023 only holds its second half; 2025 has no operation, and it still is a year.
+    assert [(row["year"], row["end"], row["income"], row["expense"], row["net_worth"]) for row in rows] == [
+        (2024, "2024-12-31", 1000.0, 400.0, 710.0), (2025, "2025-12-31", 0.0, 0.0, 710.0), (2026, "2026-06-30", 50.0, 0.0, 760.0)]
+    assert rows[0]["left_rate"] == 60.0 and rows[1]["left_rate"] is None
+
+
+def test_an_empty_base_and_a_short_period(session):  # noqa: F811
+    data = review(session, START, date(2026, 1, 10))
+    assert data["years"] == [] and data["kept"] == [] and data["cushion"] is None
+    assert data["placements"]["titles"] == [] and data["placements"]["reference"]["performance"] is None
+
+
+def test_labels_of_the_bank_are_made_readable(session):  # noqa: F811
+    account = _account(session, "Courant")
+    for day, payee in enumerate(("CB LOCATION VACANCES OCEAN", "Loyer de Marie", "CB 1234"), start=1):
+        session.add(Transaction(account_id=account.id, date=date(2026, 2, day), amount=-10.0, payee=payee, raw_payee=payee))
+    session.commit()
+    assert [(row["name"], row["payee"]) for row in review(session)["largest"]] == [
+        ("Location Vacances Ocean", "CB LOCATION VACANCES OCEAN"), ("Loyer de Marie", "Loyer de Marie"), ("CB 1234", "CB 1234")]

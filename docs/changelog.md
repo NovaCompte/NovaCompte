@@ -14,6 +14,9 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 
 ### Nouveautés
 
+- **Bilan enrichi** : une zone « À retenir » en quelques phrases, où est allé l'argent gardé, vos dernières années côte à côte, combien de mois couvre votre épargne et vos charges fixes. Des modèles tout prêts : dossier banque, point à deux, placements seuls (I-334).
+- **Bilan, vos titres du meilleur au moins bon** : performance de la période, dividendes compris, écart avec la moyenne de vos titres ou avec un titre de votre choix, et ce qui mérite un regard : titres en baisse, en perte, loin derrière, cours trop ancien (I-334).
+- **Bilan imprimé** : les tableaux ne se coupent plus après une ligne, les libellés de la banque sont plus lisibles.
 - **Carte à débit différé** : le prélèvement du mois, viré vers un compte de type Carte, crée seul le règlement en face. Avec une règle, la carte se solde à chaque import, sans aucun clic. Si le relevé de la carte contient le règlement, sa ligne prend la place de l'opération créée, jusqu'à 15 jours d'écart. Marche à suivre dans le guide, « Carte à débit différé ». Le remboursement d'un achat n'est jamais pris pour le règlement (I-299, C-329).
 - **Une carte au solde positif est signalée** au tableau de bord : il manque des achats, ou un règlement est en trop. « Que vérifier ? » ouvre la liste des causes dans le guide, « C'est normal » arrête l'alerte pour une carte prépayée. Claude la voit aussi avec `check_data` (I-330).
 - **Relevé de carte aux signes inversés** : un avertissement s'affiche avant l'import quand les achats semblent écrits en positif (C-328).

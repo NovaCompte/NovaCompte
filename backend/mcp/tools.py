@@ -1662,16 +1662,23 @@ def register_tools(server: MCPServer) -> None:
             "before = même période un an avant), explained (la variation du patrimoine : left, gains = titres, "
             "other = ni revenu ni dépense, par exemple un virement vers un compte non compté), net_worth (accounts et "
             "groups avec start, end, change), cashflow (income et expense par catégorie, months), largest (les 10 "
-            "plus grosses dépenses), subscriptions (paiements suivis, coût à l'an), placements et loans. compare est "
-            "null si l'année d'avant n'a pas d'opération. Montants dans une seule devise (currency)."
+            "plus grosses dépenses), subscriptions (paiements suivis, coût à l'an), placements et loans. kept : où est "
+            "allé l'argent gardé (left), par disponibilité des comptes ; years : les 5 dernières années civiles ; "
+            "cushion : mois que couvre l'épargne disponible, charges fixes et sorties par mois. placements.titles : chaque "
+            "titre, du meilleur au moins bon, avec gain, income (dividendes), performance en %, reference et gap (écart en points avec "
+            "la référence, mesurée sur les jours où le titre était détenu), since (gain depuis l'achat) et stale "
+            "(cours trop ancien). reference_id : le titre auquel comparer (placements.references), sinon la moyenne des titres. "
+            "Donner des faits, jamais un conseil d'achat ou de vente. compare est null si l'année d'avant n'a pas "
+            "d'opération. Montants dans une seule devise (currency)."
         ),
     )
     def get_review(
-        date_from: date, date_to: date, tracked: Tracked = "without", person_ids: list[int] | None = None
+        date_from: date, date_to: date, tracked: Tracked = "without", person_ids: list[int] | None = None,
+        reference_id: int | None = None,
     ) -> dict[str, Any]:
         """The review without its curve, which only serves the drawing."""
         with _run() as session:
-            data = build_review(session, date_from, date_to, AccountChoice(person_ids=person_ids, tracked=tracked))
+            data = build_review(session, date_from, date_to, AccountChoice(person_ids=person_ids, tracked=tracked), reference_id=reference_id)
         del data["net_worth"]["points"]
         return jsonable_encoder(data)
 

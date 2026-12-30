@@ -23,7 +23,7 @@ def test_the_options_choose_what_is_drawn(page, sheet):
     assert "Un an avant" not in text  # the demo base starts at the end of the year before
     page.locator("#review-form").get_by_label("Période").select_option("year")
     sheet.locator("th", has_text="Un an avant").first.wait_for()
-    assert sheet.locator(".review-zone").count() == 8
+    assert sheet.locator(".review-zone").count() == 11
     form = page.locator("#review-form")
     form.get_by_label("Placements").uncheck()
     form.get_by_label("Comparer à l'année d'avant").uncheck()
@@ -40,6 +40,31 @@ def test_the_options_choose_what_is_drawn(page, sheet):
     page.click("#etats-view-review")
     page.wait_for_selector("#review-sheet .review-key")
     assert sheet.locator("h1").inner_text() == "Notre année" and sheet.locator(".review-placements").count() == 0
+
+
+def test_a_model_and_a_reference_for_the_securities(page, sheet):
+    form = page.locator("#review-form")
+    model = form.get_by_label("Modèle")
+    model.select_option("placements")
+    assert [zone.get_attribute("class") for zone in sheet.locator(".review-zone").all()] == ["review-zone review-placements"]
+    average = sheet.locator(".review-placements").inner_text()
+    reference = form.get_by_label("Comparer les titres à")
+    name = reference.locator("option").nth(1).inner_text()
+    reference.select_option(label=name)
+    sheet.locator("tr.group", has_text="référence").wait_for()
+    assert name in sheet.locator("tr.group", has_text="référence").inner_text() and sheet.locator(".review-placements").inner_text() != average
+    form.get_by_label("Crédits", exact=True).check()
+    assert model.input_value() == "custom" and sheet.locator(".review-loans").count() == 1
+    model.select_option("bank")
+    assert sheet.locator(".review-placements").count() == 0 and sheet.locator(".review-cushion").count() == 1
+    assert not form.get_by_label("Comparer les titres à").is_visible()
+
+
+def test_discreet_mode_blurs_the_figures_inside_the_sentences(page, sheet):
+    page.evaluate("document.documentElement.dataset.privacy = 'on'")
+    blurred = sheet.locator(".review-highlights .review-figure")
+    assert blurred.count() > 2
+    assert all("blur" in node.evaluate("node => getComputedStyle(node).filter") for node in blurred.all())
 
 
 def test_another_period_and_the_accounts_of_one_person(page, sheet):

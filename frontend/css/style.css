@@ -5796,9 +5796,66 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
 .review-legend {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 2px 14px;
     margin: 0 0 4px;
     font-size: 12px;
+}
+
+.review-highlights {
+    padding: 12px 16px;
+    border-radius: 6px;
+    background: #f4f5f7;
+}
+
+.review-highlights ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.review-highlights li {
+    margin: 5px 0;
+    line-height: 1.45;
+}
+
+.review-small {
+    white-space: nowrap;
+    color: #5c616d;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.review-tiles.review-tiles-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The two explanations of the change side by side. */
+.review-pair {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 0 20px;
+    align-items: start;
+}
+
+.review-pair table {
+    width: 100%;
+    font-size: 12px;
+}
+
+.review-pair :is(th, td) {
+    padding-inline: 7px;
+}
+
+.review-pair svg.share {
+    width: 46px;
+}
+
+.review-placements table {
+    font-size: 12px;
+}
+
+.review-placements :is(th, td) {
+    padding-inline: 8px;
 }
 
 .review-sum {
@@ -5806,7 +5863,7 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
     font-weight: 600;
 }
 
-:root[data-privacy="on"] .review-sheet :is(.review-tile strong, .review-tile .review-before, .review-sum, svg:not(.swatch)) {
+:root[data-privacy="on"] .review-sheet :is(.review-tile strong, .review-tile .review-before, .review-sum, .review-figure, svg:not(.swatch)) {
     filter: blur(0.45em);
 }
 
@@ -5818,6 +5875,11 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
 
     .review-tiles {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .review-tiles.review-tiles-3,
+    .review-pair {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -5872,12 +5934,39 @@ table.pivot-table.pivot-tree td.pivot-label.level-1 {
         font-size: 9pt;
     }
 
-    .review-sheet :is(tr, svg, .review-tiles) {
+    .review-placements table {
+        font-size: 8.5pt;
+    }
+
+    .review-sheet :is(th, td) {
+        padding-block: 3px;
+    }
+
+    .review-zone {
+        margin-top: 20px;
+    }
+
+    /* A sheet is wide enough for them, whatever the width of the window that prints. */
+    .review-pair {
+        grid-template-columns: 2fr 3fr;
+    }
+
+    .review-tiles.review-tiles-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* A short table stays whole; a long one may break, with at least three lines on each side. */
+    .review-sheet :is(tr, svg, .review-tiles, .review-block, .review-highlights),
+    .review-sheet table:not(:has(tbody tr:nth-child(9))) {
         break-inside: avoid;
     }
 
-    .review-sheet :is(h2, h3, .review-legend) {
+    .review-sheet :is(h2, h3, .review-legend, thead, tbody tr:nth-child(-n + 3), .review-hint:has(+ table)) {
         break-after: avoid;
+    }
+
+    .review-sheet :is(tbody tr:nth-last-child(-n + 3), tfoot) {
+        break-before: avoid;
     }
 }
 

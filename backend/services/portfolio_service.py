@@ -515,7 +515,7 @@ def _kind_groups(lines: list[dict], flows_by_line: list[list[Flow] | None], star
     return groups
 
 
-def _context(session: Session) -> dict:
+def portfolio_context(session: Session) -> dict:
     """What every account_portfolio call reads whole: the journal, the prices and the instruments.
 
     Loaded once by the callers that go through every account (held_quotes, the list of
@@ -593,10 +593,10 @@ def account_portfolio(session: Session, account_id: int, as_of: date | None = No
     """Holdings of an account at a date: one line per instrument held, cash and total.
 
     as_of None means everything recorded, future operations included, like account balances.
-    context: the result of _context(), to share between the accounts of one request.
+    context: the result of portfolio_context(), to share between the accounts of one request.
     """
     account = _account(session, account_id)
-    held = _holdings(session, account_id, as_of, context or _context(session))
+    held = _holdings(session, account_id, as_of, context or portfolio_context(session))
     own, lines, flows_by_line, starts, sold, end = (
         held["own"], held["lines"], held["flows_by_line"], held["starts"], held["sold"], held["end"])
     totals = _returns_totals(lines, flows_by_line, starts, end, sold)
@@ -632,7 +632,7 @@ def held_quotes(session: Session) -> list[dict]:
         .order_by(Account.sort_order, Account.id)
     ).all()
     quotes: dict[int, dict] = {}
-    context = _context(session)
+    context = portfolio_context(session)
     for account in accounts:
         for line in account_portfolio(session, account.id, context=context)["lines"]:
             if line["instrument"]["kind"] == FIXED_PRICE_KIND:
@@ -662,7 +662,7 @@ def list_portfolio_accounts(session: Session) -> list[dict]:
         ).all()
     )
     result = []
-    context = _context(session)
+    context = portfolio_context(session)
     for account in accounts:
         portfolio = account_portfolio(session, account.id, context=context)
         dates = [row["price_date"] for row in portfolio["lines"]] + [statements.get(account.id)]
@@ -695,7 +695,7 @@ def returns_overview(session: Session, as_of: date | None = None) -> dict:
         .where(Account.has_portfolio.is_(True), Account.is_closed.is_(False))
         .order_by(Account.sort_order, Account.id)
     ).all()
-    context = _context(session)
+    context = portfolio_context(session)
     rows = []
     lines, flows_by_line, starts, sold, ends = [], [], [], [], []
     for account in accounts:

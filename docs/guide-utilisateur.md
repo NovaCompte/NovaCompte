@@ -850,24 +850,46 @@ Le bilan résume une période sur quelques feuilles, prêtes à imprimer ou à g
 
 1. Cliquez sur "Bilan", en haut à droite de l'onglet États.
 2. Choisissez la "Période" et les "Comptes" : les vôtres, avec les [comptes suivis à part](#compte-suivi-a-part), ou ceux d'une personne.
-3. Cochez les zones à montrer. La feuille change tout de suite.
+3. Choisissez un "Modèle", ou cochez vous-même les zones à montrer. La feuille change tout de suite.
 4. Écrivez, si vous voulez, un titre et une note en tête.
 5. Cliquez sur "Imprimer ou enregistrer en PDF". Dans la fenêtre d'impression, choisissez votre imprimante ou "Enregistrer au format PDF".
 
-Vos choix sont retenus pour la fois suivante. Les zones :
+Vos choix sont retenus pour la fois suivante. Les modèles :
+
+| Modèle | Ce qu'il garde |
+| --- | --- |
+| Complet | Toutes les zones |
+| Dossier banque | Chiffres clés, matelas et charges fixes, patrimoine, revenus et dépenses, crédits |
+| Point à deux | L'argent de tous les jours : sans matelas, patrimoine, placements ni crédits |
+| Placements seuls | Les placements, rien d'autre |
+
+Les zones :
 
 | Zone | Ce qu'elle montre |
 | --- | --- |
-| Chiffres clés | Patrimoine à la fin, revenus, dépenses, reste, et pourquoi le patrimoine a changé |
+| À retenir | Les phrases à lire en premier : patrimoine, dépenses, titres, épargne, opérations sans catégorie |
+| Chiffres clés | Patrimoine à la fin, revenus, dépenses, reste, pourquoi le patrimoine a changé et où est allé l'argent gardé |
+| D'une année à l'autre | Revenus, dépenses, reste et patrimoine de vos cinq dernières années, celle en cours comprise |
+| Matelas et charges fixes | Combien de mois couvre votre épargne disponible, ce qui part chaque mois quoi qu'il arrive |
 | Patrimoine | La courbe jour par jour, puis chaque compte au début et à la fin de la période |
 | Revenus et dépenses par mois | Un graphique et un tableau ; au-delà de 24 mois, une ligne par année |
 | Catégories | Dépenses et revenus par catégorie, avec leur part du total |
 | Plus grosses dépenses | Les 10 plus grosses dépenses, une par une |
 | Abonnements et factures | Les paiements suivis dans l'[onglet Abonnements](#onglet-abonnements) et leur coût par an |
-| Placements | Valeur des comptes de titres, plus-value depuis l'achat, gain sur la période |
+| Placements | Ce que chaque compte a reçu et rapporté, les titres du meilleur au moins bon, ce qui mérite un regard |
 | Crédits | Reste à rembourser, capital remboursé et intérêts de la période |
 
 **Pourquoi le patrimoine a changé** : la variation est la somme de trois causes. "Revenus moins dépenses" est ce que vous avez gardé. "Plus ou moins-values des titres" vient des cours. "Autres mouvements" n'est ni un revenu ni une dépense : un virement vers un compte non compté dans ce bilan (le compte commun, par exemple), le capital d'un crédit, un compte ouvert avec un solde.
+
+**Où est allé l'argent gardé** : le reste, réparti selon la [disponibilité](#disponibilite) des comptes. Les hausses et baisses des titres n'y sont pas : ce n'est pas de l'argent que vous avez mis. "Crédits remboursés" est le capital rendu à la banque. Un montant négatif est de l'argent sorti de ces comptes.
+
+**Matelas** : l'épargne disponible, divisée par ce qui sort en un mois ordinaire de la période : les dépenses, les mensualités de crédit et l'argent envoyé vers un compte non compté dans ce bilan. Il faut avoir indiqué la disponibilité "Épargne disponible" sur au moins un compte. Les charges fixes additionnent les mensualités de vos crédits et vos paiements suivis. Un crédit suivi aussi comme abonnement compterait deux fois : gardez-le dans un seul des deux.
+
+**Les titres, du meilleur au moins bon** : la performance compte le cours et les dividendes, sur la période. Un achat en cours d'année ne la change pas : elle dit ce qu'a fait le titre, pas combien vous y avez mis. Les achats, ventes et frais d'un jour y comptent au cours de ce jour. L'écart se lit en points, par rapport à la moyenne de vos titres. Pour comparer à autre chose, choisissez un titre dans "Comparer les titres à", par exemple un ETF Monde que vous détenez ou dont vous saisissez le cours. Un titre acheté ou vendu en route est comparé sur les jours où vous l'aviez.
+
+Une case vide veut dire "inconnu" : aucun cours saisi pendant la période. "Cours trop ancien" signale un cours vieux de plus d'un mois au début ou à la fin : la performance est alors approchée. Un fonds en euros n'a pas de cours ; sa performance apparaît quand ses intérêts sont saisis sur la période, et il n'entre pas dans la moyenne.
+
+**À regarder de près** montre des faits, jamais un conseil d'achat ou de vente.
 
 **Comparer à l'année d'avant** : la même période, un an plus tôt. La comparaison n'apparaît pas si vos opérations ne couvrent pas le début de cette période : une année à moitié remplie donnerait de fausses hausses.
 

@@ -40,6 +40,7 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 | **Import des relevés** | Fichiers OFX, QIF et CSV de votre banque, toujours avec un aperçu avant validation. |
 | **Catégories et règles** | Les catégories sont proposées d'après vos habitudes et vos règles. Vous gardez la main sur chaque proposition. |
 | **États** | Tableaux croisés, graphiques et évolution de votre patrimoine, sur la période de votre choix. |
+| **Bilan à imprimer** | Votre année en quelques feuilles ou en PDF : ce que vous avez gardé et où c'est allé, pourquoi votre patrimoine a changé, combien de mois couvre votre épargne, et vos titres du meilleur au moins bon. |
 | **Placements** | Titres de vos PEA, assurances vie et comptes titres, avec leurs cours, leurs plus-values et leurs rendements. |
 | **Abonnements** | Vos paiements réguliers retrouvés dans les opérations, leur coût par an, et une alerte quand un prix augmente. |
 | **Crédits** (beta) | Emprunts avec leur tableau d'amortissement, contrôlé contre les prélèvements de la banque. |
@@ -48,6 +49,8 @@ NovaCompte n'a aucun lien avec Microsoft. Le nom Microsoft Money sert seulement 
 ![La liste des opérations d'un compte joint, avec date, libellé, catégorie, montant et solde.](site/captures/operations.png)
 
 ![Les comptes de placement avec leurs titres, espèces, valeur totale, plus-value et rendements.](site/captures/placements.png)
+
+![La première feuille d'un bilan annuel : les phrases à retenir, les chiffres clés, et où est allé l'argent gardé.](site/captures/bilan.png)
 
 Toutes les images montrent des comptes inventés.
 

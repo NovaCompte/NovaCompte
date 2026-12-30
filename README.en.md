@@ -40,6 +40,7 @@ NovaCompte has no link with Microsoft. The name Microsoft Money is only used to 
 | **Statement import** | OFX, QIF and CSV files from your bank, always with a preview before validation. |
 | **Categories and rules** | Categories are suggested from your habits and your rules. You keep control of every suggestion. |
 | **Reports** | Pivot tables, charts and the history of your net worth, over the period of your choice. |
+| **Review to print** | Your year on a few pages or as a PDF: what you kept and where it went, why your net worth changed, how many months your savings cover, and your securities from best to weakest. |
 | **Investments** | Securities of your PEA (French share savings plans), life insurance and securities accounts, with their prices, gains and returns. |
 | **Subscriptions** | Your regular payments found in the transactions, their cost per year, and an alert when a price goes up. |
 | **Loans** (beta) | Loans with their repayment schedule, checked against the direct debits of the bank. |
@@ -48,6 +49,8 @@ NovaCompte has no link with Microsoft. The name Microsoft Money is only used to 
 ![The list of transactions of a joint account, with date, description, category, amount and balance.](site/en/captures/operations.png)
 
 ![The investment accounts with their securities, cash, total value, gain and returns.](site/en/captures/placements.png)
+
+![The first page of a yearly review: the highlights, the key figures, and where the money kept went.](site/en/captures/bilan.png)
 
 All the pictures show made-up accounts.
 
