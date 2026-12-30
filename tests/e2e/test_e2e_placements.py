@@ -246,7 +246,7 @@ def pick(page, symbol: str) -> None:
     option.click()
 
 
-def test_new_security_found_by_name_brings_its_nature_and_place(page, server, fresh_account):
+def test_new_security_found_by_name_brings_its_nature_and_place(page, server, fresh_account, tmp_path):
     account_id, name = fresh_account
     open_account(page, name)
     page.get_by_role("button", name="Ajouter un titre").click()
@@ -264,6 +264,15 @@ def test_new_security_found_by_name_brings_its_nature_and_place(page, server, fr
     page.get_by_role("textbox", name="Cours de L'Air Liquide S.A.").fill("100")
     page.get_by_role("textbox", name="Coût total de L'Air Liquide S.A.").fill("900")
     page.get_by_role("button", name="Enregistrer le relevé").click()
+    # A security the account did not hold: starting position or purchase? Cancelled, nothing is saved.
+    asked = page.locator("#app-dialog")
+    expect(asked).to_contain_text("Position de départ, ou achat ?")
+    expect(asked).to_contain_text("L'Air Liquide S.A.")
+    page.screenshot(path=str(tmp_path / "position.png"))
+    asked.get_by_role("button", name="Annuler").click()
+    assert account_of(server, account_id)["lines"] == []
+    page.get_by_role("button", name="Enregistrer le relevé").click()
+    page.get_by_role("button", name="Position de départ, enregistrer").click()
     if page.get_by_role("button", name="C'est juste, enregistrer").count():
         page.get_by_role("button", name="C'est juste, enregistrer").click()
     toast(page)
@@ -293,6 +302,7 @@ def test_online_price_prefills_a_statement_of_today(page, server, fresh_account)
     assert price.get_attribute("data-changed") == "true"
     page.get_by_role("textbox", name=re.compile(r"^Nombre de ")).fill("4")
     page.get_by_role("button", name="Enregistrer le relevé").click()
+    page.get_by_role("button", name="Position de départ, enregistrer").click()
     if page.get_by_role("button", name="C'est juste, enregistrer").count():
         page.get_by_role("button", name="C'est juste, enregistrer").click()
     toast(page)

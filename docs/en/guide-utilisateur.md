@@ -818,7 +818,7 @@ A ticked person or account takes precedence over this setting, which turns grey:
 
 **Day by day.** The line goes up and down in steps: each step is a transaction, or a price that you have saved. Between two saved prices, the value of the securities does not move: NovaCompte invents no price. With a single line, the highest and lowest points are written on it. The tooltip of a day gives its value and the change of the day.
 
-Below the line, the list gives the transactions of the period, from the oldest to the most recent, with the balance after each one. The last balance of a day is the value of the line on that day. Three kinds of rows in italics are not transactions:
+Below the line, the list gives the transactions of the period, from the oldest to the most recent, with the balance after each one. The last balance of a day is the value of the line on that day. At the top, "Change" is the difference between the opening balance (the evening before the first day) and the closing balance. Three kinds of rows in italics are not transactions:
 
 - "Securities: change in value": the effect, that day, of a new price, a purchase or a sale of securities, fees included;
 - "Opening of the account": the starting balance, with the transactions dated before the opening;
@@ -832,7 +832,7 @@ To look more closely at one area:
 
 A click on a day of the line brings the list to that day.
 
-**By month.** The line has one point per month end, and a table gives the amounts.
+**By month.** The line has one point per month end, and a table gives the amounts. At the top of the table, "Change" starts from the balance of the evening before the period: for the current year, 31 December. January is therefore counted, although the first row of the table is 31 January. The "day" step and the [Review](#review) give the same change.
 
 "Export CSV" saves for Excel what the page shows below the line: all the transactions of the displayed area, or the table of month ends.
 
@@ -925,6 +925,8 @@ This is the main action: have the bank statement in front of you.
 2. The first time, click "Add a security" for each line of the statement (name, kind, optional ISIN code). As soon as two letters are typed in "Name of the security", a list offers the securities found on Yahoo Finance (name, symbol, market): choosing one fills in the name, the kind and the listing (a price in dollars is converted into euros, see below). The ISIN code is filled in too: the one you typed, or, for a Euronext market (Paris, Amsterdam, Brussels, Lisbon, Oslo), the one given by the Euronext site. Elsewhere (funds, other markets), enter it by hand. A security sheet without an ISIN but with a Euronext listing offers its ISIN in the same way: save to keep it. Nothing found, or no internet: simply keep what you typed. Only the text typed and the symbol chosen go over the internet (Yahoo, Euronext). The same help is offered for a new security in Purchase. If the chosen security is already among your securities (same symbol or same ISIN), NovaCompte selects it instead of creating a second one and announces it with "Already in your securities". When the statement is dated today, the price read online for the chosen security is prefilled in its Price box, in orange like a typed entry: check it, it is saved only with "Save the statement". For a statement of another day, the box stays empty, because the online price is today's.
 3. Correct the count and the price of what has changed. The total cost is optional: it is what the security has cost you in all, and it is used to compute the gain. Without it, the gain stays empty.
 4. Click "Save the statement".
+
+When the statement brings in a security that the account did not hold, NovaCompte asks whether it is a starting position. If so, save: its value is added to your net worth, without counting in the [changes](#changes) or moving the cash. If you have just paid for it with the cash of the account, cancel and enter a purchase.
 
 A changed count becomes a statement at that date, with no effect on the cash: this is how you record fees taken in units, free units, employer matching, a reinvestment or a split. A difference of more than 20% is pointed out to you before saving. A price applies to all the accounts that hold the security.
 

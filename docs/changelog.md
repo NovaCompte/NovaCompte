@@ -19,11 +19,13 @@ Une version en développement porte le suffixe `-dev` (par exemple `1.1.0-dev`).
 - **Bilan imprimé** : les tableaux ne se coupent plus après une ligne, les libellés de la banque sont plus lisibles.
 - **Carte à débit différé** : le prélèvement du mois, viré vers un compte de type Carte, crée seul le règlement en face. Avec une règle, la carte se solde à chaque import, sans aucun clic. Si le relevé de la carte contient le règlement, sa ligne prend la place de l'opération créée, jusqu'à 15 jours d'écart. Marche à suivre dans le guide, « Carte à débit différé ». Le remboursement d'un achat n'est jamais pris pour le règlement (I-299, C-329).
 - **Une carte au solde positif est signalée** au tableau de bord : il manque des achats, ou un règlement est en trop. « Que vérifier ? » ouvre la liste des causes dans le guide, « C'est normal » arrête l'alerte pour une carte prépayée. Claude la voit aussi avec `check_data` (I-330).
+- **Premier relevé d'un titre** : NovaCompte demande s'il s'agit d'une position de départ avant de l'enregistrer. Sa valeur entre dans le patrimoine sans être une plus-value ; pour un titre payé avec les espèces du compte, l'achat est proposé à la place. Claude reçoit le même avertissement (I-333).
 - **Relevé de carte aux signes inversés** : un avertissement s'affiche avant l'import quand les achats semblent écrits en positif (C-328).
 
 ### Corrections
 
 - **Règles** : un motif comme « CARTE DIFFEREE » ou « VIR DUPONT » reconnaît maintenant un libellé qui commence par ces mots. Une règle de ce genre, restée sans effet jusqu'ici, peut donc s'appliquer aux prochains imports (C-327).
+- **États > Patrimoine** : la variation de la période s'affiche, et elle part du solde de la veille. Au mois, sur « Année en cours », la première ligne est le 31 janvier : une variation lue dans le tableau oubliait janvier. Le pas « jour », le pas « mois » et le Bilan donnent le même montant (C-332).
 
 ## [3.4.0] - 2026-12-29
 

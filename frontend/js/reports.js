@@ -1189,6 +1189,20 @@ function renderNetworthTable(table, result, groupBy) {
 }
 
 /**
+ * Write above the month ends the balance of the evening before the period, the last one and the
+ * change between them. The first row of the table is the end of the first month: a change read
+ * from it would leave that month out.
+ * @param {object} result body of GET /reports/net-worth
+ */
+function renderNetworthChange(result) {
+    const last = result.points[result.points.length - 1];
+    pivotEl("networth-month-start-label").textContent = window.t("Solde au {date}", { date: window.ui.date(result.start.date) });
+    pivotEl("networth-month-start").textContent = window.ui.money(result.start.total, result.currency);
+    pivotEl("networth-month-end").textContent = window.ui.money(last.total, result.currency);
+    pivotEl("networth-month-change").textContent = window.networthDaily.signedMoney(result.change, result.currency);
+}
+
+/**
  * Destroy the net worth chart, if any.
  */
 function networthDestroyChart() {
@@ -1387,6 +1401,7 @@ async function loadNetworth() {
             return;
         }
         window.networthDaily.hide();
+        renderNetworthChange(result);
         renderNetworthTable(pivotEl("networth-table"), result, groupBy);
         window.ui.stickyHScroll(pivotEl("networth-table").closest(".pivot-scroll"));
         renderNetworthChart(pivotEl("networth-chart"), result, groupBy);

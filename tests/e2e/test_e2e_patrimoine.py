@@ -160,6 +160,24 @@ def _zoom(page, start: date, end: date) -> None:
     settled(page)
 
 
+def test_the_change_is_the_same_by_day_and_by_month(page, account, tmp_path):
+    """C-332: by month the first row is already a month end, the change starts the evening before."""
+    _show_account(page, account)
+    page.fill("#networth-date-from", _ago(100).isoformat())
+    with page.expect_response(lambda r: "/net-worth/operations" in r.url):
+        page.click("#networth-form button[type='submit']")
+    settled(page)
+    assert _amount(page.locator("#networth-change").inner_text()) == 174.5
+    _month_step(page)
+    settled(page)
+    assert page.locator("#networth-month-start-label").inner_text() == f"Solde au {_ago(101):%d/%m/%Y}"
+    figures = [_amount(page.locator(f"#networth-month-{name}").inner_text()) for name in ("start", "end", "change")]
+    assert figures == [1000, 1174.5, 174.5]
+    assert page.locator("#networth-month-change").inner_text().startswith("+")
+    page.locator("#networth-table-card").scroll_into_view_if_needed()
+    page.screenshot(path=str(tmp_path / "mois.png"))
+
+
 def test_an_account_day_by_day_lists_its_operations_with_the_balance(page, account, tmp_path):
     _show_account(page, account)
     day = lambda days: _ago(days).strftime("%d/%m/%Y")  # noqa: E731

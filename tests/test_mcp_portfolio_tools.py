@@ -238,6 +238,31 @@ def test_statement_sets_units_and_price(db):
     assert line["quantity"] == 50 and line["value"] == 350 and line["cost"] == 300
 
 
+def test_a_first_statement_warns_that_it_is_no_gain(db):
+    """The units add to the net worth, but neither to the gains nor against the cash (I-333)."""
+    account = pea(db)
+    etf = security(db)
+    first = {"account_id": account.id, "date": "2026-11-20", "lines": [{"instrument_id": etf.id, "quantity": 50, "price": 7}]}
+
+    [warning] = ok("save_portfolio_statement", first)["warnings"]
+    assert etf.name in warning and "buy" in warning
+
+    # The units are held now: saving again, or counting more of them, is no starting position.
+    assert "warnings" not in ok("save_portfolio_statement", first)
+    later = {**first, "date": "2026-11-21", "lines": [{"instrument_id": etf.id, "quantity": 55}]}
+    assert "warnings" not in ok("save_portfolio_statement", later)
+
+
+def test_a_single_first_statement_warns_too(db):
+    account = pea(db)
+    etf = security(db)
+    line = {"account_id": account.id, "instrument_id": etf.id, "date": "2026-11-20", "quantity": 5}
+
+    assert "buy" in ok("add_portfolio_operation", {**line, "kind": "statement"})["warning"]
+    assert "warning" not in ok("add_portfolio_operation", {**line, "kind": "statement", "quantity": 6, "date": "2026-11-21"})
+    assert "warning" not in ok("add_portfolio_operation", {**line, "kind": "buy", "unit_price": 7, "date": "2026-11-22"})
+
+
 def test_portfolio_accounts_list(db):
     account = pea(db)
     make_account(db, "Courant")

@@ -818,7 +818,7 @@ Une personne ou un compte coché passe avant ce réglage, qui devient gris : ses
 
 **Jour par jour.** La courbe monte et descend en escalier : chaque marche est une opération, ou un cours que vous avez enregistré. Entre deux cours enregistrés, la valeur des titres ne bouge pas : NovaCompte n'invente aucun cours. Avec une seule courbe, le plus haut et le plus bas sont écrits dessus. La bulle d'un jour donne sa valeur et la variation du jour.
 
-Sous la courbe, la liste donne les opérations de la période, de la plus ancienne à la plus récente, avec le solde après chacune. Le dernier solde d'un jour est la valeur de la courbe ce jour-là. Trois sortes de lignes en italique ne sont pas des opérations :
+Sous la courbe, la liste donne les opérations de la période, de la plus ancienne à la plus récente, avec le solde après chacune. Le dernier solde d'un jour est la valeur de la courbe ce jour-là. En tête, "Variation" est l'écart entre le solde initial (la veille du premier jour) et le solde de fin. Trois sortes de lignes en italique ne sont pas des opérations :
 
 - "Titres : variation de valeur" : l'effet, ce jour-là, d'un nouveau cours, d'un achat ou d'une vente de titres, frais compris ;
 - "Ouverture du compte" : le solde de départ, avec les opérations datées avant l'ouverture ;
@@ -832,7 +832,7 @@ Pour regarder une zone de plus près :
 
 Un clic sur un jour de la courbe amène la liste à ce jour.
 
-**Au mois.** La courbe a un point par fin de mois, et un tableau donne les montants.
+**Au mois.** La courbe a un point par fin de mois, et un tableau donne les montants. En tête du tableau, "Variation" part du solde de la veille de la période : pour l'année en cours, le 31 décembre. Le mois de janvier y est donc compté, alors que la première ligne du tableau est le 31 janvier. Le pas "jour" et le [Bilan](#bilan) donnent la même variation.
 
 "Exporter CSV" enregistre pour Excel ce que la page montre sous la courbe : toutes les opérations de la zone affichée, ou le tableau des fins de mois.
 
@@ -925,6 +925,8 @@ C'est le geste principal : ayez le relevé de la banque sous les yeux.
 2. La première fois, cliquez sur "Ajouter un titre" pour chaque ligne du relevé (nom, nature, code ISIN facultatif). Dès deux lettres tapées dans "Nom du titre", une liste propose les titres trouvés sur Yahoo Finance (nom, symbole, place) : en choisir un remplit le nom, la nature et la place de cotation (un cours en dollars est converti en euros, voir plus bas). Le code ISIN est rempli aussi : celui que vous avez tapé, ou, pour une place Euronext (Paris, Amsterdam, Bruxelles, Lisbonne, Oslo), celui que donne le site d'Euronext. Ailleurs (fonds, autres places), saisissez-le à la main. Une fiche de titre sans ISIN mais avec une place Euronext propose de même son ISIN : enregistrez pour le garder. Rien trouvé, ou pas d'internet : gardez simplement votre saisie. Seuls le texte tapé et le symbole choisi partent sur internet (Yahoo, Euronext). La même aide est proposée pour un nouveau titre dans Achat. Si le titre choisi est déjà dans vos titres (même symbole ou même ISIN), NovaCompte le sélectionne au lieu d'en créer un second et l'annonce par « Déjà dans vos titres ». Quand le relevé est daté du jour, le cours lu en ligne pour le titre choisi est prérempli dans sa case Cours, en orange comme une saisie : vérifiez-le, il n'est enregistré qu'avec "Enregistrer le relevé". Pour un relevé d'un autre jour, la case reste vide, le cours en ligne étant celui du jour.
 3. Corrigez le nombre et le cours de ce qui a changé. Le coût total est facultatif : c'est ce que le titre vous a coûté en tout, il sert au calcul du gain. Sans lui, le gain reste vide.
 4. Cliquez sur "Enregistrer le relevé".
+
+Quand le relevé fait entrer un titre que le compte n'avait pas, NovaCompte demande s'il s'agit d'une position de départ. Si oui, enregistrez : sa valeur s'ajoute à votre patrimoine, sans compter dans les [variations](#variations) ni toucher aux espèces. Si vous venez de le payer avec les espèces du compte, annulez et saisissez un achat.
 
 Un nombre modifié devient un relevé à cette date, sans effet sur les espèces : c'est ainsi que vous notez les frais prélevés en parts, les parts gratuites, l'abondement, un réinvestissement ou une division. Un écart de plus de 20 % vous est signalé avant l'enregistrement. Un cours vaut pour tous les comptes qui ont le titre.
 
