@@ -40,7 +40,7 @@ NovaCompte has no link with Microsoft. The name Microsoft Money is only used to 
 | **Statement import** | OFX, QIF and CSV files from your bank, always with a preview before validation. |
 | **Categories and rules** | Categories are suggested from your habits and your rules. You keep control of every suggestion. |
 | **Reports** | Pivot tables, charts and the history of your net worth, over the period of your choice. |
-| **Review to print** | Your year on a few pages or as a PDF: what you kept and where it went, why your net worth changed, how many months your savings cover, and your securities from best to weakest. |
+| **Review to print** (3.5.0 beta) | Your year on a few pages or as a PDF: what you kept and where it went, why your net worth changed, how many months your savings cover, and your securities from best to weakest. |
 | **Investments** | Securities of your PEA (French share savings plans), life insurance and securities accounts, with their prices, gains and returns. |
 | **Subscriptions** | Your regular payments found in the transactions, their cost per year, and an alert when a price goes up. |
 | **Loans** (beta) | Loans with their repayment schedule, checked against the direct debits of the bank. |
